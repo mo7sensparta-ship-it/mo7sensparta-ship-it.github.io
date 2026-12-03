@@ -196,6 +196,8 @@ body.watching{overflow:hidden}
 .wslide.paused .wbg .lay{animation-play-state:paused!important}
 .wshade{position:absolute;inset:0;background:linear-gradient(180deg,rgb(0 0 0/.45),transparent 28%,transparent 45%,rgb(0 0 0/.72) 85%)}
 .wlang{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgb(0 0 0/.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font:900 17px Cairo,Archivo,sans-serif}
+.wslide.loading .wplay{display:flex!important}.wslide.loading .wplay svg{display:none}.wslide.loading .wplay b::before{content:"";display:block;width:46px;height:46px;margin:0 auto 10px;border-radius:50%;border:4px solid rgb(255 255 255/.3);border-top-color:#fff;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 .wqz{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 70px);bottom:calc(env(safe-area-inset-bottom) + 100px);display:flex;flex-direction:column;justify-content:center;gap:12px;overflow:auto}
 .wqq{font:700 18px/1.45 Inter,sans-serif;margin:0}
 .wqo{display:flex;flex-direction:column;gap:8px}
@@ -803,7 +805,9 @@ function moveOf(i){
 
 /* ---------- tabs ---------- */
 document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => go(b.dataset.t)));
+let navStack = [];
 function go(t){
+  if (!go.back && tab && tab !== t){ navStack.push(tab); if (navStack.length > 30) navStack.shift(); }
   tab = t;
   const tt = (t === "tests" || t === "course" || t === "exam") ? "today" : t;
   document.querySelectorAll(".tab").forEach(b => { if (b.dataset.t === tt) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
@@ -2281,10 +2285,15 @@ function renderCourse(){
   PMP.forEach((ch, c) => {
     const sec = document.createElement("div"); sec.innerHTML = `<div class="sec"><span></span><small></small></div>`;
     sec.querySelector("span").textContent = (c + 1) + ". " + ch.t; const t = course.tests[c]; sec.querySelector("small").textContent = t ? "Test: " + t.score + "%" : "";
-    ch.days.forEach(() => { day++; const dd = day; const ls2 = dayLessons(dd); const row = document.createElement("div"); row.className = "mis"; row.style.cssText = "margin-bottom:8px;cursor:pointer";
-      row.innerHTML = `<div class="h"><span class="d" style="background:${C(ch.cat)}"></span>Day ${dd}<span class="badge ${ls2.every(i => lessonDone(i.id)) ? "done" : ""}">${ls2.filter(i => lessonDone(i.id)).length}/${ls2.length}</span></div><div class="f"></div>`;
-      row.querySelector(".f").textContent = ls2.map(i => (lessonDone(i.id) ? "✓ " : "• ") + i.title).join("   ");
-      row.onclick = () => watchFrom(ls2.find(i => !lessonDone(i.id)) || ls2[0], ls2.map(i => i.id)); sec.append(row); });
+    const chL = CL().filter(L => L.c === c); const chDone = chL.filter(L => lessonDone(L.id)).length;
+    sec.querySelector("small").textContent = chDone + "/" + chL.length + " watched" + (t ? " · test " + t.score + "%" : "");
+    ch.days.forEach(() => { day++; const dd = day; const ls2 = dayLessons(dd);
+      const hd = document.createElement("div"); hd.className = "hday"; hd.style.margin = "10px 0 6px"; hd.textContent = (AR() ? "اليوم " : "Day ") + dd; sec.append(hd);
+      ls2.forEach((li, k) => { const done = lessonDone(li.id); const row = document.createElement("div"); row.className = "past"; row.style.cssText = "cursor:pointer;margin-bottom:6px;align-items:center";
+        row.innerHTML = `<b style="min-width:26px;font-size:18px;color:${done ? "#0C8A6E" : "var(--mute)"}">${done ? "✓" : "○"}</b><span style="flex:1"></span><button class="btn" data-deep style="height:34px;padding:0 10px;font-size:12.5px">${AR() ? "تعمّق" : "Deep dive"}</button>`;
+        const ar = arT(li); row.querySelector("span").textContent = ar ? ar.t : li.title;
+        row.onclick = e => { if (e.target.closest("[data-deep]")) { e.stopPropagation(); deepDive(li); return; } watchFrom(li, ls2.map(x => x.id)); };
+        sec.append(row); }); });
     const tb = document.createElement("button"); tb.className = "btn"; tb.style.cssText = "width:100%;justify-content:center;margin:2px 0 6px";
     tb.textContent = chapterDone(c) ? (t ? "Retake the chapter test (10 questions)" : "Take the chapter test (10 questions)") : "Chapter test unlocks when you finish its lessons";
     tb.disabled = !chapterDone(c); tb.onclick = () => startExam(10, c); sec.append(tb);
@@ -2558,6 +2567,9 @@ Return only the voiceover text.${langRule}`, {fast:true})
       W.scripts[K] = out; const ks = Object.keys(W.scripts); if (ks.length > 150) ks.slice(0, ks.length - 150).forEach(k => delete W.scripts[k]); ls.set("vscripts", W.scripts); return out; })
     .catch(() => base);
 }
+function withT(p, ms){ return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]); }
+function wSegs(sents){ const n = sents.length; const cuts = [0, Math.min(2, n), Math.min(8, n), n].filter((x, k, a) => k === 0 || x > a[k - 1]); const out = []; for (let k = 1; k < cuts.length; k++) out.push([cuts[k - 1], cuts[k]]); return out; }
+function wPrefetch(t){ const ss = wSents(t); const sg = wSegs(ss); if (SS.cloudOK()) sg.slice(0, 2).forEach(([a, b]) => SS.getBuf(ss.slice(a, b).join(" "), VSTYLE).catch(()=>{})); else if (piperOn() && PV.ready) piperBuf(ss[0], SS.ctx()).catch(()=>{}); }
 function wSents(t){ return (t.match(/[^.!?؟]+[.!?؟]+["”’]?|[^.!?؟]+$/g) || [t]).map(s => s.trim()).filter(Boolean); }
 function wPick(){
   W.pre = W.pre || [];
@@ -2573,7 +2585,9 @@ async function warm(){
     W.pre.forEach(id => list.push(byId.get(id)));
     for (const i of list){ if (!i) continue;
       const t = await wScript(i); await toonBoard(i, t).catch(()=>{});
-      if (SS.cloudOK()) await SS.getBuf(t, VSTYLE).catch(()=>{}); else if (piperOn() && PV.ready) await piperBuf(wSents(t)[0], SS.ctx()).catch(()=>{}); }
+      const ss = wSents(t), sg = wSegs(ss);
+      if (SS.cloudOK()) for (const [a, b] of sg.slice(0, 2)) await SS.getBuf(ss.slice(a, b).join(" "), VSTYLE).catch(()=>{});
+      else if (piperOn() && PV.ready) await piperBuf(ss[0], SS.ctx()).catch(()=>{}); }
   } catch(e){} finally { warm.busy = false; }
 }
 function wPick0(){
@@ -2653,7 +2667,7 @@ function wStop(){
   W.gen++; cancelAnimationFrame(W.raf); cancelAnimationFrame(W.draw);
   if (W.src){ try { W.src.onended = null; W.src.stop(); } catch(e){} W.src = null; }
   try { SS.cancel(); } catch(e){} if (nativeSS) try { nativeSS.cancel(); } catch(e){}
-  W.paused = false; document.querySelectorAll(".wslide.playing,.wslide.paused").forEach(s => s.classList.remove("playing","paused"));
+  W.paused = false; document.querySelectorAll(".wslide.playing,.wslide.paused,.wslide.loading").forEach(s => s.classList.remove("playing","paused","loading"));
 }
 function wCount(i){ if (W.counted.has(i.id)) return; W.counted.add(i.id); state.opened[i.id] = Date.now(); markSeen(i.id); countRead(); }
 function wCaption(s, sents, k, frac){
@@ -2666,67 +2680,76 @@ async function wPlay(idx){
   const s = $("#wfeed").children[idx]; if (!s) return;
   if (s.dataset.quiz != null){ wStop(); W.cur = idx; wQuizShow(s); return; }
   const i = byId.get(s.dataset.id); if (!i) return;
-  wStop(); const g = W.gen; W.cur = idx; s.classList.add("playing"); s.classList.remove("ended");
+  wStop(); const g = W.gen; W.cur = idx; s.classList.add("playing", "loading"); s.classList.remove("ended");
   const vb = s.querySelector(".wvb"); const cap = s.querySelector(".wcap");
   const bar = s.querySelector(".wbar i"); bar.style.width = "0";
-  vb.hidden = false; vb.textContent = "Getting it ready…";
-  const text = await wScript(i); if (g !== W.gen) return;
-  vb.textContent = "Drawing your cartoon…";
+  vb.hidden = false; vb.textContent = AR() ? "جارٍ التحضير…" : "Getting it ready…";
+  const text = await (i.lesson ? wScript(i) : Promise.race([wScript(i), new Promise(r => setTimeout(() => r(wBase(i)), 1500))])); if (g !== W.gen) return;
   const boardP = toonBoard(i, text).catch(() => null);
   const sents = wSents(text); const lens = sents.map(x => x.length + 8); const total = lens.reduce((a, b) => a + b, 0);
   const next = $("#wfeed").children[idx + 1];
   [1, 2].forEach(o => { const n2 = $("#wfeed").children[idx + o]; const ni = n2 && byId.get(n2.dataset.id); if (!ni) return;
-    wScript(ni).then(t => { toonBoard(ni, t).catch(()=>{}); if (o === 1 && SS.cloudOK()) SS.getBuf(t, VSTYLE).catch(()=>{}); else if (o === 1 && piperOn()) piperBuf(wSents(t)[0], SS.ctx()).catch(()=>{}); }).catch(()=>{}); });
+    wScript(ni).then(t => { toonBoard(ni, t).catch(()=>{}); if (o === 1) wPrefetch(t); }).catch(()=>{}); });
   const ended = () => { setTimeout(warm, 400); if (g !== W.gen) return; cancelAnimationFrame(W.raf); s.classList.remove("playing"); s.classList.add("ended"); bar.style.width = "100%"; wCount(i); };
-  let buf = null;
-  const bufP = SS.cloudOK() ? SS.getBuf(text, VSTYLE).catch(() => null) : Promise.resolve(null);
-  buf = await bufP;
-  if (g !== W.gen) return;
+  // audio: natural voice in short segments (first one starts fast), then the free phone voice, then the phone's own voice; nothing can hang
   const stage = s.querySelector(".wstage"); const hex = CATS[i.cat].hex; W.k = 0; W.kT0 = performance.now(); const T0 = performance.now();
-  let board = null; boardP.then(bd => { if (g !== W.gen || !bd) return; board = bd; s.classList.add("toon"); cancelAnimationFrame(W.draw); draw(); });
+  let board = sents.map((x, k) => toonGuess(x, k, i)); s.classList.add("toon");
   const draw = () => { if (g !== W.gen) return; if (board && !W.paused){ const now = performance.now(); stage.innerHTML = toonFrame(board[Math.min(W.k, board.length - 1)], (now - W.kT0) / 1000, (now - T0) / 1000, hex); } W.draw = requestAnimationFrame(draw); };
-  if (buf){
-    vb.textContent = AR() ? "صوت طبيعي" : ls.get("cloudVoice", "Charon") + " · natural voice"; W.nat = false;
-    const ctx = SS.ctx(); const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); W.src = src;
-    const t0 = ctx.currentTime + 0.05, D = buf.duration; src.onended = ended; src.start(t0);
-    const tick = () => { if (g !== W.gen) return; const t = Math.max(0, ctx.currentTime - t0); const p = Math.min(1, t / D); bar.style.width = (p*100) + "%";
-      let acc = 0, k = 0; const pos = p * total; while (k < lens.length - 1 && acc + lens[k] < pos){ acc += lens[k]; k++; }
-      if (k !== W.k){ W.k = k; W.kT0 = performance.now(); }
-      wCaption(s, sents, k, (pos - acc) / lens[k]); if (p > .6) wCount(i); W.raf = requestAnimationFrame(tick); };
-    tick();
-    return;
+  cancelAnimationFrame(W.draw); draw();
+  boardP.then(bd => { if (g !== W.gen || !bd) return; board = bd; });
+  const segs = wSegs(sents); const ctx = SS.ctx(); let started = false;
+  const go1 = () => { if (!started){ started = true; s.classList.remove("loading"); } };
+  setTimeout(() => { if (g === W.gen) go1(); }, 6000); // never leave a spinner up
+  const prog = (k, fr) => { const p = (k + fr) / sents.length; bar.style.width = (p * 100) + "%"; if (p > .6) wCount(i); };
+  const playBuf = (buf, a, b) => new Promise(res => {
+    const sub = sents.slice(a, b), L2 = sub.map(x => x.length + 8), T2 = L2.reduce((x, y) => x + y, 0);
+    const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); W.src = src; const t0 = ctx.currentTime + 0.03; src.onended = () => res(true); src.start(t0); go1();
+    const tick = () => { if (g !== W.gen){ res(false); return; } const fr = Math.min(1, Math.max(0, ctx.currentTime - t0) / buf.duration); let acc = 0, k = 0; const pos = fr * T2;
+      while (k < L2.length - 1 && acc + L2[k] < pos){ acc += L2[k]; k++; } const kk = a + k; if (kk !== W.k){ W.k = kk; W.kT0 = performance.now(); }
+      wCaption(s, sents, kk, (pos - acc) / L2[k]); prog(kk, (pos - acc) / L2[k]); W.raf = requestAnimationFrame(tick); };
+    tick(); });
+  const nativeRange = (a, b) => new Promise(res => {
+    if (!nativeSS){ res(); return; } const xs = sents.slice(a, b); if (!xs.length){ res(); return; }
+    xs.forEach((x, n) => { const k = a + n; const u = mkUtter(x); u.onstart = () => { if (g !== W.gen) return; go1(); W.k = k; W.kT0 = performance.now(); wCaption(s, sents, k, 1); prog(k, 0); };
+      if (n === xs.length - 1){ u.onend = () => res(); u.onerror = () => res(); } nativeSS.speak(u); }); });
+  const nativeFrom = k0 => {
+    W.nat = true; vb.textContent = AR() ? "صوت الهاتف حاليًا" : "Phone voice for now";
+    if (!nativeSS){ go1(); sents.slice(k0).forEach((x, n) => setTimeout(() => { if (g === W.gen){ W.k = k0 + n; W.kT0 = performance.now(); wCaption(s, sents, k0 + n, 1); prog(k0 + n, 1); if (k0 + n === sents.length - 1) setTimeout(ended, 2500); } }, n * 3500)); return; }
+    let wordT = 0;
+    sents.slice(k0).forEach((x, n) => { const k = k0 + n; const u = mkUtter(x);
+      u.onstart = () => { if (g !== W.gen) return; go1(); W.k = k; W.kT0 = performance.now(); wCaption(s, sents, k, 0); prog(k, 0); clearInterval(wordT); const nw = x.split(/\s+/).length; let w = 0; const per = 60000 / (165 * (+ls.get("rate", 1))); wordT = setInterval(() => { if (g !== W.gen){ clearInterval(wordT); return; } w++; wCaption(s, sents, k, Math.min(1, w / nw)); }, per); };
+      if (k === sents.length - 1) u.onend = () => { clearInterval(wordT); ended(); };
+      nativeSS.speak(u); });
+  };
+  const piperFrom = async k0 => {
+    // the free voice is only used once it's already on the phone, so a video never waits for a 60 MB download
+    if (!(piperOn() && (PV.ready || ls.get("piperReady", "")))) return nativeFrom(k0);
+    vb.textContent = AR() ? "صوت مجاني" : "Free unlimited voice";
+    const bufs = []; const get = k => { if (k >= sents.length) return Promise.resolve(null); if (!bufs[k]){ bufs[k] = withT(piperBuf(sents[k], ctx), PV.ready ? 9000 : 20000); bufs[k].catch(()=>{}); } return bufs[k]; };
+    for (let k = k0; k < sents.length; k++){
+      let b; try { b = await get(k); } catch(e){ if (g === W.gen) nativeFrom(k); return; }
+      if (g !== W.gen) return; get(k + 1); get(k + 2);
+      if (!await playBuf(b, k, k + 1)) return; }
+    ended();
+  };
+  if (SS.cloudOK()){
+    W.nat = false; vb.textContent = AR() ? "صوت طبيعي" : ls.get("cloudVoice", "Charon") + " · natural voice";
+    const parts = segs.map(([a, b]) => () => SS.getBuf(sents.slice(a, b).join(" "), VSTYLE));
+    const ps = []; const get = n => ps[n] || (ps[n] = withT(parts[n](), n ? 45000 : 3500));
+    get(0).catch(()=>{}); if (segs[1]) get(1).catch(()=>{});
+    for (let n = 0; n < segs.length; n++){
+      let b; try { b = await get(n); } catch(e){ if (g !== W.gen) return;
+        if (n === 0 && segs[1] && nativeSS){ parts[0]().catch(()=>{}); await nativeRange(segs[0][0], segs[0][1]); if (g !== W.gen) return; continue; } // start instantly, natural voice joins from the next part
+        piperFrom(segs[n][0]); return; }
+      if (g !== W.gen) return; if (segs[n + 1]) get(n + 1).catch(()=>{});
+      if (!await playBuf(b, segs[n][0], segs[n][1])) return; }
+    ended(); return;
   }
-  // unlimited free voice on the phone (Piper), sentence by sentence
-  if (piperOn() && SS.ctx){
-    try {
-      vb.hidden = false; vb.textContent = PV.ready ? "Free unlimited voice" : "Getting your free unlimited voice ready…";
-      const ctx = SS.ctx(); const bufs = sents.map(() => null); const get = k => { if (k >= sents.length) return Promise.resolve(null); if (!bufs[k]){ bufs[k] = piperBuf(sents[k], ctx); bufs[k].catch(()=>{}); } return bufs[k]; };
-      get(0); get(1);
-      W.nat = false; let k = 0;
-      const playK = async () => {
-        if (g !== W.gen) return; if (k >= sents.length) return ended();
-        const b = await get(k); if (g !== W.gen) return; get(k + 1); get(k + 2);
-        if (k === 0) vb.textContent = ({"en_US-ryan-medium":"Ryan","en_GB-alan-medium":"Alan","en_GB-northern_english_male-medium":"Jack"}[piperVoice()] || "Free voice") + " · free unlimited voice";
-        const src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); W.src = src; const t0 = ctx.currentTime + 0.02; src.start(t0);
-        W.k = k; W.kT0 = performance.now(); const kk = k;
-        const tick = () => { if (g !== W.gen || W.k !== kk) return; const fr = Math.min(1, (ctx.currentTime - t0) / b.duration); wCaption(s, sents, kk, fr); bar.style.width = ((kk + fr) / sents.length * 100) + "%"; if ((kk + fr) / sents.length > .6) wCount(i); W.raf = requestAnimationFrame(tick); };
-        tick(); src.onended = () => { if (g !== W.gen) return; k++; playK(); };
-      };
-      await playK(); return;
-    } catch(e){ if (g !== W.gen) return; }
-  }
-  // phone voice fallback
-  W.nat = true; vb.hidden = false;
-  vb.textContent = AR() ? "صوت الهاتف حاليًا" : sample ? "Phone voice for now (free natural-voice limit reached)" : "Phone voice (add your free AI key for the natural voice)";
-  if (!nativeSS){ sents.forEach((x, k) => setTimeout(() => { if (g === W.gen){ W.k = k; W.kT0 = performance.now(); wCaption(s, sents, k, 1); if (k === sents.length - 1) setTimeout(ended, 2500); } }, k * 3500)); return; }
-  let wordT = 0;
-  sents.forEach((x, k) => { const u = mkUtter(x);
-    u.onstart = () => { if (g !== W.gen) return; W.k = k; W.kT0 = performance.now(); wCaption(s, sents, k, 0); bar.style.width = (k / sents.length * 100) + "%"; clearInterval(wordT); const n = x.split(/\s+/).length; let w = 0; const per = 60000 / (165 * (+ls.get("rate", 1))); wordT = setInterval(() => { if (g !== W.gen){ clearInterval(wordT); return; } w++; wCaption(s, sents, k, Math.min(1, w / n)); }, per); };
-    if (k === sents.length - 1) u.onend = () => { clearInterval(wordT); ended(); };
-    nativeSS.speak(u); });
+  piperFrom(0);
 }
 function wToggle(s){
   const idx = [...$("#wfeed").children].indexOf(s);
+  if (s.classList.contains("loading") && idx === W.cur){ toast(AR() ? "جارٍ التحضير، لحظات…" : "Getting it ready, one moment…"); return; }
   if (idx !== W.cur || s.classList.contains("ended") || !s.classList.contains("playing") && !s.classList.contains("paused")) return wPlay(idx);
   if (!W.paused){ W.paused = true; s.classList.add("paused"); if (W.nat){ try { nativeSS.pause(); } catch(e){} } else SS.ctx().suspend().catch(()=>{}); }
   else { W.paused = false; s.classList.remove("paused"); if (W.nat){ try { nativeSS.resume(); } catch(e){} } else SS.ctx().resume().catch(()=>{}); }
@@ -3240,6 +3263,7 @@ $("#setBtn").addEventListener("click", openSettings);
     if ($("#live").classList.contains("on")){ closeLive(); return true; }
     if ($("#sheet").classList.contains("on")){ $("#sheet").classList.remove("on"); return true; }
     if ($("#reader").classList.contains("open")){ closeReader(); return true; }
+    if (navStack.length){ go.back = true; const t = navStack.pop(); go(t); go.back = false; window.scrollTo(0, 0); return true; }
     if (tab !== "today"){ go("today"); window.scrollTo(0, 0); return true; }
     return false;
   }
