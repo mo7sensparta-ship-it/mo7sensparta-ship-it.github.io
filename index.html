@@ -1288,6 +1288,7 @@ function glMic(){
   src.connect(proc); const mute = ctx.createGain(); mute.gain.value = 0; proc.connect(mute); mute.connect(ctx.destination);
 }
 function openLive(greet){
+  if (typeof greet !== "string") greet = null;
   if (!sample){ openSettings(); toast("Add your free AI key first"); return; }
   if (glWanted()){
     stopSpeak(); live.on = true; $("#live").classList.add("on"); document.body.style.overflow = "hidden";
@@ -1297,6 +1298,7 @@ function openLive(greet){
   openLive.fallback(greet);
 }
 openLive.fallback = function(greet){
+  if (typeof greet !== "string") greet = null;
   if (!SR){ toast("Live voice needs Chrome on Android, or a computer with Chrome"); return; }
   stopSpeak(); live.on = true; $("#live").classList.add("on"); document.body.style.overflow = "hidden";
   const v = pickVoice(); $("#liveVoiceName").textContent = v ? v.name : "";
@@ -1411,7 +1413,7 @@ async function liveAsk(text){
 function liveMaybeListen(){ if (live.on && live.streamDone && live.q <= 0){ live.q = 0; setTimeout(() => { if (live.on && live.q <= 0 && !SS.speaking) liveListen(); }, 300); } }
 $("#orb").addEventListener("click", () => { if (gl.on){ glStopAudio(); liveSet("listening", "Listening…", "Go on, I'm listening."); return; } if (!live.on) return; const s = $("#live").dataset.s; if (s === "speaking" || s === "thinking"){ try { SS.cancel(); } catch(e){} live.q = 0; live.streamDone = true; liveListen(); } });
 $("#liveEnd").addEventListener("click", closeLive);
-$("#liveBtn").addEventListener("click", openLive);
+$("#liveBtn").addEventListener("click", () => openLive());
 
 /* ---------- free AI (Google Gemini) ---------- */
 const GEM_MODELS = ["gemini-flash-latest", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3-flash", "gemini-2.5-flash"];
