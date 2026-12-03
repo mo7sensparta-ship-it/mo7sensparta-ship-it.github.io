@@ -354,6 +354,11 @@ nav.tabs .in{padding:6px}
 .memrow{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:12px;background:var(--soft);margin-bottom:6px;font-size:14px;line-height:1.35}
 .memrow span{flex:1}.memrow button{flex:none;width:28px;height:28px;border-radius:50%;background:var(--line);color:var(--ink);font-size:17px;line-height:1}
 .tcard.altc{background:linear-gradient(140deg,#ff7a18,#af002d 70%);margin-top:10px}
+.vpick{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.vchip{display:flex;flex-direction:column;align-items:flex-start;padding:8px 12px;border-radius:14px;background:var(--soft);border:1.5px solid var(--line);color:var(--ink);text-align:left}
+.vchip b{font-size:14px}.vchip small{font-size:11.5px;opacity:.65}
+.vchip.on{border-color:#2D4BD8;background:color-mix(in srgb,#2D4BD8 12%,var(--soft))}
+.tcard.ytc{background-size:cover;background-position:center}
 </style>
 <script>try{const th=localStorage.getItem("ms.theme");if(th==="light"||th==="dark")document.documentElement.dataset.theme=th}catch(e){}</script>
 </head>
@@ -435,6 +440,9 @@ nav.tabs .in{padding:6px}
   <b>Look</b>
   <div class="seg" id="themeSeg"><button data-th="auto">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div>
   <b>Voice</b>
+  <div style="font-size:14px;margin:6px 0 4px;opacity:.8">The coach's voice: tap a name to hear it, then keep the one you like.</div>
+  <div class="vpick" id="vPick"></div>
+  <div style="font-size:14px;margin:10px 0 4px;opacity:.8">Fallback voice on this phone:</div>
   <select id="voiceSel" style="width:100%;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:0 12px;font-size:16px;margin:8px 0 6px"></select>
   <label style="display:flex;gap:10px;align-items:center;margin:10px 0 4px;font-size:15px"><input type="checkbox" id="liveFast" style="width:22px;height:22px"> Faster replies in voice conversations (uses the phone's voice instead of the natural British one)</label>
   <button class="btn" id="voiceTest" style="margin:8px 0 18px">Test the voice</button>
@@ -499,7 +507,7 @@ const SS = (() => {
   }
   async function fetchAudio(text){
     const key = ls.get("aiKey", ""); const m = await ttsModel(key);
-    const STYLE = "You are a voice actor. Speak the user's text exactly as written, word for word, in a warm, confident, natural British man's voice with a London accent, unhurried, like a wise friend. Never speak these instructions.";
+    const STYLE = "You are a voice actor, an English gentleman from London. Read the user's text exactly as written, word for word, in a warm, confident British Received Pronunciation accent, like a BBC presenter, unhurried, like a wise friend. Never use an American accent. Never speak these instructions.";
     const voice = {voiceConfig:{prebuiltVoiceConfig:{voiceName: ls.get("cloudVoice", "Charon")}}};
     const plain = ls.get("ttsPlain", false);
     const body = plain
@@ -850,6 +858,22 @@ async function aiMatchTalks(i, box){
     if (box && current === i && ids.length){ box.textContent = ""; ids.forEach(s => box.append(talkCard(TALKS.find(x => x.s === s)))); box.hidden = false; box.previousElementSibling && (box.previousElementSibling.hidden = false); }
   } catch(e){}
 }
+
+function playYT(v){
+  stopSpeak(); const ov = $("#tv"); ov.classList.add("on"); document.body.style.overflow = "hidden";
+  $("#tvWho").textContent = v.channel || "Video"; $("#tvT").textContent = v.title || "";
+  $("#tvFrame").innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.youtubeId)}?autoplay=1&rel=0&playsinline=1${v.start ? "&start=" + (+v.start) : ""}" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+  $("#tvOpen").href = "https://www.youtube.com/watch?v=" + encodeURIComponent(v.youtubeId) + (v.start ? "&t=" + (+v.start) + "s" : ""); $("#tvOpen").textContent = "Open on YouTube";
+  const more = $("#tvMore"); more.textContent = ""; [...TALKS].sort(() => Math.random() - .5).slice(0, 4).forEach(x => more.append(talkCard(x, true)));
+  $("#tvAsk").onclick = () => { closeTalk(); const c = current || {title: v.title, body: v.why || ""}; chatCtx = c; if (sample && SR) openLive("What did you make of that video? Ask me anything about it."); else { go("talk"); $("#ask").focus(); } };
+}
+function ytCard(v){
+  const b = document.createElement("button"); b.className = "tcard ytc";
+  b.innerHTML = '<span class="tplay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></span><span class="tmeta"><small></small><b></b><em></em></span>';
+  b.style.backgroundImage = `linear-gradient(90deg,rgb(0 0 0/.82),rgb(0 0 0/.45)),url("https://i.ytimg.com/vi/${encodeURIComponent(v.youtubeId)}/hqdefault.jpg")`;
+  b.querySelector("small").textContent = (v.kind === "film" ? "Film scene" : "Video proof") + (v.channel ? " · " + v.channel : ""); b.querySelector("b").textContent = v.title || "Watch"; b.querySelector("em").textContent = v.why || "Plays right here";
+  b.onclick = () => playYT(v); return b;
+}
 function talkCard(tk, compact){
   const b = document.createElement("button"); b.className = "tcard" + (compact ? " sm" : "");
   const hue = [...tk.s].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
@@ -861,7 +885,7 @@ function playTalk(tk){
   stopSpeak(); const ov = $("#tv"); ov.classList.add("on"); document.body.style.overflow = "hidden";
   $("#tvWho").textContent = tk.who; $("#tvT").textContent = tk.t;
   $("#tvFrame").innerHTML = `<iframe src="https://embed.ted.com/talks/${tk.s}?language=en" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>`;
-  $("#tvOpen").href = "https://www.ted.com/talks/" + tk.s;
+  $("#tvOpen").href = "https://www.ted.com/talks/" + tk.s; $("#tvOpen").textContent = "Open on TED";
   const more = $("#tvMore"); more.textContent = ""; TALKS.filter(x => x !== tk).sort(() => Math.random() - .5).slice(0, 4).forEach(x => more.append(talkCard(x, true)));
   $("#tvAsk").onclick = () => { closeTalk(); if (sample && SR){ chatCtx = {title: tk.t + " (" + tk.who + ")", body: "A TED talk by " + tk.who + " called '" + tk.t + "'. Help him apply its lessons to his own life."}; openLive("What did you think of " + tk.who + "'s talk? Ask me anything about it."); } else { go("talk"); $("#ask").value = "I just watched " + tk.who + "'s talk '" + tk.t + "'. "; $("#ask").focus(); } };
 }
@@ -920,6 +944,8 @@ function videosBox(i, root){
   const d = document.createElement("div"); d.className = "vids";
   d.innerHTML = `<h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="5" width="14" height="14" rx="3"/><path d="M17 10l4-2.5v9L17 14"/></svg>Videos on this</h4>`;
   const w = document.createElement("button"); w.className = "btn wbtn"; w.innerHTML = SV.play + "Watch this idea as a video"; w.onclick = () => openFilm(i); d.append(w);
+  const vids = [].concat(i.videos || [], i.video ? [i.video] : [], i.scene && i.scene.youtubeId ? [{youtubeId:i.scene.youtubeId, title:i.scene.title + (i.scene.year ? " (" + i.scene.year + ")" : ""), channel:i.scene.who, why:i.scene.what, kind:"film", start:i.scene.start}] : []).filter(v => v && /^[\w-]{11}$/.test(v.youtubeId || ""));
+  if (vids.length){ const vh = document.createElement("div"); vh.className = "ymore"; vh.textContent = "Video proof"; d.append(vh); const vl = document.createElement("div"); vl.className = "tlist"; vids.slice(0, 3).forEach(v => vl.append(ytCard(v))); d.append(vl); }
   const tlh = document.createElement("div"); tlh.className = "ymore"; tlh.textContent = "A real talk on this"; d.append(tlh);
   const tl = document.createElement("div"); tl.className = "tlist"; const mt = talksFor(i, 2); mt.forEach(tk => tl.append(talkCard(tk))); d.append(tl);
   if (!mt.length){ tl.hidden = true; tlh.hidden = true; aiMatchTalks(i, tl); }
@@ -1329,20 +1355,22 @@ async function glStart(greet, idx = 0, tries = 0){
   let ok = false;
   let models = null;
   const fail = (why) => { if (!gl.on) return; glStop();
+    if (!ok && !ls.get("glNoLang", false) && /1007|invalid|language/i.test(why || "")){ ls.set("glNoLang", true); glStart(greet, idx, tries + 1); return; }
     if (!ok && models && /quota|exceed|limit|not found|not supported|unavailable|1011|1008|1007/i.test(why || "")){ const c = ls.get("glCool", {}); c[models[idx]] = Date.now() + (/quota|exceed|limit/i.test(why) ? 6 * 3600e3 : 24 * 3600e3); ls.set("glCool", c); if (tries < 4 && models.length > 1){ glStart(greet, 0, tries + 1); return; } }
     if (!ok){ ls.set("glFail2", Date.now() + 2 * 60000); live.on = true; liveCap("him", ""); if (greet) openLive.fallback(greet); else liveListen(); } else { liveSet("idle", "Connection dropped", "Tap the circle to reconnect."); } };
   try { gl.mic = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1}}); }
   catch(e){ gl.on = false; liveSet("idle", "Microphone blocked", "Allow the microphone for this app, then try again."); return; }
   models = await glModels(key); const model = models[idx] || models[0]; gl.model = model;
   const recent = chat.slice(-10).map(m => (m.role === "user" ? "Him: " : "You: ") + String(m.content).slice(0, 400)).join("\n");
-  let sys = COACH + LIVE_RULES + memCtx() + "\nSpeak English with a warm, natural British accent (London), like a wise friend. Keep answers short unless he asks for more; start talking straight away.";
+  let sys = "ACCENT (most important rule): you are an English gentleman from London. Every word you say is spoken in a clear, warm British Received Pronunciation accent, like a BBC presenter or a friendly Oxford lecturer. Never use an American accent. \n" + COACH + LIVE_RULES + memCtx() + "\nRemember: British accent throughout. Keep answers short unless he asks for more; start talking straight away.";
+  const useLang = !ls.get("glNoLang", false);
   if (chatCtx) sys += `\nYou are talking about this idea from the app, "${chatCtx.title}":\n${String(chatCtx.body || "").slice(0, 2500)}`;
   if (recent) sys += "\nRecent conversation so far:\n" + recent;
   const ws = new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=" + encodeURIComponent(key));
   gl.ws = ws;
   const timer = setTimeout(() => { if (!ok) fail("timeout"); }, 9000);
   ws.onopen = () => ws.send(JSON.stringify({setup:{model:"models/" + model,
-    generationConfig:{responseModalities:["AUDIO"], speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName: ls.get("cloudVoice", "Charon")}}}},
+    generationConfig:{responseModalities:["AUDIO"], speechConfig:Object.assign({voiceConfig:{prebuiltVoiceConfig:{voiceName: ls.get("cloudVoice", "Charon")}}}, useLang ? {languageCode:"en-GB"} : {})},
     systemInstruction:{parts:[{text:sys}]}, inputAudioTranscription:{}, outputAudioTranscription:{}, realtimeInputConfig:{automaticActivityDetection:{endOfSpeechSensitivity:"END_SENSITIVITY_HIGH", silenceDurationMs:450, prefixPaddingMs:120}}}}));
   ws.onerror = () => {};   // onclose always follows, with the reason
   ws.onclose = (e) => { clearTimeout(timer); if (gl.on){ if (!ok && /not found|not supported/i.test(e.reason || "")) ls.set("glModels3", null); fail("closed " + e.code + " " + e.reason); } };
@@ -1572,7 +1600,15 @@ function setKey(key){
   keyUI(); if (tab === "talk") renderChat();
 }
 function keyUI(){ const k = ls.get("aiKey", ""); $("#aiKey").value = k ? "••••••••" + k.slice(-4) : ""; $("#keyStatus").textContent = k ? "Key saved. Talk, fresh ideas, film scenes and coaching now work inside the app." : "No key yet: Talk opens the Claude app instead."; }
-function openSettings(){ renderMemory(); $("#sheet").classList.add("on"); }
+
+const COACH_VOICES = [["Charon","Deep, calm"],["Orus","Firm, confident"],["Iapetus","Clear, friendly"],["Algieba","Smooth, warm"],["Rasalgethi","Wise, measured"],["Alnilam","Steady, strong"],["Schedar","Even, gentle"],["Sadaltager","Knowledgeable"],["Umbriel","Easy-going"],["Enceladus","Soft, breathy"],["Achird","Friendly"],["Fenrir","Lively"],["Puck","Upbeat"],["Algenib","Gravelly"],["Zubenelgenubi","Casual"],["Sadachbia","Bright"]];
+function renderVoicePick(){
+  const box = $("#vPick"); if (!box) return; box.textContent = ""; const cur = ls.get("cloudVoice", "Charon");
+  COACH_VOICES.forEach(([n, d]) => { const b = document.createElement("button"); b.className = "vchip" + (n === cur ? " on" : ""); b.innerHTML = "<b></b><small></small>"; b.querySelector("b").textContent = n; b.querySelector("small").textContent = d;
+    b.onclick = () => { if (!ls.get("aiKey", "")){ toast("Add your free AI key first"); return; } ls.set("cloudVoice", n); ls.set("voice", "cloud"); renderVoicePick(); try { SS.cancel(); SS.speak(mkUtter("Hello Ahmad. Right then, shall we get started? I'm rather looking forward to it.")); } catch(e){} toast(n + " chosen. Listen…"); };
+    box.append(b); });
+}
+function openSettings(){ renderVoicePick(); renderMemory(); $("#sheet").classList.add("on"); }
 $("#memClear").addEventListener("click", () => { ls.set("memory", []); ls.set("memSig", ""); renderMemory(); toast("Done. I've forgotten everything."); });
 $("#setBtn").addEventListener("click", openSettings);
 /* ---------- Phone back button: close what's open, then go to Today, never kick him out by surprise ---------- */
