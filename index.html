@@ -184,6 +184,40 @@ nav.tabs .in{max-width:600px;margin:0 auto;display:grid;grid-template-columns:re
 .live .cap .you{align-self:flex-end;background:#ffffff1a;padding:10px 14px;border-radius:16px;max-width:88%}
 .live .cap .him{align-self:flex-start;max-width:94%;opacity:.95}
 .live .end{height:56px;padding:0 34px;border-radius:99px;background:#D2306A;color:#fff;font-weight:800;font-size:16px}
+body.watching header.top,body.watching .genpill{display:none}
+body.watching{overflow:hidden}
+.wfeed{position:fixed;inset:0;z-index:15;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;background:#000;scrollbar-width:none}
+.wfeed::-webkit-scrollbar{display:none}
+.wslide{position:relative;height:100vh;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;color:#fff;cursor:pointer}
+.wbg{position:absolute;inset:-8%}.wbg .lay{position:absolute;inset:0}
+.wbg .lay svg{position:absolute;right:-4%;top:12%;width:70%;max-width:420px;opacity:.28}
+.wslide.playing .wbg .lay.kb1{animation:kb1 30s ease-out forwards}.wslide.playing .wbg .lay.kb2{animation:kb2 30s ease-out forwards}.wslide.playing .wbg .lay.kb3{animation:kb3 30s ease-out forwards}
+.wslide.paused .wbg .lay{animation-play-state:paused!important}
+.wshade{position:absolute;inset:0;background:linear-gradient(180deg,rgb(0 0 0/.45),transparent 28%,transparent 45%,rgb(0 0 0/.72) 85%)}
+.wtop{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 16px);display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;font-weight:800}
+.wcat{background:rgb(255 255 255/.18);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:6px 12px;border-radius:99px}
+.wnew{background:#fff;color:var(--c);padding:4px 10px;border-radius:99px}
+.wvb{width:100%;font-weight:600;font-size:12px;opacity:.8}
+.wt{position:absolute;left:18px;right:84px;top:calc(env(safe-area-inset-top) + 92px);margin:0;font:900 clamp(30px,8.5vw,44px)/1.04 Archivo,sans-serif;letter-spacing:-.02em;text-wrap:balance;text-shadow:0 2px 18px rgb(0 0 0/.35)}
+.wcap{position:absolute;left:18px;right:84px;bottom:calc(env(safe-area-inset-bottom) + 118px);font:800 clamp(21px,5.6vw,27px)/1.32 Archivo,sans-serif;text-shadow:0 2px 12px rgb(0 0 0/.6);min-height:3em}
+.wcap span{opacity:.55;transition:opacity .15s}.wcap span.said{opacity:1}.wcap span.now{opacity:1;color:#FDE68A}
+.wcap.in{animation:wcin .35s ease-out}@keyframes wcin{from{transform:translateY(10px);opacity:0}}
+.wslide:not(.playing):not(.paused):not(.ended) .wcap span{opacity:1}
+.wrail{position:absolute;right:10px;bottom:calc(env(safe-area-inset-bottom) + 112px);display:flex;flex-direction:column;gap:12px}
+.wrail button{width:62px;display:flex;flex-direction:column;align-items:center;gap:3px;color:#fff;font-size:11.5px;font-weight:700;text-shadow:0 1px 6px rgb(0 0 0/.5)}
+.wrail button svg{width:44px;height:44px;padding:10px;border-radius:50%;background:rgb(0 0 0/.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.wrail button[aria-pressed=true] svg{background:#fff;color:var(--c)}.wrail button[aria-pressed=true] path{fill:currentColor}
+.wplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;flex-direction:column;align-items:center;gap:8px;font-size:14px;pointer-events:none}
+.wplay svg{width:74px;height:74px;padding:20px;border-radius:50%;background:rgb(0 0 0/.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.wslide:not(.playing):not(.ended) .wplay,.wslide.paused .wplay{display:flex}
+.wend{position:absolute;left:0;right:0;top:44%;display:none;flex-direction:column;align-items:center;gap:10px}
+.wend button{display:flex;align-items:center;gap:8px;height:48px;padding:0 20px;border-radius:99px;background:#fff;color:#111;font-weight:800}
+.wend button svg{width:20px;height:20px}.wend p{margin:0;font-weight:700;animation:bob 1.4s infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.wslide.ended .wend{display:flex}
+.wbar{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 96px);height:3px;background:rgb(255 255 255/.2)}.wbar i{display:block;height:100%;width:0;background:#fff}
+body.watching nav.tabs{background:rgb(0 0 0/.55)}
+.miniorb svg{width:22px;height:22px;color:#fff}
 .msgs.rp{padding-bottom:210px}
 .rptools{display:flex;gap:8px;padding-bottom:8px}.rptools .btn{flex:1;justify-content:center;height:40px;font-size:13.5px}
 .pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -409,6 +443,7 @@ nav.tabs .in{padding:6px}
   </section>
   <section id="vMissions" hidden></section>
   <section id="vTests" hidden></section>
+  <section id="vWatch" hidden><div class="wfeed" id="wfeed"></div></section>
   <section id="vHistory" hidden><div class="hello"><h1>History</h1><p>Everything you've opened or scrolled past. Tap one to jump back in.</p></div>
     <div class="seg" role="group" aria-label="Show"><button data-h="read" aria-pressed="true">Opened</button><button data-h="all" aria-pressed="false">All seen</button></div>
     <input class="search" id="hsearch" type="search" placeholder="Search your history"><div class="list" id="histList"></div></section>
@@ -424,7 +459,7 @@ nav.tabs .in{padding:6px}
 </div></div>
 <nav class="tabs" aria-label="Main"><div class="in">
   <button class="tab" data-t="today" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>Today</button>
-  <button class="tab" data-t="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="3" width="16" height="7" rx="2.5"/><rect x="4" y="14" width="16" height="7" rx="2.5"/></svg>Explore</button>
+  <button class="tab" data-t="watch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M10 9v6l5-3z" fill="currentColor"/></svg>Watch</button>
   <button class="tab" data-t="talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></svg>Talk</button>
   <button class="tab" data-t="missions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>Missions<span class="n" id="misN"></span></button>
   <button class="tab" data-t="saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>Saved</button>
@@ -522,6 +557,12 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 const dkey = (d = new Date()) => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const ls = { get(k,f){ try{ const v = localStorage.getItem("ms."+k); return v ? JSON.parse(v) : f; }catch(e){ return f; } },
              set(k,v){ try{ localStorage.setItem("ms."+k, JSON.stringify(v)); }catch(e){} } };
+/* ---------- saved voice clips (so replays cost nothing) ---------- */
+let idbP = null;
+function idb(){ if (!idbP) idbP = new Promise((res, rej) => { try { const q = indexedDB.open("ms-audio", 1); q.onupgradeneeded = () => q.result.createObjectStore("a"); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); } catch(e){ rej(e); } }); return idbP; }
+async function idbGet(k){ const d = await idb(); return new Promise((res, rej) => { const t = d.transaction("a").objectStore("a").get(k); t.onsuccess = () => res(t.result || null); t.onerror = () => rej(t.error); }); }
+async function idbPut(k, v){ const d = await idb(); const keys = ls.get("audKeys", []).filter(x => x !== k); keys.push(k); const drop = keys.splice(0, Math.max(0, keys.length - 40)); ls.set("audKeys", keys);
+  return new Promise((res, rej) => { const tx = d.transaction("a", "readwrite"); const st = tx.objectStore("a"); drop.forEach(x => st.delete(x)); st.put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
 /* ---------- Natural British voice (Gemini TTS, falls back to the phone's voice) ---------- */
 const nativeSS = ("speechSynthesis" in window) ? window.speechSynthesis : null;
 const SS = (() => {
@@ -530,30 +571,48 @@ const SS = (() => {
   const useCloud = () => !!ls.get("aiKey", "") && ["", "cloud"].includes(ls.get("voice", "")) && Date.now() > coolUntil && !!AC && navigator.onLine !== false;
   function actx(){ if (!ctx) ctx = new AC(); if (ctx.state === "suspended") ctx.resume().catch(()=>{}); return ctx; }
   document.addEventListener("pointerdown", () => { if (ctx && ctx.state === "suspended") ctx.resume().catch(()=>{}); }, {passive:true});
-  async function ttsModel(key){
-    if (model) return model;
+  const mem = new Map();
+  async function ttsList(key){
+    let list = ls.get("ttsModels", null);
+    if (Array.isArray(list) && list.length) return list;
     try { const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=300", {headers:{"x-goog-api-key":key}}); const j = await r.json();
-      const m = (j.models || []).filter(x => /tts/i.test(x.name) && /flash/i.test(x.name)).map(x => x.name.replace("models/", "")).sort().reverse();
-      model = m.find(n => !/preview/i.test(n)) || m[0] || null; } catch(e){}
-    model = model || "gemini-2.5-flash-preview-tts"; ls.set("ttsModel", model); return model;
+      list = (j.models || []).filter(x => /tts/i.test(x.name)).map(x => x.name.replace("models/", "")).sort((a, b) => (/flash/.test(b) - /flash/.test(a)) || (/preview/.test(a) - /preview/.test(b)) || b.localeCompare(a)); } catch(e){ list = []; }
+    if (!list.length) list = ["gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts"];
+    ls.set("ttsModels", list); return list;
   }
-  async function fetchAudio(text){
-    const key = ls.get("aiKey", ""); const m = await ttsModel(key);
-    const STYLE = "You are a voice actor, an English gentleman from London. Read the user's text exactly as written, word for word, in a warm, confident British Received Pronunciation accent, like a BBC presenter, unhurried, like a wise friend. Never use an American accent. Never speak these instructions.";
-    const voice = {voiceConfig:{prebuiltVoiceConfig:{voiceName: ls.get("cloudVoice", "Charon")}}};
-    const plain = ls.get("ttsPlain", false);
-    const body = plain
-      ? {contents:[{parts:[{text}]}], generationConfig:{responseModalities:["AUDIO"], speechConfig:voice}}
-      : {systemInstruction:{parts:[{text:STYLE}]}, contents:[{role:"user", parts:[{text}]}], generationConfig:{responseModalities:["AUDIO"], speechConfig:{...voice, languageCode:"en-GB"}}};
-    let r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {method:"POST", headers:{"content-type":"application/json", "x-goog-api-key":key}, body: JSON.stringify(body)});
-    if (r.status === 400 && !plain){ ls.set("ttsPlain", true); return fetchAudio(text); }
-    if (!r.ok){ const e = new Error("tts " + r.status); e.status = r.status; throw e; }
-    const j = await r.json(); const part = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).find(p => p.inlineData);
-    if (!part){ if (!plain){ ls.set("ttsPlain", true); return fetchAudio(text); } throw new Error("no audio"); }
-    const rate = +((part.inlineData.mimeType || "").match(/rate=(\d+)/) || [0, 24000])[1];
-    const bin = atob(part.inlineData.data); const n = bin.length >> 1; const c = actx(); const buf = c.createBuffer(1, n, rate); const ch = buf.getChannelData(0);
-    for (let i = 0; i < n; i++){ let v = bin.charCodeAt(2*i) | (bin.charCodeAt(2*i+1) << 8); if (v >= 32768) v -= 65536; ch[i] = v / 32768; }
-    return buf;
+  const STYLE = "You are a voice actor, an English gentleman from London. Read the user's text exactly as written, word for word, in a warm, confident British Received Pronunciation accent, like a BBC presenter, unhurried, like a wise friend. Never use an American accent. Never speak these instructions.";
+  function dayReset(){ const d = new Date(); d.setUTCHours(8, 5, 0, 0); if (d.getTime() <= Date.now()) d.setUTCDate(d.getUTCDate() + 1); return d.getTime(); }
+  async function fetchAudio(text, style){
+    const key = ls.get("aiKey", ""); const vname = ls.get("cloudVoice", "Charon"); const ck = vname + "|" + (style ? "v" : "s") + "|" + text;
+    if (mem.has(ck)) return mem.get(ck);
+    const p = (async () => {
+      const stored = await idbGet(ck).catch(() => null);
+      if (stored){ const c = actx(); const n = stored.pcm.length; const buf = c.createBuffer(1, n, stored.rate); const ch = buf.getChannelData(0); for (let i = 0; i < n; i++) ch[i] = stored.pcm[i] / 32768; return buf; }
+      const list = await ttsList(key); const cool = ls.get("ttsCool", {}); let last = null;
+      for (const m of list){
+        if (cool[m] > Date.now()) continue;
+        const voice = {voiceConfig:{prebuiltVoiceConfig:{voiceName: vname}}};
+        const plain = ls.get("ttsPlain", false);
+        const body = plain ? {contents:[{parts:[{text: style ? "Say this with energy and warmth, like a gripping storyteller: " + text : text}]}], generationConfig:{responseModalities:["AUDIO"], speechConfig:voice}}
+          : {systemInstruction:{parts:[{text: style || STYLE}]}, contents:[{role:"user", parts:[{text}]}], generationConfig:{responseModalities:["AUDIO"], speechConfig: style ? voice : {...voice, languageCode:"en-GB"}}};
+        let r; try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {method:"POST", headers:{"content-type":"application/json", "x-goog-api-key":key}, body: JSON.stringify(body)}); }
+        catch(e){ last = Object.assign(new Error("network"), {status:0}); continue; }
+        if (r.status === 400 && !plain){ ls.set("ttsPlain", true); mem.delete(ck); return fetchAudio(text, style); }
+        if (r.status === 429){ const tx = await r.text().catch(() => ""); const c2 = ls.get("ttsCool", {}); c2[m] = /PerDay|per day|RequestsPerDay/i.test(tx) ? dayReset() : Date.now() + 65000; ls.set("ttsCool", c2); last = Object.assign(new Error("tts 429"), {status:429}); continue; }
+        if (r.status === 404){ ls.set("ttsModels", list.filter(x => x !== m)); last = Object.assign(new Error("tts 404"), {status:404}); continue; }
+        if (!r.ok){ last = Object.assign(new Error("tts " + r.status), {status:r.status}); continue; }
+        const j = await r.json(); const part = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).find(x => x.inlineData);
+        if (!part){ if (!plain){ ls.set("ttsPlain", true); mem.delete(ck); return fetchAudio(text, style); } last = new Error("no audio"); continue; }
+        const rate = +((part.inlineData.mimeType || "").match(/rate=(\d+)/) || [0, 24000])[1];
+        const bin = atob(part.inlineData.data); const n = bin.length >> 1; const c = actx(); const buf = c.createBuffer(1, n, rate); const ch = buf.getChannelData(0); const pcm = new Int16Array(n);
+        for (let i = 0; i < n; i++){ let v = bin.charCodeAt(2*i) | (bin.charCodeAt(2*i+1) << 8); if (v >= 32768) v -= 65536; pcm[i] = v; ch[i] = v / 32768; }
+        if (style || text.length > 120) idbPut(ck, {rate, pcm}).catch(()=>{});
+        return buf;
+      }
+      throw last || Object.assign(new Error("tts unavailable"), {status:429});
+    })();
+    mem.set(ck, p); p.catch(() => mem.delete(ck)); if (mem.size > 60) mem.delete(mem.keys().next().value);
+    return p;
   }
   function prefetch(){ queue.slice(0, 3).forEach(x => { if (!x.p){ x.p = fetchAudio(x.u.text); x.p.catch(() => {}); } }); }
   function pump(){
@@ -565,8 +624,7 @@ const SS = (() => {
       s.onended = () => { if (g !== gen) return; playing = null; try { it.u.onend && it.u.onend({}); } catch(e){} pump(); };
       try { it.u.onstart && it.u.onstart({}); } catch(e){} s.start(); })
     .catch(err => { if (g !== gen) return;
-      coolUntil = Date.now() + (err && err.status === 429 ? 3 : 15) * 60000;
-      if (err && (err.status === 404 || err.status === 400)){ model = null; ls.set("ttsModel", ""); }
+      coolUntil = Date.now() + (err && err.status === 429 ? 2 : 5) * 60000;
       playing = null; const rest = [it, ...queue]; queue = [];
       if (nativeSS) rest.forEach(x => nativeSS.speak(x.u)); else rest.forEach(x => { try { x.u.onerror && x.u.onerror({error:"unavailable"}); } catch(e){} }); });
   }
@@ -583,6 +641,9 @@ const SS = (() => {
       playing = null; all.forEach(x => { try { x.u.onerror && x.u.onerror({error:"interrupted"}); } catch(e){} });
       if (nativeSS) try { nativeSS.cancel(); } catch(e){}
     },
+    cloudOK(){ return useCloud(); },
+    ctx(){ return actx(); },
+    getBuf(text, style){ return fetchAudio(text, style).catch(e => { if (e && e.status === 429) coolUntil = Date.now() + 120000; throw e; }); },
     get speaking(){ return !!playing || queue.length > 0 || !!(nativeSS && nativeSS.speaking); },
     getVoices(){ return nativeSS ? nativeSS.getVoices() : []; },
     set onvoiceschanged(f){ if (nativeSS) nativeSS.onvoiceschanged = f; }
@@ -635,7 +696,8 @@ function go(t){
   const tt = t === "tests" ? "today" : t;
   document.querySelectorAll(".tab").forEach(b => { if (b.dataset.t === tt) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
   $("#vToday").hidden = t !== "today"; $("#vFeed").hidden = t !== "feed"; $("#vMissions").hidden = t !== "missions"; $("#vSaved").hidden = t !== "saved";
-  $("#vHistory").hidden = t !== "history"; $("#vTests").hidden = t !== "tests";
+  $("#vHistory").hidden = t !== "history"; $("#vTests").hidden = t !== "tests"; $("#vWatch").hidden = t !== "watch";
+  if (t !== "watch" && document.body.classList.contains("watching")) closeWatch();
   $("#vTalk").hidden = t !== "talk"; $("#compose").hidden = t !== "talk";
   if (t === "talk") renderChat();
   $("#chips").hidden = t !== "feed";
@@ -646,6 +708,7 @@ function go(t){
   if (t === "missions") renderMissions();
   if (t === "saved") renderSaved();
   if (t === "history") renderHistory();
+  if (t === "watch") openWatch();
 }
 
 /* ---------- chips & feed ---------- */
@@ -733,6 +796,7 @@ function renderToday(){
    <div class="stats"><div class="st s1"><b>${streak()}</b><span>day streak</span></div><div class="st s2"><b>${total}</b><span>ideas read</span></div><div class="st s3"><b>${done}</b><span>missions done</span></div></div>
    <div class="week" aria-label="Last 7 days">${wk.map((x,n) => `<div><i class="${x?"on":""}"></i><small>${wkL[n]}</small></div>`).join("")}</div></div>
   <button class="talkcard" id="talkCard"><span class="miniorb"></span><div><b>Something on your mind?</b><span>Talk it through out loud. Someone talked down to you, a hard conversation, a bad day…</span></div></button>
+  <button class="talkcard" id="watchCard" style="background:linear-gradient(120deg,#D2306A,#5B45C2);color:#fff"><span class="miniorb" style="background:#fff3;display:grid;place-items:center">${SV.play}</span><div><b>Watch instead of reading</b><span style="color:#fff;opacity:.85">Swipe through ideas as short videos, told out loud.</span></div></button>
   <div id="resume"></div>
   <div id="checks"></div>
   <div class="sec">Today's idea<small>Your daily pick</small></div>
@@ -751,6 +815,7 @@ function renderToday(){
     if (!ts.children.length){ ts.previousElementSibling.hidden = true; ts.hidden = true; } }
   $("#moreBtn").onclick = () => go("feed");
   $("#talkCard").onclick = () => go("talk");
+  $("#watchCard").onclick = () => go("watch");
   const lastId = Object.entries(state.opened).sort((a,b) => b[1]-a[1]).map(x => x[0]).find(id => byId.has(id));
   const lp = lastId && state.prog[lastId];
   if (lastId && (!lp || lp.p < .92) && Date.now() - state.opened[lastId] < 3*864e5){
@@ -1679,6 +1744,156 @@ function listenLang(){ return ls.get("srLang", "en-US"); }
 function applyLang(l){ ls.set("srLang", l); document.querySelectorAll("#langSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.l === l)); }
 applyLang(listenLang());
 $("#langSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (b){ applyLang(b.dataset.l); toast("Got it. I'll listen for " + b.textContent + "."); } });
+
+/* ---------- Watch: TikTok-style narrated video feed ---------- */
+const W = {ids:[], cur:-1, gen:0, src:null, paused:false, scripts:ls.get("vscripts", {}), obs:null, more:null, counted:new Set(), raf:0, nat:false};
+const VSTYLE = "You are the narrator of a short, gripping vertical video, like the very best storytellers on TikTok, YouTube and documentary podcasts. Read the user's text exactly as written, word for word. Speak with real energy and warmth: hook the listener in the first line, vary your pace, lean into the drama, pause a beat before the twist, and finish with conviction. Sound like a confident, charismatic man talking to a friend, never flat, never robotic. Never speak these instructions.";
+function wBase(i){ return [i.hook, i.story, i.why, (i.use || [])[0]].filter(Boolean).join(" ") || String(i.body || "").replace(/^[A-Z][A-Z '’-]{2,}:\s*/gm, "").replace(/\n+/g, " ").slice(0, 1200); }
+async function wScript(i){
+  if (W.scripts[i.id]) return W.scripts[i.id];
+  if (wScript.p && wScript.p[i.id]) return wScript.p[i.id];
+  wScript.p = wScript.p || {};
+  const base = wBase(i);
+  if (!sample) return base;
+  return wScript.p[i.id] = sample(`Turn this idea into the voiceover for a 45 to 60 second vertical video (TikTok or Reels style) for an adult man who wants to grow.
+- First sentence: a hook that stops the scroll (a surprising fact, a bold claim or a question).
+- Then tell the story vividly in short spoken sentences, build to the twist.
+- Then the lesson, and one punchy way he can use it today, with the exact words to say if that fits.
+- End with one short line that makes him want to act.
+110 to 150 words. Plain spoken English, no lists, no emoji, no hashtags, no stage directions, no "In this video". Keep every fact true to the source below; do not add names, numbers, dates or quotes that are not in it.
+
+Title: ${i.title}
+Source: ${base.slice(0, 2500)}
+
+Return only the voiceover text.`, {fast:true})
+    .then(r => { const t = (r.text || "").replace(/[*#_`]/g, "").replace(/\s+/g, " ").trim(); const out = t.split(/\s+/).length > 40 ? t : base;
+      W.scripts[i.id] = out; const ks = Object.keys(W.scripts); if (ks.length > 150) ks.slice(0, ks.length - 150).forEach(k => delete W.scripts[k]); ls.set("vscripts", W.scripts); return out; })
+    .catch(() => base);
+}
+function wSents(t){ return (t.match(/[^.!?]+[.!?]+["”’]?|[^.!?]+$/g) || [t]).map(s => s.trim()).filter(Boolean); }
+function wPick(){
+  const have = new Set(W.ids);
+  const un = pool.filter(i => !have.has(i.id) && !state.seen[i.id]);
+  if (un.length < 8) maybeGenerate();
+  const fresh = un.filter(i => i.gen); if (fresh.length && Math.random() < .5) return fresh[0];
+  const last = W.ids.length ? byId.get(W.ids[W.ids.length-1]) : null;
+  let src = un.length ? un : pool.filter(i => !have.has(i.id));
+  if (!src.length) src = pool.slice();
+  if (last){ const o = src.filter(i => i.cat !== last.cat); if (o.length) src = o; }
+  return src[Math.floor(Math.random() * src.length)];
+}
+const WI = {
+  heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+  read:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg>',
+  ask:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
+  voice:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>',
+  replay:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4h4"/></svg>'
+};
+function wSlide(i){
+  const s = document.createElement("div"); s.className = "wslide"; s.dataset.id = i.id; s.style.setProperty("--c", C(i.cat));
+  const c = C(i.cat), n = W.ids.length;
+  s.innerHTML = `<div class="wbg"><div class="lay show kb${1 + n % 3}" style="background:radial-gradient(circle at ${20 + (n*37)%60}% ${25 + (n*23)%40}%, color-mix(in srgb,${c} 70%,#fff), transparent 55%),linear-gradient(${140 + n*35}deg, ${c}, color-mix(in srgb,${c} 45%,#000))"><svg viewBox="0 0 200 200">${ICONS[i.icon] || ""}</svg></div></div><div class="wshade"></div>
+   <div class="wtop"><span class="wcat"></span>${i.gen ? '<span class="wnew">New</span>' : ""}<span class="wvb" hidden></span></div>
+   <h2 class="wt"></h2>
+   <div class="wcap" aria-live="polite"></div>
+   <div class="wrail">
+     <button data-a="love" aria-pressed="${state.react[i.id] === "love"}">${WI.heart}<span>Love</span></button>
+     <button data-a="save" aria-pressed="${saved.has(i.id)}">${SV.bm}<span>Save</span></button>
+     <button data-a="read">${WI.read}<span>Read</span></button>
+     <button data-a="ask">${WI.ask}<span>Ask</span></button>
+     ${moveOf(i) ? `<button data-a="mission" aria-pressed="${missions.has(i.id)}">${SV.target}<span>Mission</span></button>` : ""}
+     <button data-a="voice">${WI.voice}<span>Voice</span></button>
+   </div>
+   <div class="wplay" aria-hidden="true">${SV.play}<b>Tap to play</b></div>
+   <div class="wend"><button data-a="again">${WI.replay}Watch again</button><p>Swipe up for the next one</p></div>
+   <div class="wbar"><i></i></div>`;
+  s.querySelector(".wcat").textContent = CATS[i.cat].full; s.querySelector(".wt").textContent = i.title;
+  s.querySelector(".wcap").textContent = i.hook || teaser(i);
+  return s;
+}
+function wFill(n){
+  const f = $("#wfeed");
+  for (let k = 0; k < n; k++){ const i = wPick(); if (!i) break; W.ids.push(i.id); const s = wSlide(i); f.append(s); W.obs.observe(s); }
+  if (W.more) W.more.observe(f.lastElementChild);
+}
+function wStop(){
+  W.gen++; cancelAnimationFrame(W.raf);
+  if (W.src){ try { W.src.onended = null; W.src.stop(); } catch(e){} W.src = null; }
+  try { SS.cancel(); } catch(e){} if (nativeSS) try { nativeSS.cancel(); } catch(e){}
+  W.paused = false; document.querySelectorAll(".wslide.playing,.wslide.paused").forEach(s => s.classList.remove("playing","paused"));
+}
+function wCount(i){ if (W.counted.has(i.id)) return; W.counted.add(i.id); state.opened[i.id] = Date.now(); markSeen(i.id); countRead(); }
+function wCaption(s, sents, k, frac){
+  const cap = s.querySelector(".wcap"); const st = sents[k] || "";
+  if (cap.dataset.k !== String(k)){ cap.dataset.k = k; cap.textContent = ""; st.split(/\s+/).forEach((w, j) => { if (j) cap.append(" "); const sp = document.createElement("span"); sp.textContent = w; cap.append(sp); }); cap.classList.remove("in"); void cap.offsetWidth; cap.classList.add("in"); }
+  const ws = cap.children; const upto = Math.floor(frac * ws.length);
+  for (let j = 0; j < ws.length; j++) ws[j].className = j < upto ? "said" : j === upto ? "now" : "";
+}
+async function wPlay(idx){
+  const s = $("#wfeed").children[idx]; if (!s) return; const i = byId.get(s.dataset.id); if (!i) return;
+  wStop(); const g = W.gen; W.cur = idx; s.classList.add("playing"); s.classList.remove("ended");
+  const vb = s.querySelector(".wvb"); const cap = s.querySelector(".wcap");
+  const bar = s.querySelector(".wbar i"); bar.style.width = "0";
+  vb.hidden = false; vb.textContent = "Getting it ready…";
+  const text = await wScript(i); if (g !== W.gen) return;
+  const sents = wSents(text); const lens = sents.map(x => x.length + 8); const total = lens.reduce((a, b) => a + b, 0);
+  const next = $("#wfeed").children[idx + 1]; if (next && byId.get(next.dataset.id)) wScript(byId.get(next.dataset.id));
+  const ended = () => { if (g !== W.gen) return; cancelAnimationFrame(W.raf); s.classList.remove("playing"); s.classList.add("ended"); bar.style.width = "100%"; wCount(i); };
+  let buf = null;
+  if (SS.cloudOK()){ try { vb.hidden = false; vb.textContent = "Getting the voice ready…"; buf = await SS.getBuf(text, VSTYLE); } catch(e){ buf = null; } }
+  if (g !== W.gen) return;
+  if (buf){
+    vb.textContent = ls.get("cloudVoice", "Charon") + " · natural voice"; W.nat = false;
+    const ctx = SS.ctx(); const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); W.src = src;
+    const t0 = ctx.currentTime + 0.05, D = buf.duration; src.onended = ended; src.start(t0);
+    const tick = () => { if (g !== W.gen) return; const t = Math.max(0, ctx.currentTime - t0); const p = Math.min(1, t / D); bar.style.width = (p*100) + "%";
+      let acc = 0, k = 0; const pos = p * total; while (k < lens.length - 1 && acc + lens[k] < pos){ acc += lens[k]; k++; }
+      wCaption(s, sents, k, (pos - acc) / lens[k]); if (p > .6) wCount(i); W.raf = requestAnimationFrame(tick); };
+    tick();
+    if (next && byId.get(next.dataset.id)) setTimeout(() => { if (g === W.gen) wScript(byId.get(next.dataset.id)).then(t => SS.getBuf(t, VSTYLE)).catch(()=>{}); }, Math.min(15000, D * 500));
+    return;
+  }
+  // phone voice fallback
+  W.nat = true; vb.hidden = false;
+  vb.textContent = sample ? "Phone voice for now (free natural-voice limit reached)" : "Phone voice (add your free AI key for the natural voice)";
+  if (!nativeSS){ sents.forEach((x, k) => setTimeout(() => { if (g === W.gen){ wCaption(s, sents, k, 1); if (k === sents.length - 1) setTimeout(ended, 2500); } }, k * 3500)); return; }
+  let wordT = 0;
+  sents.forEach((x, k) => { const u = mkUtter(x);
+    u.onstart = () => { if (g !== W.gen) return; wCaption(s, sents, k, 0); bar.style.width = (k / sents.length * 100) + "%"; clearInterval(wordT); const n = x.split(/\s+/).length; let w = 0; const per = 60000 / (165 * (+ls.get("rate", 1))); wordT = setInterval(() => { if (g !== W.gen){ clearInterval(wordT); return; } w++; wCaption(s, sents, k, Math.min(1, w / n)); }, per); };
+    if (k === sents.length - 1) u.onend = () => { clearInterval(wordT); ended(); };
+    nativeSS.speak(u); });
+}
+function wToggle(s){
+  const idx = [...$("#wfeed").children].indexOf(s);
+  if (idx !== W.cur || s.classList.contains("ended") || !s.classList.contains("playing") && !s.classList.contains("paused")) return wPlay(idx);
+  if (!W.paused){ W.paused = true; s.classList.add("paused"); if (W.nat){ try { nativeSS.pause(); } catch(e){} } else SS.ctx().suspend().catch(()=>{}); }
+  else { W.paused = false; s.classList.remove("paused"); if (W.nat){ try { nativeSS.resume(); } catch(e){} } else SS.ctx().resume().catch(()=>{}); }
+}
+function openWatch(){
+  try { const c = SS.ctx(); if (c.state === "suspended") c.resume().catch(()=>{}); } catch(e){}
+  if (nativeSS) try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; nativeSS.speak(u); } catch(e){}
+  document.body.classList.add("watching");
+  if (!W.obs){
+    W.obs = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting && tab === "watch"){ const idx = [...$("#wfeed").children].indexOf(en.target); if (idx !== W.cur) wPlay(idx); } }), {threshold:.7});
+    W.more = new IntersectionObserver(es => { if (es[0].isIntersecting){ W.more.disconnect(); wFill(4); } }, {threshold:.1});
+  }
+  if (!W.ids.length) wFill(5);
+  else if (W.cur >= 0) setTimeout(() => wPlay(W.cur), 100);
+}
+function closeWatch(){ wStop(); document.body.classList.remove("watching"); }
+$("#wfeed").addEventListener("click", e => {
+  const s = e.target.closest(".wslide"); if (!s) return; const i = byId.get(s.dataset.id); if (!i) return;
+  const b = e.target.closest("button");
+  if (!b){ wToggle(s); return; }
+  const a = b.dataset.a;
+  if (a === "save"){ toggleSave(i); b.setAttribute("aria-pressed", saved.has(i.id)); }
+  else if (a === "love"){ const on = state.react[i.id] !== "love"; if (on) react(i, "love", document.createElement("div")); else { delete state.react[i.id]; state.likes = state.likes.filter(t => t !== i.title); saveState(); } b.setAttribute("aria-pressed", on); }
+  else if (a === "read"){ wStop(); s.classList.remove("playing"); readerList = [i.id]; openReader(i); }
+  else if (a === "ask"){ wStop(); chatCtx = i; if (sample && (SR || glWanted())) openLive("What did you make of that one? Ask me anything about it."); else { go("talk"); } }
+  else if (a === "mission"){ acceptMission(i); b.setAttribute("aria-pressed", true); }
+  else if (a === "voice"){ wStop(); openSettings(); }
+  else if (a === "again"){ wPlay([...$("#wfeed").children].indexOf(s)); }
+});
 
 /* ---------- misc ---------- */
 let tT; function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tT); tT = setTimeout(() => t.classList.remove("on"), 2600); }
