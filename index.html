@@ -1906,7 +1906,7 @@ async function toonBoard(i, text){
 Here are the narration lines, numbered:
 ${sents.map((x, k) => k + ": " + x).join("\n")}
 
-For EACH line, choose one scene that shows what that line is about. Return ONLY a JSON array with exactly ${sents.length} objects, in order:
+For EACH line, choose the one scene that most literally shows what that exact line says (who is doing what), so a viewer sees the sentence acted out while hearing it. If a line describes people talking, arguing, agreeing or helping, show those people doing exactly that, with their names. Put the key words of the line in the speech bubble or the sign. Return ONLY a JSON array with exactly ${sents.length} objects, in order:
 {"scene": one of ${JSON.stringify(TOON_SCENES)},
  "bg": one of ${JSON.stringify(TOON_BGS)},
  "a": short name of the main character (a real person's name if the line is about them, otherwise "You" or a role like "Boss", "Wife", "Friend", max 12 characters),
@@ -2197,6 +2197,7 @@ Object.values(COURSES).forEach(co => { co.lessons = lessonsFlat(co.key, co.data)
 const CL = () => CR().lessons; const CN = () => CR().days;
 let course = ls.get("course", {start:"", tests:{}, mock:null});
 function useCourse(k){ if (!COURSES[k]) return; CK = k; course = ls.get(COURSES[k].store, {start:"", tests:{}, mock:null}); if (course.deep === undefined) course.deep = true; }
+if (!ls.get("fixV2", false)){ ls.set("fixV2", true); ["vscripts","vboards"].forEach(k => { try { localStorage.removeItem("ms." + k); } catch(e){} }); }
 if (!ls.get("generalV1", false)){ ls.set("generalV1", true); ["vscripts","vboards","deepCache","pracCache","pmpQ"].forEach(k => { try { localStorage.removeItem("ms." + k); } catch(e){} }); }
 if (!ls.get("pmpDeepOn", false)){ ls.set("pmpDeepOn", true); const st = ls.get("course", null); if (st){ st.deep = true; ls.set("course", st); } }
 function saveCourse(){ ls.set(CR().store, course); }
@@ -2554,8 +2555,8 @@ The learner is ${i.lesson.learner || "a working project manager studying for the
 ${deep ? "- Go deep: explain the theory, then walk through the exact method step by step (say every formula in words), then work one example with realistic numbers out loud, then name the common mistake people make.\n" : ""}- End with ${i.lesson.ending || '"Exam tip:" and one sharp tip on how this shows up in PMP questions'}.
 ${deep ? "380 to 520" : (i.lesson.words || "150 to 210")} words. Plain spoken language, short sentences, no lists, no emoji, no stage directions. Do not quote any book.
 Return only the voiceover text.${langRule}`, {fast:true})
-    .then(r => { const t = (r.text || "").replace(/[*#_`]/g, "").replace(/\s+/g, " ").trim(); const out = t.split(/\s+/).length > 60 ? t : base; W.scripts[K] = out; const ks = Object.keys(W.scripts); if (ks.length > 200) ks.slice(0, ks.length - 200).forEach(k => delete W.scripts[k]); ls.set("vscripts", W.scripts); return out; })
-    .catch(() => base);
+    .then(r => { const t = (r.text || "").replace(/[*#_`]/g, "").replace(/\s+/g, " ").trim(); if (t.split(/\s+/).length < 60) throw new Error("too short"); const out = t; W.scripts[K] = out; const ks = Object.keys(W.scripts); if (ks.length > 200) ks.slice(0, ks.length - 200).forEach(k => delete W.scripts[k]); ls.set("vscripts", W.scripts); return out; })
+    .catch(e => { delete wScript.p[K]; throw e; });
   return wScript.p[K] = sample(`Turn this idea into the voiceover for a 45 to 60 second vertical video (TikTok or Reels style) for an adult man who wants to grow.
 - First sentence: a hook that stops the scroll (a surprising fact, a bold claim or a question).
 - Then tell the story vividly in short spoken sentences, build to the twist.
@@ -2571,8 +2572,11 @@ Return only the voiceover text.${langRule}`, {fast:true})
       W.scripts[K] = out; const ks = Object.keys(W.scripts); if (ks.length > 150) ks.slice(0, ks.length - 150).forEach(k => delete W.scripts[k]); ls.set("vscripts", W.scripts); return out; })
     .catch(() => base);
 }
+function piperBackground(){ if (piperBackground.on || !piperOn() || PV.ready) return; piperBackground.on = true;
+  toast(AR() ? "جارٍ تنزيل صوتك المجاني غير المحدود في الخلفية (مرة واحدة)" : "Downloading your free unlimited voice in the background (one time, about 60 MB)");
+  piperBuf("Ready.", SS.ctx()).then(() => toast(AR() ? "الصوت المجاني جاهز" : "Free unlimited voice ready. Next videos will use it.")).catch(() => { piperBackground.on = false; }); }
 function withT(p, ms){ return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]); }
-function wSegs(sents){ const n = sents.length; const cuts = [0, Math.min(2, n), Math.min(8, n), n].filter((x, k, a) => k === 0 || x > a[k - 1]); const out = []; for (let k = 1; k < cuts.length; k++) out.push([cuts[k - 1], cuts[k]]); return out; }
+function wSegs(sents){ const n = sents.length; const cuts = [0, Math.min(2, n), n].filter((x, k, a) => k === 0 || x > a[k - 1]); const out = []; for (let k = 1; k < cuts.length; k++) out.push([cuts[k - 1], cuts[k]]); return out; }
 function wPrefetch(t){ const ss = wSents(t); const sg = wSegs(ss); if (SS.cloudOK()) sg.slice(0, 2).forEach(([a, b]) => SS.getBuf(ss.slice(a, b).join(" "), VSTYLE).catch(()=>{})); else if (piperOn() && PV.ready) piperBuf(ss[0], SS.ctx()).catch(()=>{}); }
 function wSents(t){ return (t.match(/[^.!?؟]+[.!?؟]+["”’]?|[^.!?؟]+$/g) || [t]).map(s => s.trim()).filter(Boolean); }
 function wPick(){
@@ -2588,7 +2592,7 @@ async function warm(){
     let guard = 0; while (W.pre.length < 3 && guard++ < 6){ const i = wPick0(); if (!i) break; if (!W.pre.includes(i.id)) W.pre.push(i.id); }
     W.pre.forEach(id => list.push(byId.get(id)));
     for (const i of list){ if (!i) continue;
-      const t = await wScript(i); await toonBoard(i, t).catch(()=>{});
+      let t; try { t = await wScript(i); } catch(e){ continue; } await toonBoard(i, t).catch(()=>{});
       const ss = wSents(t), sg = wSegs(ss);
       if (SS.cloudOK()) for (const [a, b] of sg.slice(0, 2)) await SS.getBuf(ss.slice(a, b).join(" "), VSTYLE).catch(()=>{});
       else if (piperOn() && PV.ready) await piperBuf(ss[0], SS.ctx()).catch(()=>{}); }
@@ -2688,7 +2692,11 @@ async function wPlay(idx){
   const vb = s.querySelector(".wvb"); const cap = s.querySelector(".wcap");
   const bar = s.querySelector(".wbar i"); bar.style.width = "0";
   vb.hidden = false; vb.textContent = AR() ? "جارٍ التحضير…" : "Getting it ready…";
-  const text = await (i.lesson ? wScript(i) : Promise.race([wScript(i), new Promise(r => setTimeout(() => r(wBase(i)), 1500))])); if (g !== W.gen) return;
+  let text = null;
+  if (i.lesson){ for (let tries = 0; tries < 4 && !text; tries++){ try { text = await wScript(i); } catch(e){ if (g !== W.gen) return; vb.textContent = AR() ? "جارٍ كتابة الدرس… محاولة أخرى" : "Writing the lesson… trying again"; await new Promise(r => setTimeout(r, 2500 * (tries + 1))); if (g !== W.gen) return; } }
+    if (!text){ s.classList.remove("loading", "playing"); vb.textContent = AR() ? "تعذّر تجهيز الدرس الآن. اضغط للمحاولة مجددًا." : "Couldn't prepare this lesson right now. Tap to try again."; return; } }
+  else text = await Promise.race([wScript(i), new Promise(r => setTimeout(() => r(wBase(i)), 1500))]);
+  if (g !== W.gen) return;
   const boardP = toonBoard(i, text).catch(() => null);
   const sents = wSents(text); const lens = sents.map(x => x.length + 8); const total = lens.reduce((a, b) => a + b, 0);
   const next = $("#wfeed").children[idx + 1];
@@ -2742,7 +2750,7 @@ async function wPlay(idx){
     else for (let k = k0; k < sents.length; k++) E.segs.push({a:k, b:k + 1, wait: PV.ready ? 9000 : 20000, make: () => piperBuf(sents[k], ctx)});
     E.fail = n => { const a = E.segs[n].a; if (kind === "cloud" && n === 0 && E.segs[1] && nativeSS){ // start instantly with the phone voice, natural voice joins from the next part
         const rest = E.segs; nativeRange(a, E.segs[0].b).then(() => { if (g !== W.gen) return; E.segs = rest; playAt(1, 0); }); return; }
-      E.segs = []; if (kind === "cloud" && piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", a); else nativeFrom(a); };
+      E.segs = []; if (kind === "cloud" && piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", a); else { nativeFrom(a); piperBackground(); } };
     vb.textContent = kind === "cloud" ? (AR() ? "صوت طبيعي" : ls.get("cloudVoice", "Charon") + " · natural voice") : (AR() ? "صوت مجاني" : "Free unlimited voice");
     getSeg(0).catch(()=>{}); if (E.segs[1]) getSeg(1).catch(()=>{});
     playAt(0, 0);
@@ -2767,7 +2775,7 @@ async function wPlay(idx){
   W.seekNative = null; tick();
   if (SS.cloudOK()) startEngine("cloud", 0);
   else if (piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", 0);
-  else nativeFrom(0);
+  else { nativeFrom(0); piperBackground(); }
 }
 function wToggle(s){
   const idx = [...$("#wfeed").children].indexOf(s);
@@ -3204,7 +3212,7 @@ async function provModels(id){
 async function oaiStream(id, model, msgs, opts){
   const P = PROVS[id], key = ls.get(P.key, "");
   const hd = {"Content-Type":"application/json", Authorization:"Bearer " + key}; if (id === "openrouter"){ hd["HTTP-Referer"] = location.origin; hd["X-Title"] = "Mind Stash"; }
-  let r; try { r = await fetch(P.base + "/chat/completions", {method:"POST", headers:hd, body:JSON.stringify({model, messages:msgs.map(m => ({role:m.role, content:String(m.content)})), stream:true, temperature:0.8, max_tokens: opts.fast ? 900 : 3000})}); }
+  let r; try { r = await fetch(P.base + "/chat/completions", {method:"POST", headers:hd, body:JSON.stringify(Object.assign({model, messages:msgs.map(m => ({role:m.role, content:String(m.content)})), stream:true, temperature:0.8, max_tokens: opts.fast ? 4000 : 6000}, /gpt-oss|qwen3/i.test(model) ? {reasoning_effort:"low"} : {}))}); }
   catch(e){ throw {code:"network", prov:id}; }
   if (r.status === 401 || r.status === 403) throw {code:"bad_key", prov:id};
   if (r.status === 429 || r.status === 402){ const tx = await r.text().catch(() => ""); throw {code:"rate_limited", prov:id, day:/day|daily|per-day|RPD|TPD/i.test(tx)}; }
