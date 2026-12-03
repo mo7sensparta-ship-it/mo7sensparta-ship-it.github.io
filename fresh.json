@@ -15,6 +15,16 @@
   ],
   "scene": null,
   "mission": "The next time something annoys or disappoints you today, name it: \"first arrow\". Then catch yourself the moment you start adding a second.",
-  "question": "Which second arrow do you shoot at yourself most often?"
+  "question": "Which second arrow do you shoot at yourself most often?",
+  "videos": [
+   {
+    "youtubeId": "yFPeA-7fZ4E",
+    "title": "Don't Suffer More Than Needed",
+    "channel": "Einzelgänger",
+    "why": "An animated explainer that walks through the Buddha's two arrows: the pain you can't avoid, and the suffering you add yourself.",
+    "kind": "clip",
+    "start": 412
+   }
+  ]
  }
 ]
