@@ -167,6 +167,25 @@ nav.tabs .in{max-width:600px;margin:0 auto;display:grid;grid-template-columns:re
 .note{font-size:14px;color:var(--mute)}
 .sheet .act{width:100%;justify-content:center;margin-top:12px}
 [hidden]{display:none!important}
+.live{position:fixed;inset:0;z-index:95;background:#0d0e12;color:#f4f4f6;display:none;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 18px) 22px calc(env(safe-area-inset-bottom) + 24px)}
+.live.on{display:flex}
+.live .lt{align-self:stretch;display:flex;justify-content:space-between;align-items:center;font:800 17px Archivo,sans-serif}
+.live .lt span{font:600 13px Inter,sans-serif;opacity:.6}
+.orb{margin:6vh 0 3vh;width:min(62vw,250px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6 0,transparent 35%),conic-gradient(from 0deg,#2D4BD8,#0A84B8,#0C8A6E,#E85D12,#D2306A,#5B45C2,#2D4BD8);box-shadow:0 0 60px #2D4BD866;transition:transform .4s;cursor:pointer;border:0}
+.live[data-s=listening] .orb{animation:breathe 1.6s ease-in-out infinite}
+.live[data-s=thinking] .orb{animation:spin 2.4s linear infinite;transform:scale(.85)}
+.live[data-s=speaking] .orb{animation:talk .5s ease-in-out infinite alternate}
+@keyframes breathe{50%{transform:scale(1.08);box-shadow:0 0 90px #0A84B8aa}}
+@keyframes spin{to{transform:scale(.85) rotate(360deg)}}
+@keyframes talk{from{transform:scale(.96)}to{transform:scale(1.04)}}
+.live .lst{font:800 22px Archivo,sans-serif;margin-bottom:6px;text-align:center}
+.live .hint{font-size:14px;opacity:.6;text-align:center}
+.live .cap{flex:1;align-self:stretch;overflow-y:auto;margin:18px 0;display:flex;flex-direction:column;gap:10px;font-size:16.5px;line-height:1.5}
+.live .cap .you{align-self:flex-end;background:#ffffff1a;padding:10px 14px;border-radius:16px;max-width:88%}
+.live .cap .him{align-self:flex-start;max-width:94%;opacity:.95}
+.live .end{height:56px;padding:0 34px;border-radius:99px;background:#D2306A;color:#fff;font-weight:800;font-size:16px}
+.livebtn{width:100%;margin-top:12px;height:56px;border-radius:18px;background:linear-gradient(90deg,#2D4BD8,#0A84B8);color:#fff;font:800 16px Archivo,sans-serif;display:flex;align-items:center;justify-content:center;gap:10px}
+.livebtn svg{width:22px;height:22px}
 html.snap{scroll-snap-type:y mandatory}
 #feed .card{scroll-snap-align:start;scroll-margin-top:118px;height:calc(100svh - 210px);min-height:430px;display:flex;flex-direction:column}
 #feed .card .band{flex:1;height:auto}
@@ -229,7 +248,8 @@ html.snap{scroll-snap-type:y mandatory}
   <section id="vFeed" hidden><div class="list" id="feed"></div><div id="sentinel" style="height:40px"></div></section>
   <section id="vTalk" hidden>
     <div class="hello" style="padding-bottom:0"><h1>Talk to me</h1><p id="talkP"></p>
-    <label class="toggle" id="speakRow" hidden><input type="checkbox" id="autoSpeak"> Read my answers out loud</label></div>
+    <button class="livebtn" id="liveBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 11v2"/></svg>Start a live voice conversation</button>
+    <label class="toggle" id="speakRow" hidden><input type="checkbox" id="autoSpeak"> Read my typed answers out loud</label></div>
     <div class="msgs" id="msgs"></div>
   </section>
   <section id="vMissions" hidden></section>
@@ -270,6 +290,9 @@ html.snap{scroll-snap-type:y mandatory}
   <h3 id="sheetTitle">Settings</h3>
   <b>Look</b>
   <div class="seg" id="themeSeg"><button data-th="auto">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div>
+  <b>Voice</b>
+  <select id="voiceSel" style="width:100%;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:0 12px;font-size:16px;margin:8px 0 6px"></select>
+  <button class="btn" id="voiceTest" style="margin-bottom:14px">Test the voice</button>
   <b>Reading voice speed</b>
   <div class="seg" id="rateSeg"><button data-r="0.85">Slow</button><button data-r="1">Normal</button><button data-r="1.2">Fast</button></div>
   <b>Daily notification</b>
@@ -282,6 +305,14 @@ html.snap{scroll-snap-type:y mandatory}
   <p class="note" style="margin-top:4px">Fresh ideas arrive by themselves every day. Nothing to update: the app refreshes itself whenever it opens.</p>
   <button class="act pri" style="background:var(--ink);color:var(--bg)" id="sheetClose">Got it</button>
 </div></div>
+<div class="live" id="live" data-s="idle" role="dialog" aria-label="Live conversation">
+  <div class="lt">Mind Stash <span id="liveVoiceName"></span></div>
+  <button class="orb" id="orb" aria-label="Tap to interrupt or speak"></button>
+  <div class="lst" id="liveSt">Starting…</div>
+  <div class="hint" id="liveHint">Just talk. I'll answer out loud, then listen again.</div>
+  <div class="cap" id="liveCap"></div>
+  <button class="end" id="liveEnd">End conversation</button>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -735,7 +766,7 @@ async function speakLines(lines, onLine){
   }
   if (!("speechSynthesis" in window)){ toast("Reading aloud isn't available here"); return; }
   const ss = window.speechSynthesis; ss.cancel(); speakState = "speaking"; setListenUI();
-  L.forEach((text, n) => { const u = new SpeechSynthesisUtterance(text); u.rate = +(ls.get("rate", 1)); u.lang = "en-US";
+  L.forEach((text, n) => { const u = mkUtter(text);
     u.onstart = () => onLine && onLine(n);
     if (n === L.length-1){ u.onend = () => { speakState = "idle"; setListenUI(); }; }
     u.onerror = () => { if (n === L.length-1){ speakState = "idle"; setListenUI(); } };
@@ -757,7 +788,9 @@ $("#listen").addEventListener("click", () => {
 /* ---------- talk: ask anything ---------- */
 let chat = ls.get("chat", []), chatCtx = null, chatBusy = false;
 const COACH = `You are the voice of "Mind Stash", a personal-growth app, talking with the user like a brilliant, warm, honest friend and mentor. You are as capable as a top AI assistant: you explain anything clearly, answer any question, brainstorm, role-play, quiz, and hold a real back-and-forth conversation. Your speciality is helping him become wiser, calmer, sharper and stronger in every part of life: people who condescend, setting boundaries respectfully, disappointment, anger, criticism, colleagues and bosses, his wife and family, friends, confidence, discipline, habits, health, purpose, history and philosophy. You know psychology, negotiation (including FBI hostage-negotiation methods), body language and great lives.
+Your voice: a warm, witty, well-read British man in his forties. Use British English spelling and natural British expressions ("brilliant", "fair enough", "mate" now and then), never a caricature.
 How to talk:
+- Be comprehensive and illustrative: bring ideas to life with vivid real examples, stories from history, analogies and little scenes he can picture.
 - Talk naturally, like a real conversation. Match the length to the question: short for quick questions, fuller when he asks you to explain or go deep.
 - Be specific and practical. Give the exact words to say when that helps.
 - Use real, correctly attributed examples, research or stories when they add something. Never invent studies, statistics or quotes; say so if you are unsure.
@@ -782,6 +815,7 @@ function addCtx(i){ const c = document.createElement("div"); c.className = "ctx"
 function talkIntro(){
   $("#talkP").textContent = sample ? "Talk to me about anything: people, life, love, work or yourself. Ask me to explain, go deeper, quiz you or role-play a hard conversation." : "Ask anything. To talk right here in the app, add your free AI key in Settings (takes 30 seconds). Until then, your question opens in the Claude app.";
   $("#speakRow").hidden = !sample || !canSpeak();
+  $("#liveBtn").hidden = !sample || !SR;
 }
 function renderChat(){
   talkIntro();
@@ -847,6 +881,74 @@ $("#sheet").addEventListener("click", e => { if (e.target.id === "sheet") $("#sh
 $("#streak span").textContent = streak(); badge();
 fetch("ideas.json").then(r => r.json()).then(list => { list.forEach(addIdea); go("today"); })
   .catch(() => { $("#vToday").innerHTML = '<div class="empty"><b>Couldn\'t load ideas</b>Check your connection and reopen the page.</div>'; });
+
+/* ---------- British voice ---------- */
+function enVoices(){ try { return speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); } catch(e){ return []; } }
+function pickVoice(){
+  const vs = enVoices(); const want = ls.get("voice", "");
+  return vs.find(v => v.name === want) || vs.find(v => /en[-_]GB/i.test(v.lang) && /male|daniel|george|arthur|oliver|ryan|brian|rjs|gbd/i.test(v.name) && !/female/i.test(v.name)) || vs.find(v => /en[-_]GB/i.test(v.lang)) || vs[0] || null;
+}
+function mkUtter(text){ const u = new SpeechSynthesisUtterance(text); const v = pickVoice(); if (v){ u.voice = v; u.lang = v.lang; } else u.lang = "en-GB"; u.rate = +(ls.get("rate", 1)); return u; }
+function fillVoices(){
+  const sel = $("#voiceSel"); if (!sel) return; const vs = enVoices(); const cur = pickVoice();
+  sel.innerHTML = ""; if (!vs.length){ const o = document.createElement("option"); o.textContent = "Your phone's default voice"; sel.append(o); return; }
+  vs.sort((a,b) => (/GB/i.test(b.lang) - /GB/i.test(a.lang)) || a.name.localeCompare(b.name)).forEach(v => { const o = document.createElement("option"); o.value = v.name; o.textContent = v.name + (/GB/i.test(v.lang) ? " (British)" : " (" + v.lang + ")"); if (cur && v.name === cur.name) o.selected = true; sel.append(o); });
+}
+try { speechSynthesis.onvoiceschanged = fillVoices; } catch(e){}
+setTimeout(fillVoices, 300);
+$("#voiceSel").addEventListener("change", e => ls.set("voice", e.target.value));
+$("#voiceTest").addEventListener("click", () => { try { speechSynthesis.cancel(); speechSynthesis.speak(mkUtter("Hello there. Right, what's on your mind today?")); } catch(e){ toast("Voice isn't available on this device"); } });
+
+/* ---------- live voice conversation ---------- */
+const LIVE_RULES = `\nYou are now in a LIVE VOICE conversation: everything you write is spoken aloud by a British voice. Speak in natural flowing sentences, like talking to a friend over coffee. No lists, bullets, symbols, headings or emoji. Keep each turn to roughly 60 to 160 words unless he asks you to go deeper or explain fully, in which case take the room you need. Bring ideas alive with a vivid example or short story. When it fits, end with a question or an invitation so the conversation keeps flowing.`;
+const live = {on:false, rec:null, busy:false, q:0, streamDone:true};
+function liveSet(s, label, hint){ $("#live").dataset.s = s; $("#liveSt").textContent = label; if (hint !== undefined) $("#liveHint").textContent = hint; }
+function liveCap(cls, text){ const d = document.createElement("div"); d.className = cls; d.textContent = text; $("#liveCap").append(d); $("#liveCap").scrollTop = 1e9; return d; }
+function openLive(){
+  if (!sample){ openSettings(); toast("Add your free AI key first"); return; }
+  if (!SR){ toast("Live voice needs Chrome on Android, or a computer with Chrome"); return; }
+  stopSpeak(); live.on = true; $("#live").classList.add("on"); document.body.style.overflow = "hidden";
+  const v = pickVoice(); $("#liveVoiceName").textContent = v ? v.name : "";
+  $("#liveCap").textContent = ""; if (chatCtx) liveCap("him", "Let's talk about “" + chatCtx.title + "”.");
+  try { speechSynthesis.cancel(); speechSynthesis.speak(mkUtter(" ")); } catch(e){}
+  liveListen();
+}
+function closeLive(){ live.on = false; try { live.rec && live.rec.abort(); } catch(e){} try { speechSynthesis.cancel(); } catch(e){} $("#live").classList.remove("on"); document.body.style.overflow = ""; if (tab === "talk") renderChat(); }
+function liveListen(){
+  if (!live.on) return;
+  let heard = "", interim = null;
+  const rec = new SR(); live.rec = rec; rec.lang = "en-GB"; rec.interimResults = true; rec.continuous = false;
+  liveSet("listening", "Listening…", "Go ahead, I'm all ears.");
+  rec.onresult = e => { let fin = "", part = ""; for (let k = e.resultIndex; k < e.results.length; k++){ const r = e.results[k]; if (r.isFinal) fin += r[0].transcript; else part += r[0].transcript; }
+    if (fin) heard = (heard + " " + fin).trim();
+    const show = (heard + " " + part).trim(); if (show){ if (!interim) interim = liveCap("you", show); else interim.textContent = show; } };
+  rec.onerror = e => { if (e.error === "not-allowed" || e.error === "service-not-allowed"){ liveSet("idle", "Microphone blocked", "Allow the microphone for this app in your phone settings, then try again."); live.on = false; } };
+  rec.onend = () => { if (!live.on) return; if (heard) liveAsk(heard); else setTimeout(liveListen, 250); };
+  try { rec.start(); } catch(e){ setTimeout(liveListen, 600); }
+}
+async function liveAsk(text){
+  liveSet("thinking", "Thinking…", "Tap the circle to cut in.");
+  chat.push({role:"user", content:text});
+  const recent = pool.filter(i => state.seen[i.id]).sort((a,b) => state.seen[b.id]-state.seen[a.id]).slice(0,12).map(i => i.title).join("; ");
+  let intro = COACH + LIVE_RULES + (recent ? `\nIdeas he has read recently in the app: ${recent}.` : "");
+  if (chatCtx) intro += `\nHe started this conversation from this idea in the app, "${chatCtx.title}":\n${chatCtx.body.slice(0, 3000)}`;
+  const msgs = [{role:"user", content:intro + "\n\nReply with: Ready."}, {role:"assistant", content:"Ready."}, ...chat.slice(-20)];
+  const cap = liveCap("him", ""); let spokenUpTo = 0, full = ""; live.q = 0; live.streamDone = false;
+  const say = s => { s = s.replace(/[*#_`]/g, "").trim(); if (!s || !live.on) return; const u = mkUtter(s); live.q++; u.onstart = () => liveSet("speaking", "Speaking…", "Tap the circle to cut in."); u.onend = u.onerror = () => { live.q--; liveMaybeListen(); }; speechSynthesis.speak(u); };
+  const flush = (all) => { const rest = full.slice(spokenUpTo); const m = all ? rest.length : (() => { let idx = -1; const re = /[.!?…](\s|$)|\n/g; let x; while ((x = re.exec(rest))) idx = x.index + x[0].length; return idx; })(); if (m > 0 && (all || m > 25)){ say(rest.slice(0, m)); spokenUpTo += m; } };
+  try {
+    const r = await sample(msgs, {onText:({text}) => { full = text; cap.textContent = text; $("#liveCap").scrollTop = 1e9; flush(false); }});
+    full = (r.text || full).trim(); cap.textContent = full; flush(true);
+    chat.push({role:"assistant", content:full}); chat = chat.slice(-60); ls.set("chat", chat);
+  } catch(e){
+    chat.pop(); const msg = e && e.code === "rate_limited" ? "I've hit the free limit for a moment. Give me a minute." : e && e.code === "bad_key" ? "Your AI key isn't working. Check it in Settings." : "Sorry, I couldn't reach the AI (" + String((e && (e.message || e.code)) || "unknown").slice(0, 120) + ").";
+    cap.textContent = msg; say(msg);
+  } finally { live.streamDone = true; liveMaybeListen(); }
+}
+function liveMaybeListen(){ if (live.on && live.streamDone && live.q <= 0){ live.q = 0; setTimeout(() => { if (live.on && live.q <= 0 && !speechSynthesis.speaking) liveListen(); }, 300); } }
+$("#orb").addEventListener("click", () => { if (!live.on) return; const s = $("#live").dataset.s; if (s === "speaking" || s === "thinking"){ try { speechSynthesis.cancel(); } catch(e){} live.q = 0; live.streamDone = true; liveListen(); } });
+$("#liveEnd").addEventListener("click", closeLive);
+$("#liveBtn").addEventListener("click", openLive);
 
 /* ---------- free AI (Google Gemini) ---------- */
 const GEM_MODELS = ["gemini-flash-latest", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3-flash", "gemini-2.5-flash"];
