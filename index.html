@@ -715,7 +715,9 @@ function closeReader(){ stopSpeak(); $("#reader").classList.remove("open"); $("#
 $("#rclose").addEventListener("click", closeReader);
 document.addEventListener("keydown", e => { if (e.key === "Escape"){ closeReader(); $("#sheet").classList.remove("on"); } if (current && e.key === "ArrowRight") nextIdea(); });
 $("#rsave").addEventListener("click", () => current && toggleSave(current));
-$("#rask").addEventListener("click", () => { if (!current) return; chatCtx = current; closeReader(); go("talk"); $("#ask").focus(); });
+$("#rask").addEventListener("click", () => { if (!current) return; chatCtx = current;
+  if (sample && SR){ openLive("What would you like to know about “" + current.title + "”? I'm listening."); return; }
+  closeReader(); go("talk"); $("#ask").focus(); });
 function nextIdea(){
   if (!current) return;
   if (tab === "feed"){ let k = feedList.indexOf(current.id); if (k >= feedList.length-2) fill(4); k = feedList.indexOf(current.id); const id = feedList[k+1]; if (id) return openReader(byId.get(id)); }
@@ -829,7 +831,7 @@ function setListenUI(){
 }
 function hl(k){ lineEls.forEach((e, n) => e.classList.toggle("now", n === k)); const e = lineEls[k]; if (e && e.getBoundingClientRect().top > innerHeight*.7) e.scrollIntoView({behavior:"smooth", block:"center"}); }
 function canSpeak(){ return !!tts || "speechSynthesis" in window; }
-async function speakLines(lines, onLine){
+async function speakLines(lines, onLine, onDone){
   stopSpeak();
   const L = lines.map(s => String(s).replace(/\s+/g, " ").trim()).filter(Boolean).map(s => s.slice(0, 1990));
   if (!L.length) return;
@@ -844,7 +846,7 @@ async function speakLines(lines, onLine){
   const ss = window.speechSynthesis; ss.cancel(); speakState = "speaking"; setListenUI();
   L.forEach((text, n) => { const u = mkUtter(text);
     u.onstart = () => onLine && onLine(n);
-    if (n === L.length-1){ u.onend = () => { speakState = "idle"; setListenUI(); }; }
+    if (n === L.length-1){ u.onend = () => { speakState = "idle"; setListenUI(); onDone && onDone(); }; }
     u.onerror = () => { if (n === L.length-1){ speakState = "idle"; setListenUI(); } };
     ss.speak(u); });
 }
@@ -858,7 +860,8 @@ $("#listen").addEventListener("click", () => {
   if (speakState !== "idle"){ stopSpeak(); return; }
   const root = $("#rbody");
   lineEls = [...root.querySelectorAll("p, li, .film .nm")].filter(e => !e.closest(".react") && !e.closest(".coach") && e.textContent.trim());
-  speakLines([current.title + ".", ...lineEls.map(e => e.textContent)], k => hl(k - 1));
+  const idea = current;
+  speakLines([current.title + ".", ...lineEls.map(e => e.textContent)], k => hl(k - 1), () => { if (current === idea && sample && SR){ chatCtx = idea; openLive("So, any questions about this one? Go ahead, I'm listening."); } });
 });
 
 /* ---------- talk: ask anything ---------- */
@@ -877,14 +880,14 @@ How to talk:
 const STARTERS = ["Someone talked down to me today. How do I handle it next time?","How do I put someone in their place without losing my cool?","I'm disappointed and can't shake it off. Help me.","How can I make my wife feel more loved this week?","Role-play a rude colleague so I can practise.","Quiz me on what I've been reading.","Give me one idea that will blow my mind.","How do I stop overthinking at night?"];
 function bubble(m, k){
   const d = document.createElement("div"); d.className = "msg " + (m.role === "user" ? "me" : "ai"); d.textContent = m.content;
-  if (m.role === "assistant" && canSpeak()){ const b = document.createElement("button"); b.className = "say"; b.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>Listen'; b.onclick = () => speakLines(m.content.split(/\n+/)); d.append(document.createElement("br"), b); }
+  if (m.role === "assistant" && canSpeak()){ const b = document.createElement("button"); b.className = "say"; b.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>Listen'; b.onclick = () => speakLines(m.content.split(/\n+/), null, () => { if (sample && SR && tab === "talk") openLive("Any follow-up questions? I'm listening."); }); d.append(document.createElement("br"), b); }
   return d;
 }
 function addCtx(i){ const c = document.createElement("div"); c.className = "ctx"; c.textContent = "Asking about: " + i.title; $("#msgs").append(c); }
 function claudeLink(q){ return "https://claude.ai/new?q=" + encodeURIComponent(q); }
 function bubble(m){
   const d = document.createElement("div"); d.className = "msg " + (m.role === "user" ? "me" : "ai"); d.textContent = m.content;
-  if (m.role === "assistant" && canSpeak()){ const b = document.createElement("button"); b.className = "say"; b.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>Listen'; b.onclick = () => speakLines(m.content.split(/\n+/)); d.append(document.createElement("br"), b); }
+  if (m.role === "assistant" && canSpeak()){ const b = document.createElement("button"); b.className = "say"; b.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>Listen'; b.onclick = () => speakLines(m.content.split(/\n+/), null, () => { if (sample && SR && tab === "talk") openLive("Any follow-up questions? I'm listening."); }); d.append(document.createElement("br"), b); }
   return d;
 }
 function addCtx(i){ const c = document.createElement("div"); c.className = "ctx"; c.textContent = "Talking about: " + i.title; $("#msgs").append(c); }
@@ -962,7 +965,8 @@ fetch("ideas.json").then(r => r.json()).then(list => { list.forEach(addIdea); go
 function enVoices(){ try { return speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); } catch(e){ return []; } }
 function pickVoice(){
   const vs = enVoices(); const want = ls.get("voice", "");
-  return vs.find(v => v.name === want) || vs.find(v => /en[-_]GB/i.test(v.lang) && /male|daniel|george|arthur|oliver|ryan|brian|rjs|gbd/i.test(v.name) && !/female/i.test(v.name)) || vs.find(v => /en[-_]GB/i.test(v.lang)) || vs[0] || null;
+  return vs.find(v => v.name === want) || vs.find(v => /en[-_]GB/i.test(v.lang) && /\bmale|daniel|george|arthur|oliver|ryan|brian|thomas|rjs|gbd|gbb|gbg|-x-.*#male/i.test(v.name) && !/female|libby|sonia|hazel|susan|kate|serena|martha|stephanie|fiona|gba|gbc|gbe|gbf/i.test(v.name))
+    || vs.find(v => /en[-_]GB/i.test(v.lang) && !/female|libby|sonia|hazel|susan|kate|serena|martha|stephanie|fiona/i.test(v.name) && !/google uk english female/i.test(v.name)) || vs.find(v => /en[-_]GB/i.test(v.lang)) || vs[0] || null;
 }
 function mkUtter(text){ const u = new SpeechSynthesisUtterance(text); const v = pickVoice(); if (v){ u.voice = v; u.lang = v.lang; } else u.lang = "en-GB"; u.rate = +(ls.get("rate", 1)); return u; }
 function fillVoices(){
@@ -980,12 +984,18 @@ const LIVE_RULES = `\nYou are now in a LIVE VOICE conversation: everything you w
 const live = {on:false, rec:null, busy:false, q:0, streamDone:true};
 function liveSet(s, label, hint){ $("#live").dataset.s = s; $("#liveSt").textContent = label; if (hint !== undefined) $("#liveHint").textContent = hint; }
 function liveCap(cls, text){ const d = document.createElement("div"); d.className = cls; d.textContent = text; $("#liveCap").append(d); $("#liveCap").scrollTop = 1e9; return d; }
-function openLive(){
+function openLive(greet){
   if (!sample){ openSettings(); toast("Add your free AI key first"); return; }
   if (!SR){ toast("Live voice needs Chrome on Android, or a computer with Chrome"); return; }
   stopSpeak(); live.on = true; $("#live").classList.add("on"); document.body.style.overflow = "hidden";
   const v = pickVoice(); $("#liveVoiceName").textContent = v ? v.name : "";
   $("#liveCap").textContent = ""; if (chatCtx) liveCap("him", "Let's talk about “" + chatCtx.title + "”.");
+  if (greet){
+    liveCap("him", greet);
+    try { speechSynthesis.cancel(); const u = mkUtter(greet); let done = false; const go2 = () => { if (done) return; done = true; if (live.on) liveListen(); };
+      u.onend = go2; u.onerror = go2; setTimeout(go2, 9000); speechSynthesis.speak(u); } catch(e){ liveListen(); }
+    return;
+  }
   try { speechSynthesis.cancel(); speechSynthesis.speak(mkUtter(" ")); } catch(e){}
   liveListen();
 }
