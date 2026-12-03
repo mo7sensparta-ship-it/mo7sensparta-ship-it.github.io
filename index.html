@@ -1197,7 +1197,7 @@ function fillVoices(){
 try { SS.onvoiceschanged = fillVoices; } catch(e){}
 setTimeout(fillVoices, 300);
 $("#voiceSel").addEventListener("change", e => ls.set("voice", e.target.value));
-$("#liveFast").checked = !!ls.get("liveFast", true); $("#liveFast").addEventListener("change", e => ls.set("liveFast", e.target.checked));
+$("#liveFast").checked = !!ls.get("liveFastV2", false); $("#liveFast").addEventListener("change", e => ls.set("liveFastV2", e.target.checked));
 $("#voiceTest").addEventListener("click", () => { try { SS.cancel(); SS.speak(mkUtter("Hello there. Right, what's on your mind today?")); } catch(e){ toast("Voice isn't available on this device"); } });
 
 /* ---------- live voice conversation ---------- */
@@ -1307,7 +1307,7 @@ async function liveAsk(text){
   if (chatCtx) intro += `\nHe started this conversation from this idea in the app, "${chatCtx.title}":\n${chatCtx.body.slice(0, 3000)}`;
   const msgs = [{role:"user", content:intro + "\n\nReply with: Ready."}, {role:"assistant", content:"Ready."}, ...chat.slice(-20)];
   const cap = liveCap("him", ""); let spokenUpTo = 0, full = ""; live.q = 0; live.streamDone = false;
-  const say = s => { s = s.replace(/[*#_`]/g, "").trim(); if (!s || !live.on) return; const u = mkUtter(s); u._fast = ls.get("liveFast", true); live.q++; u.onstart = () => liveSet("speaking", "Speaking…", "Tap the circle to cut in."); u.onend = u.onerror = () => { live.q--; liveMaybeListen(); }; SS.speak(u); };
+  const say = s => { s = s.replace(/[*#_`]/g, "").trim(); if (!s || !live.on) return; const u = mkUtter(s); u._fast = ls.get("liveFastV2", false); live.q++; u.onstart = () => liveSet("speaking", "Speaking…", "Tap the circle to cut in."); u.onend = u.onerror = () => { live.q--; liveMaybeListen(); }; SS.speak(u); };
   const flush = (all) => { const rest = full.slice(spokenUpTo); const m = all ? rest.length : (() => { let idx = -1; const re = /[.!?…](\s|$)|\n/g; let x; while ((x = re.exec(rest))) idx = x.index + x[0].length; return idx; })(); if (m > 0 && (all || m > 25)){ say(rest.slice(0, m)); spokenUpTo += m; } else if (!all && spokenUpTo === 0){ const c = rest.search(/[,;:—–]\s/); if (c > 30){ say(rest.slice(0, c + 1)); spokenUpTo += c + 2; } } };
   try {
     const r = await sample(msgs, {fast:true, onText:({text}) => { full = text; cap.textContent = text; $("#liveCap").scrollTop = 1e9; flush(false); }});
