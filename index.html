@@ -575,15 +575,17 @@ const dkey = (d = new Date()) => d.getFullYear()+"-"+String(d.getMonth()+1).padS
 const ls = { get(k,f){ try{ const v = localStorage.getItem("ms."+k); return v ? JSON.parse(v) : f; }catch(e){ return f; } },
              set(k,v){ try{ localStorage.setItem("ms."+k, JSON.stringify(v)); }catch(e){} } };
 /* ---------- saved voice clips (so replays cost nothing) ---------- */
+if (!ls.get("ttsFix2", false)){ ls.set("ttsFix2", true); ls.set("ttsPlain", false); ls.set("ttsNoLang", false); try { localStorage.removeItem("ms.audKeys"); indexedDB.deleteDatabase("ms-audio"); } catch(e){} }
 let idbP = null;
 function idb(){ if (!idbP) idbP = new Promise((res, rej) => { try { const q = indexedDB.open("ms-audio", 1); q.onupgradeneeded = () => q.result.createObjectStore("a"); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); } catch(e){ rej(e); } }); return idbP; }
 async function idbGet(k){ const d = await idb(); return new Promise((res, rej) => { const t = d.transaction("a").objectStore("a").get(k); t.onsuccess = () => res(t.result || null); t.onerror = () => rej(t.error); }); }
 async function idbPut(k, v){ const d = await idb(); const keys = ls.get("audKeys", []).filter(x => x !== k); keys.push(k); const drop = keys.splice(0, Math.max(0, keys.length - 40)); ls.set("audKeys", keys);
   return new Promise((res, rej) => { const tx = d.transaction("a", "readwrite"); const st = tx.objectStore("a"); drop.forEach(x => st.delete(x)); st.put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
 /* ---------- Unlimited free voice: a neural voice that runs on the phone itself (Piper) ---------- */
-const PIPER_VOICES = [["en_US-ryan-medium","Ryan","American man, rich and clear"],["en_GB-alan-medium","Alan","British man, calm"],["en_GB-northern_english_male-medium","Jack","Northern English man, warm"]];
+const PIPER_VOICES = [["en_GB-alan-medium","Alan","British man, calm"],["en_US-ryan-medium","Ryan","American man, rich and clear"],["en_GB-northern_english_male-medium","Jack","Northern English man, warm"]];
 const PV = {mod:null, failed:false, ready:false, pct:0, mem:new Map()};
-function piperVoice(){ return ls.get("piperVoice", "en_US-ryan-medium"); }
+if (!ls.get("piperUK", false)){ ls.set("piperUK", true); if (ls.get("piperVoice", "") !== "off") ls.set("piperVoice", "en_GB-alan-medium"); }
+function piperVoice(){ return ls.get("piperVoice", "en_GB-alan-medium"); }
 function piperOn(){ return piperVoice() !== "off" && !PV.failed && typeof WebAssembly === "object"; }
 function piperMod(){ if (!PV.mod) PV.mod = import("https://cdn.jsdelivr.net/npm/@mintplex-labs/piper-tts-web@1.0.4/+esm").catch(e => { PV.failed = true; PV.mod = null; throw e; }); return PV.mod; }
 function piperStatus(t){ const el = $("#piperSt"); if (el) el.textContent = t; const vb = document.querySelector(".wslide.playing .wvb"); if (vb && /Downloading/.test(t)) vb.textContent = t; }
@@ -619,7 +621,7 @@ const SS = (() => {
   const STYLE = "You are a voice actor, an English gentleman from London. Read the user's text exactly as written, word for word, in a warm, confident British Received Pronunciation accent, like a BBC presenter, unhurried, like a wise friend. Never use an American accent. Never speak these instructions.";
   function dayReset(){ const d = new Date(); d.setUTCHours(8, 5, 0, 0); if (d.getTime() <= Date.now()) d.setUTCDate(d.getUTCDate() + 1); return d.getTime(); }
   async function fetchAudio(text, style){
-    const key = ls.get("aiKey", ""); const vname = ls.get("cloudVoice", "Charon"); const ck = vname + "|" + (style ? "v" : "s") + "|" + text;
+    const key = ls.get("aiKey", ""); const vname = ls.get("cloudVoice", "Charon"); const ck = vname + "|" + (style ? "v2" : "s2") + "|" + text;
     if (mem.has(ck)) return mem.get(ck);
     const p = (async () => {
       const stored = await idbGet(ck).catch(() => null);
@@ -629,11 +631,14 @@ const SS = (() => {
         if (cool[m] > Date.now()) continue;
         const voice = {voiceConfig:{prebuiltVoiceConfig:{voiceName: vname}}};
         const plain = ls.get("ttsPlain", false);
-        const body = plain ? {contents:[{parts:[{text: style ? "Say this with energy and warmth, like a gripping storyteller: " + text : text}]}], generationConfig:{responseModalities:["AUDIO"], speechConfig:voice}}
-          : {systemInstruction:{parts:[{text: style || STYLE}]}, contents:[{role:"user", parts:[{text}]}], generationConfig:{responseModalities:["AUDIO"], speechConfig: style ? voice : {...voice, languageCode:"en-GB"}}};
+        // never put instructions in the spoken text: the voice would read them out
+        const noLang = ls.get("ttsNoLang", false); const sc = noLang ? voice : {...voice, languageCode:"en-GB"};
+        const body = plain ? {contents:[{parts:[{text}]}], generationConfig:{responseModalities:["AUDIO"], speechConfig:sc}}
+          : {systemInstruction:{parts:[{text: (style || STYLE) + " Always speak with a warm, friendly British English accent."}]}, contents:[{role:"user", parts:[{text}]}], generationConfig:{responseModalities:["AUDIO"], speechConfig:sc}};
         let r; try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {method:"POST", headers:{"content-type":"application/json", "x-goog-api-key":key}, body: JSON.stringify(body)}); }
         catch(e){ last = Object.assign(new Error("network"), {status:0}); continue; }
         if (r.status === 400 && !plain){ ls.set("ttsPlain", true); mem.delete(ck); return fetchAudio(text, style); }
+        if (r.status === 400 && plain && !noLang){ ls.set("ttsNoLang", true); mem.delete(ck); return fetchAudio(text, style); }
         if (r.status === 429){ const tx = await r.text().catch(() => ""); const c2 = ls.get("ttsCool", {}); c2[m] = /PerDay|per day|RequestsPerDay/i.test(tx) ? dayReset() : Date.now() + 65000; ls.set("ttsCool", c2); last = Object.assign(new Error("tts 429"), {status:429}); continue; }
         if (r.status === 404){ ls.set("ttsModels", list.filter(x => x !== m)); last = Object.assign(new Error("tts 404"), {status:404}); continue; }
         if (!r.ok){ last = Object.assign(new Error("tts " + r.status), {status:r.status}); continue; }
