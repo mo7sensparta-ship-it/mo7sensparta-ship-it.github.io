@@ -602,6 +602,8 @@ async function piperWav(text){
   const vid = piperVoice(); const k = vid + "|" + text; if (PV.mem.has(k)) return PV.mem.get(k);
   const p = (async () => {
     const m = await piperMod();
+    if (PV.lastVid && PV.lastVid !== vid){ try { m.TtsSession._instance = null; } catch(e){} } // load the newly chosen voice instead of the old one
+    PV.lastVid = vid;
     const blob = await m.predict({voiceId: vid, text}, pr => { if (pr && pr.total){ PV.pct = Math.round(pr.loaded / pr.total * 100); piperStatus("Downloading your free voice… " + PV.pct + "% (one time only)"); } });
     if (!PV.ready){ PV.ready = true; piperStatus("Free unlimited voice is ready on this phone."); ls.set("piperReady", vid); }
     return blob;
@@ -1810,13 +1812,24 @@ function applyLang(l){ ls.set("srLang", l); document.querySelectorAll("#langSeg 
 applyLang(listenLang());
 function applyPiper(v){ ls.set("piperVoice", v); document.querySelectorAll("#piperSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v)); }
 applyPiper(piperVoice());
-$("#piperSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const changed = ls.get("piperReady", "") && b.dataset.v !== piperVoice() && b.dataset.v !== "off"; applyPiper(b.dataset.v); if (changed) toast("Close and reopen the app to switch to " + b.textContent); });
-$("#piperTest").addEventListener("click", async () => {
+let piperTry = 0;
+async function piperSample(){
   if (!piperOn()){ toast(PV.failed ? "Couldn't load the free voice on this phone" : "Pick a voice first"); return; }
-  piperStatus("Getting your free voice ready…");
-  try { const c = SS.ctx(); const buf = await piperBuf("Right then. This is your free voice. It runs on your phone, it never runs out, and it works even offline.", c); const src = c.createBufferSource(); src.buffer = buf; src.connect(c.destination); src.start(); piperStatus("Free unlimited voice is ready on this phone."); }
-  catch(e){ PV.failed = true; piperStatus("This phone couldn't run the free voice. The app will use the phone's own voice instead."); }
-});
+  const my = ++piperTry; // only the latest tap is allowed to play
+  if (PV.testSrc){ try { PV.testSrc.stop(); } catch(e){} PV.testSrc = null; }
+  try { SS.cancel(); } catch(e){}
+  const name = (PIPER_VOICES.find(v => v[0] === piperVoice()) || [0, "your free voice"])[1];
+  piperStatus("Getting " + name + " ready…");
+  try { const c = SS.ctx(); const buf = await piperBuf("Hello, I'm " + name + ". This is your free voice. It runs on your phone, it never runs out, and it works even offline.", c);
+    if (my !== piperTry) return;
+    if (PV.testSrc){ try { PV.testSrc.stop(); } catch(e){} }
+    const src = c.createBufferSource(); src.buffer = buf; src.connect(c.destination); src.start(); PV.testSrc = src; piperStatus(name + " is ready: free and unlimited on this phone."); }
+  catch(e){ if (my !== piperTry) return; PV.failed = true; piperStatus("This phone couldn't run the free voice. The app will use the phone's own voice instead."); }
+}
+$("#piperSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; applyPiper(b.dataset.v);
+  if (PV.testSrc){ try { PV.testSrc.stop(); } catch(e){} PV.testSrc = null; } piperTry++;
+  if (b.dataset.v !== "off") piperSample(); });
+$("#piperTest").addEventListener("click", piperSample);
 $("#langSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (b){ applyLang(b.dataset.l); toast("Got it. I'll listen for " + b.textContent + "."); } });
 
 /* ---------- Cartoon engine: stick-figure scenes that act out each video ---------- */
