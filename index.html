@@ -194,6 +194,13 @@ body.watching{overflow:hidden}
 .wslide.playing .wbg .lay.kb1{animation:kb1 30s ease-out forwards}.wslide.playing .wbg .lay.kb2{animation:kb2 30s ease-out forwards}.wslide.playing .wbg .lay.kb3{animation:kb3 30s ease-out forwards}
 .wslide.paused .wbg .lay{animation-play-state:paused!important}
 .wshade{position:absolute;inset:0;background:linear-gradient(180deg,rgb(0 0 0/.45),transparent 28%,transparent 45%,rgb(0 0 0/.72) 85%)}
+.wstage{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s}
+.wslide.toon .wstage{opacity:1}
+.wslide.toon .wshade{background:linear-gradient(180deg,rgb(0 0 0/.35),transparent 18%,transparent 70%,rgb(0 0 0/.6))}
+.wslide.toon .wt{font-size:clamp(18px,5vw,22px);top:calc(env(safe-area-inset-top) + 76px);right:18px;opacity:.95}
+.wslide.toon .wcap{font:700 clamp(15px,4.2vw,18px)/1.35 Inter,sans-serif;background:rgb(0 0 0/.55);padding:8px 12px;border-radius:12px;min-height:0;bottom:calc(env(safe-area-inset-bottom) + 110px);right:84px}
+.wslide.toon .wcap span{opacity:1}.wslide.toon .wcap span.now{color:#FDE68A}
+.wslide.toon .wrail button svg{background:rgb(0 0 0/.45)}
 .wtop{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 16px);display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;font-weight:800}
 .wcat{background:rgb(255 255 255/.18);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:6px 12px;border-radius:99px}
 .wnew{background:#fff;color:var(--c);padding:4px 10px;border-radius:99px}
@@ -1745,6 +1752,178 @@ function applyLang(l){ ls.set("srLang", l); document.querySelectorAll("#langSeg 
 applyLang(listenLang());
 $("#langSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (b){ applyLang(b.dataset.l); toast("Got it. I'll listen for " + b.textContent + "."); } });
 
+/* ---------- Cartoon engine: stick-figure scenes that act out each video ---------- */
+const TOON_SCENES = ["talk","argue","handshake","think","idea","sad","celebrate","walk","desk","speech","phone","money","climb","read","sleep","gym","hug","point","calm","fail","win","listen"];
+const TOON_BGS = ["office","home","street","stage","night","nature","history","cafe"];
+const TOON_MOODS = ["happy","neutral","sad","angry","surprised","calm","smug"];
+async function toonBoard(i, text){
+  W.boards = W.boards || ls.get("vboards", {});
+  const sents = wSents(text); const key = i.id + ":" + sents.length;
+  if (W.boards[key]) return W.boards[key];
+  let board = null;
+  if (sample){
+    try {
+      const r = await sample(`You are the director of a short animated stick-figure cartoon that acts out a narrated story, scene by scene, so it is fun and clear to watch.
+Here are the narration lines, numbered:
+${sents.map((x, k) => k + ": " + x).join("\n")}
+
+For EACH line, choose one scene that shows what that line is about. Return ONLY a JSON array with exactly ${sents.length} objects, in order:
+{"scene": one of ${JSON.stringify(TOON_SCENES)},
+ "bg": one of ${JSON.stringify(TOON_BGS)},
+ "a": short name of the main character (a real person's name if the line is about them, otherwise "You" or a role like "Boss", "Wife", "Friend", max 12 characters),
+ "b": second character name or "" if only one person is needed,
+ "moodA": one of ${JSON.stringify(TOON_MOODS)}, "moodB": one of ${JSON.stringify(TOON_MOODS)},
+ "say": what the speaking character says in a speech bubble, max 7 words, punchy, true to the line (or "" for none),
+ "who": "a" or "b" (who says it),
+ "label": a 1 to 3 word sign or prop text shown in the scene if useful (like "1972", "NO DEAL", "$1M"), or ""}
+Use two characters whenever people interact (talking, arguing, negotiating, helping, a couple). Vary the scenes so it never looks the same twice in a row.`, {fast:true});
+      const t = r.text || ""; const arr = JSON.parse(t.slice(t.indexOf("["), t.lastIndexOf("]") + 1));
+      if (Array.isArray(arr) && arr.length) board = sents.map((x, k) => toonClean(arr[Math.min(k, arr.length - 1)] || {}, x, k));
+    } catch(e){ board = null; }
+  }
+  if (!board) board = sents.map((x, k) => toonGuess(x, k, i));
+  W.boards[key] = board; const ks = Object.keys(W.boards); if (ks.length > 120) ks.slice(0, ks.length - 120).forEach(k => delete W.boards[k]); ls.set("vboards", W.boards);
+  return board;
+}
+function toonClean(o, sent, k){
+  const S = (v, m) => String(v == null ? "" : v).replace(/[<>]/g, "").slice(0, m);
+  return {scene: TOON_SCENES.includes(o.scene) ? o.scene : toonGuess(sent, k).scene, bg: TOON_BGS.includes(o.bg) ? o.bg : TOON_BGS[k % TOON_BGS.length],
+    a: S(o.a, 14) || "You", b: S(o.b, 14), moodA: TOON_MOODS.includes(o.moodA) ? o.moodA : "neutral", moodB: TOON_MOODS.includes(o.moodB) ? o.moodB : "neutral",
+    say: S(o.say, 60), who: o.who === "b" ? "b" : "a", label: S(o.label, 16)};
+}
+function toonGuess(x, k){
+  const t = x.toLowerCase(); const R = [[/argu|angry|fight|insult|yell|shout|rude|attack/,"argue"],[/deal|negotiat|agree|trust|partner|hand/,"handshake"],[/idea|realis|discover|insight|secret|trick/,"idea"],[/fail|lost|lose|reject|disappoint|sad|alone|grief/,"sad"],[/won|win|success|celebrat|victory|champion/,"celebrate"],[/money|price|pay|salary|rich|dollar|riyal|cost/,"money"],[/speech|audience|crowd|stage|talk to the room|present/,"speech"],[/phone|call|text|message/,"phone"],[/grow|improv|habit|step|progress|climb|better every/,"climb"],[/book|read|study|research|scientist|psycholog/,"read"],[/sleep|night|tired|rest/,"sleep"],[/gym|exercise|fit|run|body|train/,"gym"],[/love|wife|husband|family|friend|hug|kind/,"hug"],[/think|wonder|ask yourself|question|why/,"think"],[/calm|breath|stoic|peace|quiet/,"calm"],[/said|says|asked|told|tell|reply|answer|"/,"talk"],[/walk|journey|went|road|travel/,"walk"],[/work|office|boss|colleague|meeting|job/,"desk"]];
+  const hit = R.find(([re]) => re.test(t)); const scene = hit ? hit[1] : ["talk","think","walk","listen"][k % 4];
+  const nm = (x.match(/\b([A-Z][a-z]{2,})\b/g) || []).filter(w => !/^(The|This|That|When|What|Then|But|And|You|Your|One|Not|Now|Here|There|Today|So|If|In|It|He|She|They|We|His|Her|Our|Try|Next|Just)$/.test(w));
+  const two = ["talk","argue","handshake","hug","point","listen","phone"].includes(scene);
+  return {scene, bg: /office|work|boss|meeting/.test(t) ? "office" : /home|wife|family/.test(t) ? "home" : /history|ancient|century|war|king/.test(t) ? "history" : TOON_BGS[k % TOON_BGS.length],
+    a: nm[0] || "You", b: two ? (nm[1] || (scene === "hug" ? "Friend" : "Them")) : "", moodA: scene === "sad" ? "sad" : scene === "argue" ? "angry" : "happy", moodB: scene === "argue" ? "angry" : "neutral",
+    say: "", who: "a", label: ""};
+}
+/* drawing */
+const INK = "#1b1b22";
+function P(x0, y0, len, ang, f){ return [x0 + f * len * Math.sin(ang), y0 + len * Math.cos(ang)]; }
+function stick(o){
+  const {x, y, s = 1, f = 1, t = 0, pose = "stand", mood = "neutral", talking = false, hat = null, col = INK} = o;
+  const sw = 4.6; let out = `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" fill="none">`;
+  const W2 = Math.sin(t * 6), Wf = Math.sin(t * 9);
+  let hipY = -52, lean = 0, fa = [0.25, 0.15], ba = [-0.2, 0.1], fl = [0.14, 0], bl = [-0.14, 0], bob = Math.sin(t * 2.2) * 1.2, headTilt = 0, lying = false;
+  switch (pose){
+    case "talk": fa = [-1.0 + 0.35 * W2, -0.9 + 0.3 * Wf]; break;
+    case "listen": fa = [0.3, 0.2]; headTilt = 0.12; break;
+    case "point": fa = [-1.5, 0]; break;
+    case "argue": fa = [-1.7 + 0.5 * Math.sin(t * 11), -0.6]; ba = [-0.6, 1.6]; lean = 0.1; break;
+    case "fists": fa = [-0.4, -2.0 + 0.2 * Wf]; ba = [0.4, 2.0]; break;
+    case "shake": fa = [-1.2 + 0.12 * Math.sin(t * 14), -0.35]; break;
+    case "think": fa = [-0.3, -2.5]; headTilt = 0.15; break;
+    case "up": fa = [-2.7 + 0.25 * W2, 0]; ba = [2.7 - 0.25 * W2, 0]; bob = Math.abs(Math.sin(t * 5)) * -10; break;
+    case "sad": lean = 0.3; headTilt = 0.5; fa = [0.05, 0]; ba = [-0.05, 0]; break;
+    case "walk": fl = [0.55 * Math.sin(t * 7), Math.max(0, -0.6 * Math.sin(t * 7))]; bl = [-0.55 * Math.sin(t * 7), Math.max(0, 0.6 * Math.sin(t * 7))]; fa = [-0.5 * Math.sin(t * 7), -0.2]; ba = [0.5 * Math.sin(t * 7), -0.2]; bob = Math.abs(Math.sin(t * 7)) * -3; break;
+    case "sit": hipY = -30; fl = [Math.PI / 2, -Math.PI / 2]; bl = [Math.PI / 2 - 0.1, -Math.PI / 2 + 0.1]; fa = [-0.9 + 0.15 * Math.sin(t * 12), -0.9]; ba = [-0.8, -0.9]; break;
+    case "phone": fa = [-0.2, -2.7]; ba = [0.5 * W2 - 0.4, -0.8]; break;
+    case "lift": { const u = (Math.sin(t * 3) + 1) / 2; fa = [-0.6 - 2.0 * u, -0.6 + 0.6 * u]; ba = [0.6 + 2.0 * u, 0.6 - 0.6 * u]; break; }
+    case "read": fa = [-0.7, -1.4]; ba = [0.7, 1.4]; headTilt = 0.3; break;
+    case "hug": fa = [-1.4, -0.9]; ba = [-1.2, -1.0]; break;
+    case "climb": fl = [-0.9, 1.2]; bl = [0.25, 0]; fa = [-2.4, 0.3]; ba = [0.4, 0.2]; bob = Math.sin(t * 4) * -2; break;
+    case "meditate": hipY = -18; fl = [1.9, -2.6]; bl = [-1.9, 2.6]; fa = [0.9, -1.2]; ba = [-0.9, 1.2]; bob = Math.sin(t * 1.5) * 2; break;
+    case "lie": lying = true; break;
+  }
+  if (lying){ out += `<g transform="rotate(90)">`; }
+  const hy = hipY + bob, sh = [lean * 40 * f, hy - 44], head = [sh[0] + Math.sin(lean + headTilt) * 17 * f, sh[1] - 16 + headTilt * 4];
+  const hip = [0, hy];
+  const leg = (a) => { const k = P(hip[0], hip[1], 26, a[0], f); const e = P(k[0], k[1], 26, a[0] + a[1], f); return `<path d="M${hip[0]} ${hip[1]}L${k[0].toFixed(1)} ${k[1].toFixed(1)}L${e[0].toFixed(1)} ${e[1].toFixed(1)}"/>`; };
+  const arm = (a) => { const el = P(sh[0], sh[1] + 2, 22, a[0], f); const h = P(el[0], el[1], 21, a[0] + a[1], f); return [`<path d="M${sh[0].toFixed(1)} ${(sh[1] + 2).toFixed(1)}L${el[0].toFixed(1)} ${el[1].toFixed(1)}L${h[0].toFixed(1)} ${h[1].toFixed(1)}"/>`, h]; };
+  out += leg(bl) + leg(fl) + `<path d="M${hip[0]} ${hip[1]}L${sh[0].toFixed(1)} ${sh[1].toFixed(1)}"/>`;
+  const A1 = arm(ba), A2 = arm(fa); out += A1[0] + A2[0];
+  const [hx, hyy] = head; out += `<circle cx="${hx.toFixed(1)}" cy="${hyy.toFixed(1)}" r="14" fill="#fff"/>`;
+  const ex = hx + 4 * f; const eyY = hyy - 3;
+  if (mood === "angry") out += `<path stroke="${INK}" d="M${ex - 7} ${eyY - 6}L${ex - 2} ${eyY - 3}M${ex + 7} ${eyY - 6}L${ex + 2} ${eyY - 3}" stroke-width="2.4"/>`;
+  out += `<g fill="${INK}" stroke="none"><circle cx="${(ex - 4).toFixed(1)}" cy="${eyY.toFixed(1)}" r="${mood === "surprised" ? 2.8 : 2}"/><circle cx="${(ex + 4).toFixed(1)}" cy="${eyY.toFixed(1)}" r="${mood === "surprised" ? 2.8 : 2}"/></g>`;
+  const my = hyy + 6, mx = hx + 3 * f; out += `<g stroke="${INK}">`;
+  if (talking) out += `<ellipse cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" rx="3.6" ry="${(1 + 3 * Math.abs(Math.sin(t * 13))).toFixed(1)}" fill="${INK}" stroke="none"/>`;
+  else if (mood === "happy" || mood === "smug" || mood === "calm") out += `<path d="M${mx - 5} ${my - 1}Q${mx} ${my + (mood === "smug" ? 2 : 4)} ${mx + 5} ${my - 1}" stroke-width="2.4"/>`;
+  else if (mood === "sad" || mood === "angry") out += `<path d="M${mx - 5} ${my + 3}Q${mx} ${my - 2} ${mx + 5} ${my + 3}" stroke-width="2.4"/>`;
+  else if (mood === "surprised") out += `<circle cx="${mx}" cy="${my + 1}" r="3.4" stroke-width="2.2"/>`;
+  else out += `<path d="M${mx - 4} ${my + 1}L${mx + 4} ${my + 1}" stroke-width="2.4"/>`;
+  out += `</g>`;
+  if (hat === "tie") out += `<path d="M${sh[0]} ${sh[1] + 3}l-3 12 3 4 3-4z" fill="${o.accent || "#c33"}" stroke="none"/>`;
+  if (hat === "bow") out += `<path d="M${hx - 12} ${hyy - 12}q-6-6 0-10l8 6zM${hx - 12} ${hyy - 12}q-12 0-10 8z" fill="${o.accent || "#e44"}" stroke="none"/>`;
+  if (lying) out += `</g>`;
+  out += `</g>`;
+  return {svg: out, hand: [x + A2[1][0] * s, y + A2[1][1] * s], head: [x + hx * s, y + hyy * s]};
+}
+function wrapT(t, n){ const ws = String(t).split(/\s+/); const L = []; let c = ""; ws.forEach(w => { if ((c + " " + w).trim().length > n && c){ L.push(c); c = w; } else c = (c + " " + w).trim(); }); if (c) L.push(c); return L.slice(0, 3); }
+function bubble(text, x, y, tail, t, think){
+  if (!text) return ""; const L = wrapT(text, 15); const w = Math.max(...L.map(l => l.length)) * 8.6 + 26, h = L.length * 19 + 16;
+  const pop = Math.min(1, t * 4), sc = 0.6 + 0.4 * pop; const bx = Math.max(8, Math.min(352 - w, x - w / 2)), by = y - h - 22;
+  let g = `<g transform="translate(${x} ${y}) scale(${sc}) translate(${-x} ${-y})" opacity="${pop}">`;
+  if (think) g += `<circle cx="${tail[0]}" cy="${tail[1] - 6}" r="4" fill="#fff" stroke="${INK}" stroke-width="2.5"/><circle cx="${(tail[0] + x) / 2}" cy="${y - 14}" r="6" fill="#fff" stroke="${INK}" stroke-width="2.5"/>`;
+  else g += `<path d="M${x - 8} ${y - 23}L${tail[0]} ${tail[1]}L${x + 8} ${y - 23}z" fill="#fff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  g += `<rect x="${bx}" y="${by}" width="${w}" height="${h}" rx="${think ? h / 2 : 14}" fill="#fff" stroke="${INK}" stroke-width="2.5"/>`;
+  if (!think) g += `<path d="M${x - 7} ${y - 24.5}L${x + 7} ${y - 24.5}" stroke="#fff" stroke-width="4"/>`;
+  L.forEach((l, k) => g += `<text x="${bx + w / 2}" y="${by + 25 + k * 19}" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="800" font-size="15.5" fill="${INK}">${esc(l)}</text>`);
+  return g + `</g>`;
+}
+function nameTag(n, x, y){ return n ? `<text x="${x}" y="${y}" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="14" fill="#fff" stroke="${INK}" stroke-width="3" paint-order="stroke">${esc(n)}</text>` : ""; }
+function toonBg(bg, hex, t){
+  const soft = `color-mix(in srgb,${hex} 18%,#fff)`, mid = `color-mix(in srgb,${hex} 38%,#fff)`, deep = `color-mix(in srgb,${hex} 70%,#fff)`;
+  let g = `<rect width="360" height="640" fill="${soft}"/>`; const floor = 470;
+  if (bg === "night"){ g = `<rect width="360" height="640" fill="#1c2340"/>` + [...Array(18)].map((_, k) => `<circle cx="${(k * 73) % 360}" cy="${40 + (k * 47) % 300}" r="${1 + k % 3}" fill="#fff" opacity="${.4 + .4 * Math.sin(t * 2 + k)}"/>`).join("") + `<circle cx="280" cy="110" r="34" fill="#FDE68A"/><circle cx="296" cy="100" r="30" fill="#1c2340"/><rect y="${floor}" width="360" height="170" fill="#151a30"/>`; return g; }
+  if (bg === "office") g += `<g fill="#fff" stroke="${mid}" stroke-width="3">${[0,1,2].map(k => `<rect x="${30 + k * 105}" y="120" width="90" height="120" rx="6"/>`).join("")}</g><path d="M30 180h300M75 120v120M180 120v120M285 120v120" stroke="${mid}" stroke-width="3"/><rect y="${floor}" width="360" height="170" fill="${mid}"/><rect x="230" y="300" width="80" height="12" fill="${deep}"/><path d="M270 312v60" stroke="${deep}" stroke-width="6"/>`;
+  else if (bg === "home") g += `<rect x="40" y="130" width="120" height="110" rx="8" fill="#fff" stroke="${mid}" stroke-width="4"/><path d="M100 130v110M40 185h120" stroke="${mid}" stroke-width="4"/><path d="M275 200v150M250 200h50l-8-40h-34z" stroke="${deep}" stroke-width="5" fill="#FDE68A"/><rect y="${floor}" width="360" height="170" fill="${mid}"/><rect x="200" y="${floor - 60}" width="140" height="60" rx="16" fill="${deep}" opacity=".5"/>`;
+  else if (bg === "street") g += `<g fill="${mid}">${[0,1,2,3,4].map(k => `<rect x="${k * 75 - 10}" y="${130 + (k * 53) % 90}" width="68" height="400"/>`).join("")}</g><g fill="#fff" opacity=".7">${[...Array(14)].map((_, k) => `<rect x="${(k % 5) * 75 + 6}" y="${170 + Math.floor(k / 5) * 60 + (k % 5 * 53) % 90}" width="14" height="18"/>`).join("")}</g><rect y="${floor}" width="360" height="170" fill="${deep}"/><path d="M0 ${floor + 50}h360" stroke="#fff" stroke-width="5" stroke-dasharray="26 22" opacity=".8"/>`;
+  else if (bg === "stage") g = `<rect width="360" height="640" fill="#2a1b2e"/><path d="M0 0h70q-10 260 0 ${floor}H0zM360 0h-70q10 260 0 ${floor}h70z" fill="#9b1c3a"/><path d="M180 0L80 ${floor}h200z" fill="#FDE68A" opacity="${.16 + .05 * Math.sin(t * 3)}"/><rect y="${floor}" width="360" height="170" fill="#4a2c22"/>`;
+  else if (bg === "nature") g = `<rect width="360" height="640" fill="${soft}"/><circle cx="290" cy="120" r="40" fill="#FDE68A"/><path d="M0 ${floor - 80}q90-70 180 0t180 0V640H0z" fill="${mid}"/><rect y="${floor}" width="360" height="170" fill="${deep}"/><path d="M60 ${floor}v-70" stroke="#6b4423" stroke-width="10"/><circle cx="60" cy="${floor - 95}" r="36" fill="#3f9a5a"/>`;
+  else if (bg === "history") g += `<path d="M40 110h280l-140-60z" fill="${mid}"/><rect x="40" y="110" width="280" height="14" fill="${mid}"/>${[0,1,2,3].map(k => `<rect x="${62 + k * 72}" y="130" width="22" height="${floor - 140}" fill="#fff" stroke="${mid}" stroke-width="3"/>`).join("")}<rect y="${floor}" width="360" height="170" fill="${mid}"/>`;
+  else if (bg === "cafe") g += `<path d="M20 90h320" stroke="${mid}" stroke-width="5"/>${[0,1,2,3].map(k => `<path d="M${55 + k * 85} 90v40" stroke="${mid}" stroke-width="3"/><path d="M${40 + k * 85} 130h30l-6 14h-18z" fill="#FDE68A"/>`).join("")}<rect y="${floor}" width="360" height="170" fill="${mid}"/><rect x="140" y="${floor - 70}" width="80" height="10" rx="4" fill="${deep}"/><path d="M180 ${floor - 60}v60" stroke="${deep}" stroke-width="6"/><path d="M168 ${floor - 86}h16v14h-16z" fill="#fff" stroke="${INK}" stroke-width="2.5"/>`;
+  else g += `<rect y="${floor}" width="360" height="170" fill="${mid}"/>`;
+  return g;
+}
+function toonFrame(b, lt, gt, hex){
+  // b: beat, lt: seconds since beat start, gt: global seconds
+  const floor = 470; const enter = Math.min(1, lt * 2.2), ease = 1 - Math.pow(1 - enter, 3);
+  let g = toonBg(b.bg, hex, gt);
+  const zoom = 1 + Math.min(0.08, lt * 0.012);
+  g = `<g transform="translate(180 360) scale(${zoom}) translate(-180 -360)">` + g;
+  const two = !!b.b; const tA = b.who !== "b"; const say = b.say;
+  const ax = two ? 110 - (1 - ease) * 160 : 180 - (1 - ease) * 220, bx = 250 + (1 - ease) * 160;
+  let A = null, B = null, extra = "", bubbleSvg = "", top = "";
+  const dark = b.bg === "night" || b.bg === "stage"; const S = (o) => stick(Object.assign({y: floor, t: gt, s: 1.5, col: dark ? "#f3f3f6" : INK}, o));
+  switch (b.scene){
+    case "argue": A = S({x: ax, f: 1, pose: "argue", mood: "angry", talking: tA}); B = S({x: bx, f: -1, pose: "fists", mood: b.moodB === "neutral" ? "angry" : b.moodB, talking: !tA, hat: "tie"}); extra += `<text x="180" y="300" text-anchor="middle" font-size="34" font-weight="900" fill="#d22" opacity="${.5 + .5 * Math.sin(gt * 10)}">!</text>`; break;
+    case "handshake": { const hx2 = two ? 0 : 0; A = S({x: two ? 140 - (1 - ease) * 140 : ax, f: 1, pose: "shake", mood: "happy"}); B = S({x: 220 + (1 - ease) * 140, f: -1, pose: "shake", mood: "happy", hat: "tie"}); extra += lt > .6 ? `<g opacity="${Math.min(1, (lt - .6) * 3)}">${[0,1,2].map(k => `<path d="M${180 + Math.cos(k * 2.1 + gt) * 34} ${330 + Math.sin(k * 2.1 + gt) * 14}l5 -12 5 12 -12 -7h14z" fill="#FDE68A" stroke="${INK}" stroke-width="1.5"/>`).join("")}</g>` : ""; break; }
+    case "hug": A = S({x: two ? 152 - (1 - ease) * 140 : ax, f: 1, pose: "hug", mood: "happy"}); B = S({x: 208 + (1 - ease) * 140, f: -1, pose: "hug", mood: "happy", hat: "bow"}); extra += `<path d="M180 ${250 - (gt * 30) % 60}c-10-14-28-2-14 12l14 12 14-12c14-14-4-26-14-12z" fill="#e2456b" opacity="${1 - ((gt * 30) % 60) / 60}"/>`; break;
+    case "point": A = S({x: ax, f: 1, pose: "point", mood: b.moodA, talking: tA}); B = S({x: bx, f: -1, pose: "sad", mood: "sad", s: 1.2}); break;
+    case "listen": case "talk": case "phone":
+      if (b.scene === "phone"){ A = S({x: two ? 90 : 180, f: 1, pose: "phone", mood: b.moodA, talking: tA}); if (two){ B = S({x: 270, f: -1, pose: "phone", mood: b.moodB, talking: !tA, hat: "tie"}); extra += `<path d="M180 160v320" stroke="${INK}" stroke-width="3" stroke-dasharray="8 8" opacity=".35"/>`; } }
+      else { A = S({x: ax, f: 1, pose: tA ? "talk" : "listen", mood: b.moodA, talking: tA}); if (two) B = S({x: bx, f: -1, pose: !tA ? "talk" : "listen", mood: b.moodB, talking: !tA, hat: "tie"}); }
+      break;
+    case "think": A = S({x: ax, f: 1, pose: "think", mood: b.moodA === "happy" ? "neutral" : b.moodA}); bubbleSvg = bubble(say || "Hmm…", A.head[0] + 40, A.head[1] - 30, [A.head[0] + 16, A.head[1] - 22], lt, true); extra += two ? "" : ""; if (two) B = S({x: bx, f: -1, pose: "listen", mood: b.moodB}); break;
+    case "idea": A = S({x: ax, f: 1, pose: lt > .8 ? "up" : "think", mood: lt > .8 ? "surprised" : "neutral"}); { const on = lt > .8; const [hx, hy] = A.head; extra += `<g transform="translate(${hx} ${hy - 62})"><circle r="${on ? 34 + 4 * Math.sin(gt * 6) : 0}" fill="#FDE68A" opacity=".45"/><path d="M-12 8a16 16 0 1 1 24 0v8h-24z" fill="${on ? "#FDE68A" : "#fff"}" stroke="${INK}" stroke-width="3"/><path d="M-9 22h18" stroke="${INK}" stroke-width="3"/></g>`; } if (two) B = S({x: bx, f: -1, pose: "listen", mood: "surprised"}); break;
+    case "sad": case "fail": A = S({x: ax, f: 1, pose: "sad", mood: "sad"}); { const [hx, hy] = A.head; extra += `<g transform="translate(${hx} ${hy - 80})"><path d="M-40 0a20 20 0 0 1 20-20a26 26 0 0 1 48 4a18 18 0 0 1 12 34h-64a18 18 0 0 1-16-18z" fill="#8a90a6"/>${[0,1,2,3].map(k => `<path d="M${-30 + k * 18} ${24 + ((gt * 90 + k * 23) % 50)}l-3 9" stroke="#5b8bd6" stroke-width="3"/>`).join("")}</g>`; } if (two) B = S({x: bx, f: -1, pose: "talk", mood: "smug", talking: true, hat: "tie"}); break;
+    case "celebrate": case "win": A = S({x: ax, f: 1, pose: "up", mood: "happy"}); extra += [...Array(16)].map((_, k) => `<rect x="${(k * 53 + gt * 20) % 360}" y="${(k * 37 + gt * 140) % 460}" width="7" height="11" fill="${["#e2456b","#FDE68A","#2D4BD8","#0C8A6E"][k % 4]}" transform="rotate(${(gt * 200 + k * 40) % 360} ${(k * 53 + gt * 20) % 360} ${(k * 37 + gt * 140) % 460})"/>`).join("") + (b.scene === "win" || b.label ? `<g transform="translate(${ax + 64} ${floor - 210})"><path d="M-16 0h32v10a16 16 0 0 1-32 0z" fill="#F2B705" stroke="${INK}" stroke-width="3"/><path d="M0 26v16M-12 44h24" stroke="${INK}" stroke-width="4"/></g>` : ""); if (two) B = S({x: bx, f: -1, pose: "up", mood: "happy", hat: "tie"}); break;
+    case "walk": { const wx = 40 + ((lt * 38) % 320); A = S({x: wx, f: 1, pose: "walk", mood: b.moodA}); break; }
+    case "desk": A = S({x: 120, f: 1, pose: "sit", mood: b.moodA, talking: tA && !!say}); extra += `<rect x="140" y="${floor - 62}" width="120" height="10" fill="${INK}"/><path d="M150 ${floor - 52}v52M250 ${floor - 52}v52" stroke="${INK}" stroke-width="5"/><path d="M175 ${floor - 62}l8-36h46l-8 36z" fill="#fff" stroke="${INK}" stroke-width="3"/><rect x="70" y="${floor - 34}" width="50" height="8" fill="${INK}"/><path d="M95 ${floor - 26}v26" stroke="${INK}" stroke-width="4"/>`; if (two) B = S({x: 300, f: -1, pose: "talk", mood: b.moodB, talking: !tA, hat: "tie"}); break;
+    case "speech": A = S({x: 180, y: floor - 70, f: 1, pose: "talk", mood: b.moodA, talking: true}); extra += `<path d="M150 ${floor - 70}h60l-8 70h-44z" fill="#7a4b2a" stroke="${INK}" stroke-width="3"/>` + [...Array(7)].map((_, k) => { const cx = 30 + k * 50, cy = floor + 120; return `<g opacity=".9"><circle cx="${cx}" cy="${cy - 22 + Math.sin(gt * 3 + k) * 2}" r="13" fill="#fff" stroke="${INK}" stroke-width="3.5"/><path d="M${cx - 22} ${cy + 20}q22-40 44 0" fill="${INK}"/></g>`; }).join(""); break;
+    case "money": A = S({x: ax, f: 1, pose: "up", mood: "happy"}); extra += [...Array(Math.min(8, Math.floor(lt * 4) + 1))].map((_, k) => `<ellipse cx="260" cy="${floor - 8 - k * 12}" rx="34" ry="9" fill="#F2B705" stroke="${INK}" stroke-width="2.5"/>`).join("") + [...Array(5)].map((_, k) => `<rect x="${40 + k * 64}" y="${(gt * 120 + k * 90) % 420}" width="34" height="18" rx="3" fill="#6fcf7f" stroke="${INK}" stroke-width="2" transform="rotate(${(gt * 90 + k * 50) % 360} ${57 + k * 64} ${(gt * 120 + k * 90) % 420 + 9})"/>`).join(""); break;
+    case "climb": { const st = Math.min(4, Math.floor(lt * 1.2)); extra += [0,1,2,3,4].map(k => `<rect x="${60 + k * 56}" y="${floor - (k + 1) * 46}" width="56" height="${(k + 1) * 46}" fill="${INK}" opacity="${.12 + k * .05}"/>`).join("") + `<path d="M${60 + 4 * 56 + 28} ${floor - 5 * 46}v-60l30 12-30 12" stroke="${INK}" stroke-width="3" fill="#e2456b"/>`; A = S({x: 88 + st * 56 + ((lt * 1.2) % 1) * 56 * (st < 4), y: floor - st * 46, f: 1, pose: "walk", mood: "happy"}); break; }
+    case "read": A = S({x: ax, f: 1, pose: "read", mood: "calm"}); { const [hx, hy] = A.hand; extra += `<path d="M${hx - 26} ${hy - 6}l26 6 26-6v-28l-26 6-26-6z" fill="#fff" stroke="${INK}" stroke-width="3"/><path d="M${hx} ${hy}v-22" stroke="${INK}" stroke-width="2"/>`; } if (two) B = S({x: bx, f: -1, pose: "listen", mood: b.moodB}); break;
+    case "sleep": extra += `<rect x="70" y="${floor - 40}" width="230" height="40" rx="10" fill="#fff" stroke="${INK}" stroke-width="3"/><rect x="72" y="${floor - 56}" width="50" height="18" rx="8" fill="#fff" stroke="${INK}" stroke-width="3"/>` + [0,1,2].map(k => `<text x="${150 + k * 22 + ((gt * 12) % 20)}" y="${floor - 90 - k * 26 - ((gt * 20) % 30)}" font-size="${18 + k * 6}" font-weight="900" fill="${INK}" opacity=".6">z</text>`).join(""); A = S({x: 100, y: floor - 52, f: 1, pose: "lie", mood: "calm"}); break;
+    case "gym": A = S({x: ax, f: 1, pose: "lift", mood: "angry"}); { const [hx, hy] = A.hand; extra += `<path d="M${hx - 34} ${hy}H${hx + 34}" stroke="${INK}" stroke-width="5"/><rect x="${hx - 44}" y="${hy - 16}" width="12" height="32" rx="3" fill="${INK}"/><rect x="${hx + 32}" y="${hy - 16}" width="12" height="32" rx="3" fill="${INK}"/>`; } break;
+    case "calm": A = S({x: 180, f: 1, pose: "meditate", mood: "calm"}); extra = `<circle cx="180" cy="${floor - 70}" r="${90 + 14 * Math.sin(gt * 1.5)}" fill="#fff" opacity=".35"/>` + extra; break;
+    default: A = S({x: ax, f: 1, pose: "talk", mood: b.moodA, talking: true}); if (two) B = S({x: bx, f: -1, pose: "listen", mood: b.moodB});
+  }
+  g += extra; if (B) g += B.svg; if (A) g += A.svg;
+  if (A && !b.scene.match(/sleep|speech|climb|walk/)) g += nameTag(b.a, A.head[0], floor + 34);
+  if (B) g += nameTag(b.b, B.head[0], floor + 34);
+  if (!bubbleSvg && say && lt > .35){ const sp = (b.who === "b" && B) ? B : A; if (sp){ const right = sp === B; bubbleSvg = bubble(say, Math.max(90, Math.min(270, sp.head[0] + (right ? -30 : 30))), sp.head[1] - 34, [sp.head[0] + (right ? -8 : 8), sp.head[1] - 18], lt - .35, false); } }
+  g += bubbleSvg;
+  if (b.label) g += `<g transform="translate(180 ${b.scene === "speech" ? 130 : 150}) rotate(-4)"><rect x="${-b.label.length * 7 - 18}" y="-24" width="${b.label.length * 14 + 36}" height="44" rx="8" fill="#fff" stroke="${INK}" stroke-width="3"/><text y="7" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="900" font-size="22" fill="${INK}">${esc(b.label)}</text></g>`;
+  g += `</g>`;
+  if (lt < .25) g += `<rect width="360" height="640" fill="#fff" opacity="${(.25 - lt) * 2.4}"/>`;
+  return g;
+}
+
 /* ---------- Watch: TikTok-style narrated video feed ---------- */
 const W = {ids:[], cur:-1, gen:0, src:null, paused:false, scripts:ls.get("vscripts", {}), obs:null, more:null, counted:new Set(), raf:0, nat:false};
 const VSTYLE = "You are the narrator of a short, gripping vertical video, like the very best storytellers on TikTok, YouTube and documentary podcasts. Read the user's text exactly as written, word for word. Speak with real energy and warmth: hook the listener in the first line, vary your pace, lean into the drama, pause a beat before the twist, and finish with conviction. Sound like a confident, charismatic man talking to a friend, never flat, never robotic. Never speak these instructions.";
@@ -1792,7 +1971,7 @@ const WI = {
 function wSlide(i){
   const s = document.createElement("div"); s.className = "wslide"; s.dataset.id = i.id; s.style.setProperty("--c", C(i.cat));
   const c = C(i.cat), n = W.ids.length;
-  s.innerHTML = `<div class="wbg"><div class="lay show kb${1 + n % 3}" style="background:radial-gradient(circle at ${20 + (n*37)%60}% ${25 + (n*23)%40}%, color-mix(in srgb,${c} 70%,#fff), transparent 55%),linear-gradient(${140 + n*35}deg, ${c}, color-mix(in srgb,${c} 45%,#000))"><svg viewBox="0 0 200 200">${ICONS[i.icon] || ""}</svg></div></div><div class="wshade"></div>
+  s.innerHTML = `<div class="wbg"><div class="lay show kb${1 + n % 3}" style="background:radial-gradient(circle at ${20 + (n*37)%60}% ${25 + (n*23)%40}%, color-mix(in srgb,${c} 70%,#fff), transparent 55%),linear-gradient(${140 + n*35}deg, ${c}, color-mix(in srgb,${c} 45%,#000))"><svg viewBox="0 0 200 200">${ICONS[i.icon] || ""}</svg></div></div><svg class="wstage" viewBox="0 0 360 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="wshade"></div>
    <div class="wtop"><span class="wcat"></span>${i.gen ? '<span class="wnew">New</span>' : ""}<span class="wvb" hidden></span></div>
    <h2 class="wt"></h2>
    <div class="wcap" aria-live="polite"></div>
@@ -1817,7 +1996,7 @@ function wFill(n){
   if (W.more) W.more.observe(f.lastElementChild);
 }
 function wStop(){
-  W.gen++; cancelAnimationFrame(W.raf);
+  W.gen++; cancelAnimationFrame(W.raf); cancelAnimationFrame(W.draw);
   if (W.src){ try { W.src.onended = null; W.src.stop(); } catch(e){} W.src = null; }
   try { SS.cancel(); } catch(e){} if (nativeSS) try { nativeSS.cancel(); } catch(e){}
   W.paused = false; document.querySelectorAll(".wslide.playing,.wslide.paused").forEach(s => s.classList.remove("playing","paused"));
@@ -1836,18 +2015,25 @@ async function wPlay(idx){
   const bar = s.querySelector(".wbar i"); bar.style.width = "0";
   vb.hidden = false; vb.textContent = "Getting it ready…";
   const text = await wScript(i); if (g !== W.gen) return;
+  vb.textContent = "Drawing your cartoon…";
+  const boardP = toonBoard(i, text).catch(() => null);
   const sents = wSents(text); const lens = sents.map(x => x.length + 8); const total = lens.reduce((a, b) => a + b, 0);
-  const next = $("#wfeed").children[idx + 1]; if (next && byId.get(next.dataset.id)) wScript(byId.get(next.dataset.id));
+  const next = $("#wfeed").children[idx + 1]; if (next && byId.get(next.dataset.id)){ const ni = byId.get(next.dataset.id); wScript(ni).then(t => toonBoard(ni, t)).catch(()=>{}); }
   const ended = () => { if (g !== W.gen) return; cancelAnimationFrame(W.raf); s.classList.remove("playing"); s.classList.add("ended"); bar.style.width = "100%"; wCount(i); };
   let buf = null;
-  if (SS.cloudOK()){ try { vb.hidden = false; vb.textContent = "Getting the voice ready…"; buf = await SS.getBuf(text, VSTYLE); } catch(e){ buf = null; } }
+  const bufP = SS.cloudOK() ? SS.getBuf(text, VSTYLE).catch(() => null) : Promise.resolve(null);
+  const [board, b2] = await Promise.all([boardP, bufP]); buf = b2;
   if (g !== W.gen) return;
+  const stage = s.querySelector(".wstage"); const hex = CATS[i.cat].hex; W.k = 0; W.kT0 = performance.now(); const T0 = performance.now();
+  const draw = () => { if (g !== W.gen) return; if (board && !W.paused){ const now = performance.now(); stage.innerHTML = toonFrame(board[Math.min(W.k, board.length - 1)], (now - W.kT0) / 1000, (now - T0) / 1000, hex); } W.draw = requestAnimationFrame(draw); };
+  if (board){ s.classList.add("toon"); cancelAnimationFrame(W.draw); draw(); }
   if (buf){
     vb.textContent = ls.get("cloudVoice", "Charon") + " · natural voice"; W.nat = false;
     const ctx = SS.ctx(); const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); W.src = src;
     const t0 = ctx.currentTime + 0.05, D = buf.duration; src.onended = ended; src.start(t0);
     const tick = () => { if (g !== W.gen) return; const t = Math.max(0, ctx.currentTime - t0); const p = Math.min(1, t / D); bar.style.width = (p*100) + "%";
       let acc = 0, k = 0; const pos = p * total; while (k < lens.length - 1 && acc + lens[k] < pos){ acc += lens[k]; k++; }
+      if (k !== W.k){ W.k = k; W.kT0 = performance.now(); }
       wCaption(s, sents, k, (pos - acc) / lens[k]); if (p > .6) wCount(i); W.raf = requestAnimationFrame(tick); };
     tick();
     if (next && byId.get(next.dataset.id)) setTimeout(() => { if (g === W.gen) wScript(byId.get(next.dataset.id)).then(t => SS.getBuf(t, VSTYLE)).catch(()=>{}); }, Math.min(15000, D * 500));
@@ -1856,10 +2042,10 @@ async function wPlay(idx){
   // phone voice fallback
   W.nat = true; vb.hidden = false;
   vb.textContent = sample ? "Phone voice for now (free natural-voice limit reached)" : "Phone voice (add your free AI key for the natural voice)";
-  if (!nativeSS){ sents.forEach((x, k) => setTimeout(() => { if (g === W.gen){ wCaption(s, sents, k, 1); if (k === sents.length - 1) setTimeout(ended, 2500); } }, k * 3500)); return; }
+  if (!nativeSS){ sents.forEach((x, k) => setTimeout(() => { if (g === W.gen){ W.k = k; W.kT0 = performance.now(); wCaption(s, sents, k, 1); if (k === sents.length - 1) setTimeout(ended, 2500); } }, k * 3500)); return; }
   let wordT = 0;
   sents.forEach((x, k) => { const u = mkUtter(x);
-    u.onstart = () => { if (g !== W.gen) return; wCaption(s, sents, k, 0); bar.style.width = (k / sents.length * 100) + "%"; clearInterval(wordT); const n = x.split(/\s+/).length; let w = 0; const per = 60000 / (165 * (+ls.get("rate", 1))); wordT = setInterval(() => { if (g !== W.gen){ clearInterval(wordT); return; } w++; wCaption(s, sents, k, Math.min(1, w / n)); }, per); };
+    u.onstart = () => { if (g !== W.gen) return; W.k = k; W.kT0 = performance.now(); wCaption(s, sents, k, 0); bar.style.width = (k / sents.length * 100) + "%"; clearInterval(wordT); const n = x.split(/\s+/).length; let w = 0; const per = 60000 / (165 * (+ls.get("rate", 1))); wordT = setInterval(() => { if (g !== W.gen){ clearInterval(wordT); return; } w++; wCaption(s, sents, k, Math.min(1, w / n)); }, per); };
     if (k === sents.length - 1) u.onend = () => { clearInterval(wordT); ended(); };
     nativeSS.speak(u); });
 }
