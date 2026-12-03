@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101114">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mind Stash">
+<title>Mind Stash</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a personal growth coach in your pocket, warm, sharp, a little playful
+   IDEA: a deck of collectible index cards plus a daily mission log, dealt endlessly
+   PICTURE: each card's flat colour band carries a big line illustration of its theme; films get a film-strip card
+   COLOUR and TYPE: white/near-black ground, six flat subject colours; Archivo 900 titles, Inter body
+   LAYOUT: one column (max 600px), sticky top bar, bottom tab bar (Today, Explore, Missions, Saved), full-screen reader */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101114);--card:light-dark(#fff,#191a1f);--ink:light-dark(#15161a,#f1f1f3);--mute:light-dark(#6b6d76,#9b9da6);--line:light-dark(#ebebef,#2a2b31);--soft:light-dark(#f4f4f6,#202127);
+--neg:#2D4BD8;--biz:#0C8A6E;--mind:#E85D12;--ppl:#D2306A;--phil:#5B45C2;--grow:#0A84B8;--res:#B8650B}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--neg);outline-offset:2px;border-radius:10px}
+.wrap{max-width:600px;margin:0 auto;padding:0 14px}
+header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.bar{display:flex;align-items:center;gap:8px;height:58px}
+.logo{display:flex;align-items:center;gap:9px;font:900 21px/1 Archivo,sans-serif;letter-spacing:-.02em}
+.mark{width:30px;height:30px;border-radius:9px;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:5px;background:var(--ink)}
+.mark i{border-radius:3px}.mark i:nth-child(1){background:var(--neg)}.mark i:nth-child(2){background:var(--mind)}.mark i:nth-child(3){background:var(--grow)}.mark i:nth-child(4){background:var(--ppl)}
+.sp{flex:1}
+.streak{display:flex;align-items:center;gap:5px;font:800 15px/1 Archivo,sans-serif;padding:8px 11px;border-radius:99px;background:var(--soft)}
+.streak svg{width:17px;height:17px;color:var(--mind)}
+.ib{width:44px;height:44px;border-radius:14px;display:grid;place-items:center}
+.ib:hover{background:var(--soft)}
+.ib svg{width:22px;height:22px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:0 0 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:38px;padding:0 15px;border-radius:99px;background:var(--soft);font-weight:600;font-size:14px;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.chip .d{width:9px;height:9px;border-radius:50%}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.genpill{display:none;align-items:center;gap:10px;margin:12px 0 0;padding:11px 15px;border-radius:14px;background:var(--soft);font-size:14px;font-weight:600}
+.genpill.on{display:flex}
+.dots{display:flex;gap:4px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--neg);animation:b 1s infinite}
+.dots i:nth-child(2){background:var(--mind);animation-delay:.15s}.dots i:nth-child(3){background:var(--ppl);animation-delay:.3s}
+@keyframes b{50%{transform:translateY(-5px)}}
+.list{padding:14px 0 30px;display:flex;flex-direction:column;gap:16px}
+.card{display:block;width:100%;text-align:left;background:var(--card);border-radius:24px;overflow:hidden;border:1px solid var(--line);box-shadow:0 1px 2px rgb(0 0 0/.04),0 8px 24px -12px rgb(0 0 0/.18);transition:transform .25s;cursor:pointer}
+.card:active{transform:scale(.985)}
+.band{position:relative;height:178px;background:var(--c);color:#fff;padding:18px 20px;display:flex;flex-direction:column;overflow:hidden}
+.band.big{height:260px}
+.band .art{position:absolute;right:-18px;bottom:-26px;width:190px;height:190px}
+.band.big .art{width:230px;height:230px;right:-14px;bottom:-20px}
+.halo{position:absolute;right:-40px;bottom:-50px;width:240px;height:240px;border-radius:50%;background:rgb(255 255 255/.12)}
+.halo2{position:absolute;right:30px;top:-70px;width:120px;height:120px;border-radius:50%;border:2px dashed rgb(255 255 255/.25)}
+.tag{position:relative;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;flex-wrap:wrap}
+.pill{background:#fff;color:var(--c);border-radius:99px;padding:2px 9px;font-size:12px;font-weight:800}
+.band h2{position:relative;margin:auto 0 0;max-width:72%;font:900 clamp(24px,6.4vw,30px)/1.04 Archivo,sans-serif;letter-spacing:-.02em;text-wrap:balance}
+.band.big h2{font-size:clamp(30px,8vw,40px);max-width:78%}
+.cbody{padding:16px 20px 18px}
+.teaser{margin:0;font-size:16px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.cfoot{display:flex;align-items:center;margin-top:12px;font-size:13px;color:var(--mute);font-weight:600;gap:10px}
+.cfoot .fl{display:flex;align-items:center;gap:4px}.cfoot .fl svg{width:15px;height:15px}
+.save{width:44px;height:44px;margin:-10px -10px -10px 0;border-radius:12px;display:grid;place-items:center;color:var(--mute)}
+.save svg{width:22px;height:22px}
+.save[aria-pressed=true]{color:var(--c)}.save[aria-pressed=true] path{fill:currentColor}
+.empty{text-align:center;padding:50px 20px;color:var(--mute)}
+.empty b{display:block;font:800 22px/1.2 Archivo,sans-serif;color:var(--ink);margin-bottom:6px}
+.search{width:100%;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--soft);padding:0 14px;font-size:16px;color:var(--ink);margin-top:14px}
+/* today */
+.hello{padding:22px 0 4px}
+.hello h1{margin:0;font:900 clamp(30px,8vw,40px)/1.05 Archivo,sans-serif;letter-spacing:-.025em}
+.hello p{margin:6px 0 0;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.st{background:var(--soft);border-radius:18px;padding:14px 12px}
+.st b{display:block;font:900 26px/1 Archivo,sans-serif}
+.st span{font-size:12.5px;color:var(--mute);font-weight:600}
+.week{display:flex;gap:6px;margin-top:10px}
+.week i{flex:1;height:8px;border-radius:9px;background:var(--line)}.week i.on{background:var(--mind)}
+.sec{margin:26px 0 10px;font:800 19px/1.2 Archivo,sans-serif;display:flex;align-items:center;gap:8px}
+.sec small{font:600 13px Inter,sans-serif;color:var(--mute);margin-left:auto}
+.check{border-radius:22px;padding:18px;background:color-mix(in srgb,var(--c) 10%,var(--bg));border:1px solid color-mix(in srgb,var(--c) 30%,transparent)}
+.check .k{font-size:13px;font-weight:700;color:var(--c)}
+.check .m{font:800 18px/1.3 Archivo,sans-serif;margin:6px 0 12px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{height:44px;padding:0 16px;border-radius:14px;background:var(--soft);font-weight:700;font-size:14.5px;display:inline-flex;align-items:center;gap:7px}
+.btn.pri{background:var(--c,var(--ink));color:#fff}
+.btn svg{width:18px;height:18px}
+textarea{width:100%;min-height:84px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:12px;font:16px/1.5 Inter,sans-serif;margin:10px 0;resize:vertical}
+.coach{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--bg);border:1px solid var(--line);font-size:15px}
+.coach b{display:block;font-size:12.5px;color:var(--c);margin-bottom:3px}
+.mis{border-radius:20px;border:1px solid var(--line);padding:16px;background:var(--card)}
+.mis .h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--mute)}
+.mis .h .d{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.mis .t{font:800 17px/1.3 Archivo,sans-serif;margin:6px 0 4px}
+.mis .f{font-size:13.5px;color:var(--mute)}
+.badge{margin-left:auto;font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;background:var(--soft);color:var(--ink)}
+.badge.done{background:#0C8A6E;color:#fff}.badge.partly{background:#E8A512;color:#111}
+/* reader */
+.reader{position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1);overscroll-behavior:contain}
+.reader.open{transform:none}
+.prog{position:sticky;top:0;z-index:3;height:4px;background:transparent}.prog i{display:block;height:100%;width:0;background:var(--c)}
+.rhead{position:relative;background:var(--c);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 20px 30px;overflow:hidden;min-height:360px;display:flex;flex-direction:column;margin-top:-4px}
+.rhead .art{position:absolute;right:-6px;top:calc(env(safe-area-inset-top) + 34px);width:170px;height:170px}
+.rhead .halo{right:-70px;top:-40px;bottom:auto;width:300px;height:300px}
+.rtop{position:relative;display:flex;align-items:center;justify-content:space-between}
+.rtop .ib{color:#fff;background:rgb(255 255 255/.16)}
+.rhead h1{position:relative;margin:auto 0 0;padding-top:40px;font:900 clamp(32px,8.5vw,46px)/1.02 Archivo,sans-serif;letter-spacing:-.025em;text-wrap:balance}
+.rmeta{position:relative;margin-top:12px;font-size:14px;font-weight:600;opacity:.92}
+.rbody{max-width:640px;margin:0 auto;padding:26px 20px 140px;font-size:17px;line-height:1.66}
+.rbody p{margin:0 0 1em}
+.rbody .hook{font:800 22px/1.35 Archivo,sans-serif;margin-bottom:1.1em}
+.rbody p.lead{font-size:19px;line-height:1.55;font-weight:500}
+.rbody h3{font:800 14px/1 Archivo,sans-serif;color:var(--c);margin:1.6em 0 .6em}
+.rbody q{quotes:"\201C" "\201D";font-weight:600;color:var(--c)}
+.rbody ul,.rbody ol{margin:0 0 1.1em;padding:0;list-style:none;counter-reset:n}
+.rbody li{position:relative;padding-left:28px;margin-bottom:.55em}
+.rbody ul li::before{content:"";position:absolute;left:4px;top:.6em;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.rbody ol li{counter-increment:n}
+.rbody ol li::before{content:counter(n);position:absolute;left:0;top:.18em;width:21px;height:21px;border-radius:50%;background:var(--c);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+.rbody li b,.lab{color:var(--c)}
+.lab{font-weight:800;font-size:.78em;letter-spacing:.04em;margin-right:6px}
+.box{margin:1.5em 0;padding:18px 20px;border-radius:20px;background:color-mix(in srgb,var(--c) 11%,var(--bg))}
+.box h4{margin:0 0 8px;font:800 15px/1.2 Archivo,sans-serif;color:var(--c);display:flex;align-items:center;gap:7px}
+.box h4 svg{width:18px;height:18px}
+.box p{margin:0 0 .7em}
+.film{margin:1.5em 0;border-radius:20px;overflow:hidden;background:#111;color:#fff}
+.film .strip{height:22px;background:repeating-linear-gradient(90deg,#111 0 10px,#fff3 10px 22px);border-bottom:2px solid #000}
+.film .in{padding:16px 20px 18px}
+.film .lbl{font-size:12.5px;font-weight:800;color:#FDE68A}
+.film .nm{font:900 22px/1.15 Archivo,sans-serif;margin:4px 0 8px}
+.film p{font-size:15.5px;line-height:1.55;color:#e8e8ee;margin:0 0 12px}
+.film a{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:12px;background:#fff;color:#111;font-weight:800;text-decoration:none;font-size:14.5px}
+.film a svg{width:18px;height:18px;color:#e11}
+.film .sm{font-size:12px;color:#aaa;margin-top:10px}
+.findfilm{width:100%;justify-content:center;margin:1.2em 0}
+.react{margin-top:1.8em;text-align:center}
+.react p{font-weight:700;margin-bottom:10px}
+.react .row{justify-content:center}
+.react .btn[aria-pressed=true]{background:var(--c);color:#fff}
+.rbar{position:fixed;left:0;right:0;bottom:0;z-index:55;display:none;justify-content:center;gap:10px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.rbar.on{display:flex}
+.act{height:50px;padding:0 16px;border-radius:16px;background:var(--soft);font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}
+.act svg{width:20px;height:20px}
+.act.pri{background:var(--c);color:#fff;flex:1;max-width:260px;justify-content:center}
+.act[aria-pressed=true] path{fill:currentColor}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs .in{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+.tab{height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:700;color:var(--mute);position:relative}
+.tab svg{width:23px;height:23px}
+.tab[aria-current=page]{color:var(--ink)}
+.tab .n{position:absolute;top:8px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:var(--ppl);color:#fff;font-size:11px;display:none;place-items:center;padding:0 5px}
+.tab .n.on{display:grid}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:70;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;font-size:14px;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.sheet{position:fixed;inset:0;z-index:80;display:none;align-items:flex-end;justify-content:center;background:rgb(0 0 0/.45)}
+.sheet.on{display:flex}
+.sheet .in{background:var(--bg);width:100%;max-width:560px;border-radius:26px 26px 0 0;padding:24px 22px calc(26px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.sheet h3{margin:0 0 6px;font:900 26px/1.1 Archivo,sans-serif}
+.sheet ol{padding-left:20px;margin:8px 0 14px}.sheet li{margin-bottom:6px}
+.note{font-size:14px;color:var(--mute)}
+.sheet .act{width:100%;justify-content:center;margin-top:12px}
+[hidden]{display:none!important}
+html.snap{scroll-snap-type:y mandatory}
+#feed .card{scroll-snap-align:start;scroll-margin-top:118px;height:calc(100svh - 210px);min-height:430px;display:flex;flex-direction:column}
+#feed .card .band{flex:1;height:auto}
+#feed .card .band .art{width:min(62vw,280px);height:min(62vw,280px);right:-10px;bottom:auto;top:46px}
+#feed .card .band h2{font-size:clamp(30px,8.4vw,42px);max-width:92%}
+#feed .card .teaser{-webkit-line-clamp:4;font-size:17px}
+.swipehint{text-align:center;font-size:13px;font-weight:700;color:var(--mute);padding:4px 0 0}
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:4px;gap:4px;margin:8px 0 14px}
+.seg button{flex:1;height:40px;border-radius:11px;font-weight:700;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 3px rgb(0 0 0/.15)}
+.rbody .now{background:color-mix(in srgb,var(--c) 16%,transparent);border-radius:8px;box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 16%,transparent)}
+.listen{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:99px;background:#fff;color:var(--c);font-weight:800;font-size:14.5px;position:relative;margin-top:14px;align-self:flex-start}
+.listen svg{width:18px;height:18px}
+.eq{display:inline-flex;gap:2px;align-items:flex-end;height:14px}.eq i{width:3px;background:currentColor;border-radius:2px;animation:eq .8s infinite ease-in-out}.eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}
+@keyframes eq{0%,100%{height:4px}50%{height:14px}}
+#vTalk{display:flex;flex-direction:column;min-height:calc(100vh - 140px)}
+.msgs{flex:1;display:flex;flex-direction:column;gap:12px;padding:16px 0 150px}
+.msg{max-width:88%;padding:12px 15px;border-radius:20px;font-size:16px;line-height:1.55;white-space:pre-wrap}
+.msg.me{align-self:flex-end;background:var(--ink);color:var(--bg);border-bottom-right-radius:6px}
+.msg.ai{align-self:flex-start;background:var(--soft);border-bottom-left-radius:6px}
+.msg.ai .say{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;font-weight:700;color:var(--mute);height:32px}
+.msg.ai .say svg{width:16px;height:16px}
+.ctx{align-self:center;font-size:13px;font-weight:700;color:var(--mute);background:var(--soft);padding:6px 12px;border-radius:99px}
+.starters{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.starters button{padding:10px 14px;border-radius:16px;background:var(--soft);font-size:14.5px;font-weight:600;text-align:left}
+.compose{position:fixed;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom));z-index:25;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:10px 0}
+.compose .wrap{display:flex;gap:8px;align-items:flex-end}
+.compose textarea{margin:0;min-height:46px;max-height:140px;height:46px;border-radius:22px;padding:11px 16px;resize:none;background:var(--soft)}
+.round{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--soft)}
+.round svg{width:21px;height:21px}
+.round.send{background:var(--ink);color:var(--bg)}
+.round.mic.on{background:var(--ppl);color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--ppl) 25%,transparent)}}
+.toggle{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--mute);height:44px}
+.toggle input{width:20px;height:20px;accent-color:var(--ink)}
+.talkcard{border-radius:22px;padding:18px;background:var(--ink);color:var(--bg);display:flex;gap:14px;align-items:center;cursor:pointer;width:100%;text-align:left;margin-top:18px}
+.talkcard svg{width:34px;height:34px;flex:none}
+.talkcard b{display:block;font:800 18px/1.2 Archivo,sans-serif}
+.talkcard span{font-size:14px;opacity:.8}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>try{const th=localStorage.getItem("ms.theme");if(th==="light"||th==="dark")document.documentElement.dataset.theme=th}catch(e){}</script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="bar">
+    <div class="logo"><span class="mark"><i></i><i></i><i></i><i></i></span>Mind Stash</div>
+    <span class="sp"></span>
+    <span class="streak" id="streak" title="Days in a row"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.5-5 .2 2 1 3 2 3.5C11 9 11 5 12 2z"/></svg><span>0</span></span>
+    <button class="ib" id="themeBtn" aria-label="Light or dark mode" title="Light or dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+    <button class="ib" id="freshBtn" hidden aria-label="Write fresh ideas now" title="Write fresh ideas now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg></button>
+    <button class="ib" id="helpBtn" aria-label="Install and notifications" title="Install and notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M12 8v7M9 12.5l3 3 3-3"/></svg></button>
+  </div>
+  <nav class="chips" id="chips" aria-label="Subjects" hidden></nav>
+</div></header>
+
+<main class="wrap">
+  <div class="genpill" id="genpill"><span class="dots"><i></i><i></i><i></i></span><span id="gentext">Writing fresh ideas for you</span></div>
+  <section id="vToday"></section>
+  <section id="vFeed" hidden><div class="list" id="feed"></div><div id="sentinel" style="height:40px"></div></section>
+  <section id="vTalk" hidden>
+    <div class="hello" style="padding-bottom:0"><h1>Talk it through</h1><p>Ask anything about people, life, work, love or yourself. Your question opens in the Claude app, already written for you, at no extra cost. Claude answers like a coach, with real ideas and one thing to try.</p>
+    <input type="checkbox" id="autoSpeak" hidden></div>
+    <div class="msgs" id="msgs"></div>
+  </section>
+  <section id="vMissions" hidden></section>
+  <section id="vSaved" hidden><input class="search" id="search" type="search" placeholder="Search your saved ideas"><div class="list" id="savedList"></div></section>
+</main>
+
+<div class="compose" id="compose" hidden><div class="wrap">
+  <button class="round mic" id="mic" aria-label="Speak your question" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
+  <textarea id="ask" rows="1" placeholder="Ask anything…" aria-label="Your question"></textarea>
+  <button class="round send" id="send" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+</div></div>
+<nav class="tabs" aria-label="Main"><div class="in">
+  <button class="tab" data-t="today" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>Today</button>
+  <button class="tab" data-t="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="3" width="16" height="7" rx="2.5"/><rect x="4" y="14" width="16" height="7" rx="2.5"/></svg>Explore</button>
+  <button class="tab" data-t="talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></svg>Talk</button>
+  <button class="tab" data-t="missions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>Missions<span class="n" id="misN"></span></button>
+  <button class="tab" data-t="saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>Saved</button>
+</div></nav>
+
+<article class="reader" id="reader" aria-hidden="true">
+  <div class="prog"><i id="progbar"></i></div>
+  <div class="rhead">
+    <div class="halo"></div><svg class="art" id="rart" viewBox="0 0 200 200"></svg>
+    <div class="rtop"><span class="tag" id="rtag"></span><button class="ib" id="rclose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <h1 id="rtitle"></h1>
+    <div class="rmeta" id="rmeta"></div>
+    <button class="listen" id="listen"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg><span>Listen</span></button>
+  </div>
+  <div class="rbody" id="rbody"></div>
+</article>
+<div class="rbar" id="rbar">
+  <button class="act" id="rsave" aria-pressed="false" aria-label="Save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg><span hidden>Save</span></button>
+  <button class="act" id="rask" aria-label="Ask about this idea"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Ask</span></button>
+  <button class="act pri" id="rnext">Next idea<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+</div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="in">
+  <h3 id="sheetTitle">Settings</h3>
+  <b>Look</b>
+  <div class="seg" id="themeSeg"><button data-th="auto">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div>
+  <b>Reading voice speed</b>
+  <div class="seg" id="rateSeg"><button data-r="0.85">Slow</button><button data-r="1">Normal</button><button data-r="1.2">Fast</button></div>
+  <b>Daily notification</b>
+  <p class="note" style="margin-top:4px">Every morning at 8:38 (Riyadh time) Claude sends a fresh idea to your phone, and the same idea lands in this app's Today screen.</p>
+  <b>New ideas</b>
+  <p class="note" style="margin-top:4px">Fresh ideas arrive by themselves every day. Nothing to update: the app refreshes itself whenever it opens.</p>
+  <button class="act pri" style="background:var(--ink);color:var(--bg)" id="sheetClose">Got it</button>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const ICONS = {"target":"\u003ccircle cx=\"95\" cy=\"105\" r=\"62\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003ccircle cx=\"95\" cy=\"105\" r=\"40\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> \u003ccircle cx=\"95\" cy=\"105\" r=\"17\" fill=\"#fff\" stroke=\"none\"/> \u003cline x1=\"95\" y1=\"105\" x2=\"162\" y2=\"38\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"9\"/> \u003cpolyline points=\"146,30 162,38 170,54\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cpolyline points=\"156,22 172,30 178,46\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"6\"/>","detective":"\u003ccircle cx=\"88\" cy=\"88\" r=\"46\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> \u003cline x1=\"122\" y1=\"122\" x2=\"165\" y2=\"165\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"16\"/> \u003cpath d=\"M58 88 Q88 64 118 88 Q88 112 58 88 Z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"6\"/> \u003ccircle cx=\"88\" cy=\"88\" r=\"9\" fill=\"#fff\" stroke=\"none\"/>","crane":"\u003cline x1=\"28\" y1=\"172\" x2=\"176\" y2=\"172\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> \u003cline x1=\"58\" y1=\"172\" x2=\"58\" y2=\"40\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cline x1=\"76\" y1=\"172\" x2=\"76\" y2=\"40\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> \u003cpolyline points=\"58,160 76,140 58,120 76,100 58,80 76,60 58,44\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"5\"/> \u003cline x1=\"36\" y1=\"40\" x2=\"172\" y2=\"40\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cline x1=\"67\" y1=\"22\" x2=\"67\" y2=\"40\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> \u003cline x1=\"67\" y1=\"22\" x2=\"150\" y2=\"40\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"5\"/>\u003cline x1=\"67\" y1=\"22\" x2=\"36\" y2=\"40\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"5\"/> \u003cline x1=\"150\" y1=\"40\" x2=\"150\" y2=\"92\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"5\"/> \u003crect x=\"132\" y=\"92\" width=\"36\" height=\"26\" rx=\"4\" fill=\"#fff\" stroke=\"none\"/> \u003crect x=\"104\" y=\"132\" width=\"58\" height=\"40\" rx=\"3\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"6\"/> \u003cline x1=\"120\" y1=\"132\" x2=\"120\" y2=\"172\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"5\"/>\u003cline x1=\"140\" y1=\"132\" x2=\"140\" y2=\"172\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"5\"/>","wrench":"\u003cg transform=\"rotate(-45 100 100)\"> \u003crect x=\"88\" y=\"60\" width=\"24\" height=\"110\" rx=\"12\" fill=\"#fff\" stroke=\"none\"/> \u003cpath d=\"M70 60 Q70 22 100 22 Q130 22 130 60 L116 60 L116 40 L84 40 L84 60 Z\" fill=\"#fff\" stroke=\"none\"/> \u003c/g> \u003ccircle cx=\"140\" cy=\"140\" r=\"22\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"7\"/> \u003cg fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"7\">\u003cline x1=\"140\" y1=\"108\" x2=\"140\" y2=\"116\"/>\u003cline x1=\"140\" y1=\"164\" x2=\"140\" y2=\"172\"/> \u003cline x1=\"108\" y1=\"140\" x2=\"116\" y2=\"140\"/>\u003cline x1=\"164\" y1=\"140\" x2=\"172\" y2=\"140\"/> \u003cline x1=\"117\" y1=\"117\" x2=\"123\" y2=\"123\"/>\u003cline x1=\"157\" y1=\"157\" x2=\"163\" y2=\"163\"/> \u003cline x1=\"163\" y1=\"117\" x2=\"157\" y2=\"123\"/>\u003cline x1=\"117\" y1=\"163\" x2=\"123\" y2=\"157\"/>\u003c/g>","briefcase":"\u003crect x=\"40\" y=\"72\" width=\"120\" height=\"88\" rx=\"14\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> \u003cpath d=\"M78 72 V58 Q78 48 88 48 H112 Q122 48 122 58 V72\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> \u003cline x1=\"40\" y1=\"108\" x2=\"160\" y2=\"108\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> \u003crect x=\"90\" y=\"98\" width=\"20\" height=\"20\" rx=\"4\" fill=\"#fff\" stroke=\"none\"/> \u003cpath d=\"M150 36 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4 z\" fill=\"#fff\" stroke=\"none\"/>","clipboard":"\u003crect x=\"52\" y=\"42\" width=\"96\" height=\"132\" rx=\"12\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> \u003crect x=\"78\" y=\"30\" width=\"44\" height=\"22\" rx=\"7\" fill=\"#fff\" stroke=\"none\"/> \u003cpolyline points=\"70,86 79,95 94,78\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"7\"/>\u003cline x1=\"106\" y1=\"87\" x2=\"132\" y2=\"87\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"7\"/> \u003cpolyline points=\"70,118 79,127 94,110\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"7\"/>\u003cline x1=\"106\" y1=\"119\" x2=\"132\" y2=\"119\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"7\"/> \u003crect x=\"70\" y=\"142\" width=\"18\" height=\"18\" rx=\"3\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"6\"/>\u003cline x1=\"106\" y1=\"151\" x2=\"132\" y2=\"151\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"7\"/>","phone":"\u003crect x=\"58\" y=\"28\" width=\"74\" height=\"146\" rx=\"16\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> \u003cline x1=\"86\" y1=\"44\" x2=\"104\" y2=\"44\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"6\"/> \u003cpath d=\"M95 128 C72 112 74 88 88 90 C93 91 95 95 95 98 C95 95 97 91 102 90 C116 88 118 112 95 128 Z\" fill=\"#fff\" stroke=\"none\"/> \u003crect x=\"128\" y=\"52\" width=\"48\" height=\"32\" rx=\"10\" fill=\"#fff\" stroke=\"none\"/> \u003cpath d=\"M140 84 L136 96 L150 84 Z\" fill=\"#fff\" stroke=\"none\"/> \u003ccircle cx=\"152\" cy=\"118\" r=\"12\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"6\"/>","team":"\u003ccircle cx=\"100\" cy=\"66\" r=\"20\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> \u003cpath d=\"M66 150 Q66 102 100 102 Q134 102 134 150\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> \u003ccircle cx=\"50\" cy=\"86\" r=\"14\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"7\"/> \u003cpath d=\"M26 150 Q26 114 50 114 Q62 114 68 120\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"7\"/> \u003ccircle cx=\"150\" cy=\"86\" r=\"14\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"7\"/> \u003cpath d=\"M174 150 Q174 114 150 114 Q138 114 132 120\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"7\"/> \u003cline x1=\"20\" y1=\"168\" x2=\"180\" y2=\"168\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>","speech":"\u003cpath d=\"M40 56 Q40 40 56 40 H144 Q160 40 160 56 V108 Q160 124 144 124 H92 L64 150 L70 124 H56 Q40 124 40 108 Z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> \u003ccircle cx=\"74\" cy=\"82\" r=\"8\" fill=\"#fff\" stroke=\"none\"/>\u003ccircle cx=\"100\" cy=\"82\" r=\"8\" fill=\"#fff\" stroke=\"none\"/>\u003ccircle cx=\"126\" cy=\"82\" r=\"8\" fill=\"#fff\" stroke=\"none\"/> \u003cpath d=\"M168 22 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4 z\" fill=\"#fff\" stroke=\"none\"/> \u003cpath d=\"M28 150 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3 z\" fill=\"#fff\" stroke=\"none\"/>","coins":"\u003cg fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"7\"> \u003cellipse cx=\"72\" cy=\"150\" rx=\"38\" ry=\"12\"/>\u003cpath d=\"M34 150 V132 M110 150 V132\"/> \u003cellipse cx=\"72\" cy=\"132\" rx=\"38\" ry=\"12\"/>\u003cpath d=\"M34 132 V114 M110 132 V114\"/> \u003cellipse cx=\"72\" cy=\"114\" rx=\"38\" ry=\"12\"/>\u003cpath d=\"M34 114 V96 M110 114 V96\"/> \u003cellipse cx=\"72\" cy=\"96\" rx=\"38\" ry=\"12\"/>\u003c/g> \u003cpolyline points=\"120,150 140,118 154,130 178,82\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> \u003cpolyline points=\"160,80 178,82 176,100\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>","brain":"\u003cpath d=\"M98 46 C74 34 46 50 50 76 C32 86 34 118 54 124 C54 148 82 160 98 146 Z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> \u003cpath d=\"M102 46 C126 34 154 50 150 76 C168 86 166 118 146 124 C146 148 118 160 102 146 Z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> \u003cpath d=\"M62 84 Q76 82 80 96 M64 112 Q80 108 86 122 M138 84 Q124 82 120 96 M136 112 Q120 108 114 122\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"6\"/> \u003ccircle cx=\"160\" cy=\"36\" r=\"6\" fill=\"#fff\" stroke=\"none\"/>\u003ccircle cx=\"40\" cy=\"40\" r=\"4\" fill=\"#fff\" stroke=\"none\"/>","bolt":"\u003ccircle cx=\"100\" cy=\"100\" r=\"72\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"5\" stroke-dasharray=\"4 14\"/> \u003cpolygon points=\"112,24 56,112 94,112 80,178 146,84 106,84 124,24\" fill=\"#fff\" stroke=\"none\"/>","dumbbell":"\u003cline x1=\"56\" y1=\"100\" x2=\"144\" y2=\"100\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"12\"/> \u003crect x=\"38\" y=\"66\" width=\"18\" height=\"68\" rx=\"5\" fill=\"#fff\" stroke=\"none\"/>\u003crect x=\"20\" y=\"78\" width=\"14\" height=\"44\" rx=\"4\" fill=\"#fff\" stroke=\"none\"/> \u003crect x=\"144\" y=\"66\" width=\"18\" height=\"68\" rx=\"5\" fill=\"#fff\" stroke=\"none\"/>\u003crect x=\"166\" y=\"78\" width=\"14\" height=\"44\" rx=\"4\" fill=\"#fff\" stroke=\"none\"/> \u003cpath d=\"M100 40 l5 12 12 5 -12 5 -5 12 -5 -12 -12 -5 12 -5 z\" fill=\"#fff\" stroke=\"none\"/>","shield":"\u003cline x1=\"34\" y1=\"34\" x2=\"166\" y2=\"166\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"7\"/>\u003cline x1=\"166\" y1=\"34\" x2=\"34\" y2=\"166\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"7\"/> \u003cline x1=\"44\" y1=\"60\" x2=\"60\" y2=\"44\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"7\"/>\u003cline x1=\"140\" y1=\"44\" x2=\"156\" y2=\"60\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"7\"/> \u003cpath d=\"M100 40 L146 58 V100 Q146 140 100 164 Q54 140 54 100 V58 Z\" fill=\"rgba(255,255,255,0.95)\" stroke=\"none\"/> \u003cpath d=\"M100 62 L126 74 V100 Q126 126 100 142 Q74 126 74 100 V74 Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"6\"/>","eye":"\u003cpath d=\"M24 100 Q100 34 176 100 Q100 166 24 100 Z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> \u003ccircle cx=\"100\" cy=\"100\" r=\"28\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003ccircle cx=\"100\" cy=\"100\" r=\"12\" fill=\"#fff\" stroke=\"none\"/> \u003cg fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"6\">\u003cline x1=\"100\" y1=\"44\" x2=\"100\" y2=\"30\"/>\u003cline x1=\"68\" y1=\"52\" x2=\"60\" y2=\"40\"/> \u003cline x1=\"132\" y1=\"52\" x2=\"140\" y2=\"40\"/>\u003cline x1=\"42\" y1=\"66\" x2=\"32\" y2=\"56\"/>\u003cline x1=\"158\" y1=\"66\" x2=\"168\" y2=\"56\"/>\u003c/g>","handshake":"\u003ccircle cx=\"76\" cy=\"100\" r=\"48\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003ccircle cx=\"124\" cy=\"100\" r=\"48\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> \u003cpath d=\"M100 124 C84 112 86 92 96 94 C99 95 100 98 100 100 C100 98 101 95 104 94 C114 92 116 112 100 124 Z\" fill=\"#fff\" stroke=\"none\"/> \u003cpath d=\"M164 40 l4 9 9 4 -9 4 -4 9 -4 -9 -9 -4 9 -4 z\" fill=\"#fff\" stroke=\"none\"/>","column":"\u003cpolygon points=\"34,72 100,34 166,72\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> \u003cline x1=\"34\" y1=\"82\" x2=\"166\" y2=\"82\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> \u003cg fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"10\">\u003cline x1=\"54\" y1=\"96\" x2=\"54\" y2=\"150\"/>\u003cline x1=\"82\" y1=\"96\" x2=\"82\" y2=\"150\"/> \u003cline x1=\"118\" y1=\"96\" x2=\"118\" y2=\"150\"/>\u003cline x1=\"146\" y1=\"96\" x2=\"146\" y2=\"150\"/>\u003c/g> \u003cline x1=\"34\" y1=\"162\" x2=\"166\" y2=\"162\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\u003cline x1=\"22\" y1=\"178\" x2=\"178\" y2=\"178\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/> \u003ccircle cx=\"100\" cy=\"60\" r=\"6\" fill=\"#fff\" stroke=\"none\"/>"};
+const CATS = {
+  neg:{name:"Influence",full:"Negotiation & influence",hex:"#2D4BD8",icon:"target"},
+  ppl:{name:"People",full:"People & relationships",hex:"#D2306A",icon:"handshake"},
+  mind:{name:"Mind & health",full:"Mind, habits & health",hex:"#E85D12",icon:"brain"},
+  grow:{name:"Growth",full:"Self-mastery & growth",hex:"#0A84B8",icon:"bolt"},
+  res:{name:"Resilience",full:"Resilience & emotions",hex:"#B8650B",icon:"shield"},
+  phil:{name:"Philosophy",full:"Philosophy & life",hex:"#5B45C2",icon:"column"},
+  biz:{name:"Work",full:"Work & leadership",hex:"#0C8A6E",icon:"crane"}
+};
+const C = k => `var(--${k})`;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dkey = (d = new Date()) => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const ls = { get(k,f){ try{ const v = localStorage.getItem("ms."+k); return v ? JSON.parse(v) : f; }catch(e){ return f; } },
+             set(k,v){ try{ localStorage.setItem("ms."+k, JSON.stringify(v)); }catch(e){} } };
+const SV = {
+  bm:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>',
+  film:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M3 15h18M8 5v4M16 5v4M8 15v4M16 15v4"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
+  target:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  q:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2.2-2.5 3.7M12 17.2v.1"/></svg>'
+};
+
+let pool = [], byId = new Map();
+let state = Object.assign({seen:{}, lastGen:"", reads:{d:"",n:0}, days:[], today:{d:"",id:""}, likes:[], dislikes:[], react:{}}, ls.get("state", {}));
+let saved = new Map(Object.entries(ls.get("saved", {})));
+let missions = new Map(Object.entries(ls.get("missions", {})));
+let scenes = ls.get("scenes", {});
+let tab = "today", filter = "all", feedList = [], shown = new Set(), current = null, readerList = [];
+let prof = null, sample = null;
+const gen = {busy:false, off:false, until:0};
+
+/* ---------- ideas ---------- */
+function addIdea(i){
+  if (!i || !i.id || byId.has(i.id) || !CATS[i.cat] || typeof i.title !== "string") return false;
+  if (typeof i.body !== "string" && typeof i.hook !== "string") return false;
+  if (!ICONS[i.icon]) i.icon = CATS[i.cat].icon;
+  if (!i.body) i.body = composeBody(i);
+  pool.push(i); byId.set(i.id, i); return true;
+}
+function composeBody(i){
+  return [i.hook, i.story, i.why, (i.use||[]).map(u => "• "+u).join("\n"), i.mission ? "Today's mission: "+i.mission : "", i.question].filter(Boolean).join("\n\n");
+}
+function teaser(i){ if (i.hook) return i.hook; return i.body.split(/\n\s*\n/)[0].replace(/^[A-Z][A-Z' \-]{2,}(\([^)]*\))?:\s*/, ""); }
+function mins(i){ return Math.max(2, Math.ceil(i.body.split(/\s+/).length/180)); }
+function moveOf(i){
+  if (i.mission) return i.mission;
+  const blocks = i.body.split(/\n\s*\n/).filter(b => b.trim()); const last = blocks[blocks.length-1] || "";
+  if (blocks.length > 2 && !/^\s*([•\-]|\d+\.)\s/m.test(last)) return last.replace(/^[A-Z][A-Z' \-]{2,}:\s*/, "").trim();
+  return "";
+}
+
+/* ---------- tabs ---------- */
+document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => go(b.dataset.t)));
+function go(t){
+  tab = t;
+  document.querySelectorAll(".tab").forEach(b => { if (b.dataset.t === t) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
+  $("#vToday").hidden = t !== "today"; $("#vFeed").hidden = t !== "feed"; $("#vMissions").hidden = t !== "missions"; $("#vSaved").hidden = t !== "saved";
+  $("#vTalk").hidden = t !== "talk"; $("#compose").hidden = t !== "talk";
+  if (t === "talk") renderChat();
+  $("#chips").hidden = t !== "feed";
+  document.documentElement.classList.toggle("snap", t === "feed");
+  window.scrollTo({top:0});
+  if (t === "today") renderToday();
+  if (t === "feed" && !feedList.length) fill(8);
+  if (t === "missions") renderMissions();
+  if (t === "saved") renderSaved();
+}
+
+/* ---------- chips & feed ---------- */
+const chipsEl = $("#chips");
+chipsEl.innerHTML = [["all","For you",null],...Object.entries(CATS).map(([k,c])=>[k,c.name,c.hex])]
+  .map(([k,n,h]) => `<button class="chip" data-v="${k}" aria-pressed="${k==="all"}">${h?`<span class="d" style="background:${h}"></span>`:""}${n}</button>`).join("");
+chipsEl.addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return;
+  filter = b.dataset.v; chipsEl.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", x === b));
+  $("#feed").textContent = ""; feedList = []; shown = new Set(); window.scrollTo({top:0}); fill(8); });
+
+function candidates(){ return pool.filter(i => filter === "all" || i.cat === filter); }
+function pickNext(){
+  const c = candidates(); if (!c.length) return null;
+  const un = c.filter(i => !state.seen[i.id] && !shown.has(i.id));
+  if (un.length < 6) maybeGenerate();
+  if (un.length){
+    const fresh = un.filter(i => i.gen);
+    if (fresh.length && Math.random() < .55) return fresh[0];
+    let src = un;
+    if (feedList.length){ const last = byId.get(feedList[feedList.length-1]); const o = un.filter(i => i.cat !== last.cat); if (o.length) src = o; }
+    return src[Math.floor(Math.random()*src.length)];
+  }
+  let old = c.filter(i => !shown.has(i.id));
+  if (!old.length){ shown = new Set(); old = c.slice(); }
+  old.sort((a,b) => (state.seen[a.id]||0) - (state.seen[b.id]||0));
+  return Object.assign({}, old[0], {_again:true});
+}
+function fill(n){
+  if (tab !== "feed") return;
+  for (let k = 0; k < n; k++){
+    const i = pickNext(); if (!i) break;
+    shown.add(i.id); feedList.push(i.id);
+    const el = card(i, {again:i._again}); $("#feed").append(el); seenObs.observe(el);
+  }
+}
+function card(i, o = {}){
+  const c = CATS[i.cat];
+  const b = document.createElement("div");
+  b.className = "card"; b.style.setProperty("--c", C(i.cat)); b.dataset.id = i.id; b.tabIndex = 0; b.setAttribute("role","button");
+  const hasFilm = i.scene || scenes[i.id];
+  b.innerHTML = `<div class="band${o.big?" big":""}"><div class="halo"></div><div class="halo2"></div><svg class="art" viewBox="0 0 200 200">${ICONS[i.icon]}</svg>
+    <div class="tag"><span>${esc(o.label || c.full)}</span>${i.gen?'<span class="pill">New</span>':""}${o.again?'<span class="pill">Revisit</span>':""}</div><h2>${esc(i.title)}</h2></div>
+    <div class="cbody"><p class="teaser">${esc(teaser(i))}</p><div class="cfoot"><span>${mins(i)} min read</span>${hasFilm?`<span class="fl">${SV.film}Film</span>`:""}${moveOf(i)?`<span class="fl">${SV.target}Mission</span>`:""}<span class="sp"></span>
+    <button class="save" aria-label="Save" aria-pressed="${saved.has(i.id)}">${SV.bm}</button></div></div>`;
+  return b;
+}
+document.addEventListener("click", e => {
+  const cd = e.target.closest(".card"); if (!cd || !byId.get(cd.dataset.id)) return;
+  const i = byId.get(cd.dataset.id);
+  if (e.target.closest(".save")){ toggleSave(i); return; }
+  const listEl = cd.parentElement; readerList = [...listEl.querySelectorAll(".card")].map(x => x.dataset.id);
+  openReader(i);
+});
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList && e.target.classList.contains("card")) e.target.click(); });
+const seenObs = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting){ markSeen(en.target.dataset.id); seenObs.unobserve(en.target); } }), {threshold:.6});
+new IntersectionObserver(es => { if (es[0].isIntersecting) fill(6); }, {rootMargin:"900px"}).observe($("#sentinel"));
+function markSeen(id){ if (!byId.has(id) || state.seen[id]) return; state.seen[id] = Date.now(); saveState(); }
+
+/* ---------- today ---------- */
+function pickToday(){
+  if (state.today.d === dkey() && byId.has(state.today.id)) return byId.get(state.today.id);
+  const un = pool.filter(i => !state.seen[i.id]);
+  const fresh = un.filter(i => i.gen);
+  const i = fresh[0] || un[Math.floor(Math.random()*un.length)] || pool[Math.floor(Math.random()*pool.length)];
+  if (!i) return null;
+  state.today = {d:dkey(), id:i.id}; saveState(); return i;
+}
+function streak(){
+  const s = new Set(state.days); let n = 0; const d = new Date();
+  if (!s.has(dkey(d))) d.setDate(d.getDate()-1);
+  while (s.has(dkey(d))){ n++; d.setDate(d.getDate()-1); }
+  return n;
+}
+function renderToday(){
+  const v = $("#vToday"); const h = new Date().getHours();
+  const hi = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  const t = pickToday();
+  const readsToday = state.reads.d === dkey() ? state.reads.n : 0;
+  const total = Object.keys(state.seen).length; const done = [...missions.values()].filter(m => m.status === "done").length;
+  const wk = []; for (let k = 6; k >= 0; k--){ const d = new Date(); d.setDate(d.getDate()-k); wk.push(state.days.includes(dkey(d))); }
+  const due = [...missions.values()].filter(m => m.status === "open" && Date.now() - m.at > 8*3600e3 && (!m.snooze || Date.now() > m.snooze));
+  v.innerHTML = `<div class="hello"><h1>${hi}.</h1><p>${readsToday ? `You've read ${readsToday} idea${readsToday>1?"s":""} today. Keep the streak alive.` : "One idea a day, used, beats a hundred skimmed."}</p></div>
+  <div class="stats"><div class="st"><b>${streak()}</b><span>day streak</span></div><div class="st"><b>${total}</b><span>ideas read</span></div><div class="st"><b>${done}</b><span>missions done</span></div></div>
+  <div class="week" aria-label="Last 7 days">${wk.map(x => `<i class="${x?"on":""}"></i>`).join("")}</div>
+  <button class="talkcard" id="talkCard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></svg><div><b>Something on your mind?</b><span>Talk it through. Someone talked down to you, a hard conversation, a bad day…</span></div></button>
+  <div id="checks"></div>
+  <div class="sec">Today's idea<small>${new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}</small></div>
+  <div class="list" id="todayList" style="padding-top:0"></div>
+  <div class="sec">Up next</div><div class="list" id="nextList" style="padding-top:0"></div>
+  <button class="btn" id="moreBtn" style="width:100%;justify-content:center;margin-bottom:24px">Explore all ideas</button>`;
+  if (t) $("#todayList").append(card(t, {big:true, label:"Today · " + CATS[t.cat].full}));
+  const nx = pool.filter(i => !state.seen[i.id] && (!t || i.id !== t.id)).sort(() => Math.random()-.5).slice(0,3);
+  nx.forEach(i => $("#nextList").append(card(i)));
+  $("#moreBtn").onclick = () => go("feed");
+  $("#talkCard").onclick = () => go("talk");
+  due.slice(0,2).forEach(m => $("#checks").append(checkCard(m)));
+  if (due.length){ const s = document.createElement("div"); s.className = "sec"; s.textContent = "Follow-up"; $("#checks").prepend(s); }
+}
+
+/* ---------- missions ---------- */
+function acceptMission(i){
+  const text = moveOf(i); if (!text || missions.has(i.id)) return;
+  const m = {id:i.id, cat:i.cat, title:i.title, text, at:Date.now(), status:"open"};
+  missions.set(i.id, m); persistMission(m); badge();
+  toast("Mission accepted. I'll check in with you tomorrow.");
+}
+function persistMission(m){ ls.set("missions", Object.fromEntries(missions)); if (prof) prof.collection("missions").doc(m.id).set(m).catch(()=>{}); }
+function badge(){ const n = [...missions.values()].filter(m => m.status === "open").length; const el = $("#misN"); el.textContent = n; el.classList.toggle("on", n > 0); }
+function checkCard(m){
+  const d = document.createElement("div"); d.className = "check"; d.style.setProperty("--c", C(m.cat)); d.style.marginBottom = "12px";
+  d.innerHTML = `<div class="k">How did it go? · ${esc(m.title)}</div><div class="m">${esc(m.text)}</div>
+   <div class="row" data-r><button class="btn pri" data-s="done">${SV.check}Did it</button><button class="btn" data-s="partly">Partly</button><button class="btn" data-s="later">Not yet</button></div>
+   <div data-n hidden><textarea placeholder="What happened? What did you notice? (optional)"></textarea><div class="row"><button class="btn pri" data-send>Send</button></div></div>`;
+  let st = "";
+  d.querySelectorAll("[data-s]").forEach(b => b.onclick = () => {
+    st = b.dataset.s;
+    if (st === "later"){ m.snooze = Date.now() + 12*3600e3; persistMission(m); d.remove(); toast("No problem. I'll ask again later."); return; }
+    d.querySelector("[data-r]").hidden = true; d.querySelector("[data-n]").hidden = false; d.querySelector("textarea").focus();
+  });
+  d.querySelector("[data-send]").onclick = async () => {
+    const note = d.querySelector("textarea").value.trim();
+    m.status = st; m.note = note; m.doneAt = Date.now(); persistMission(m); badge();
+    const box = d.querySelector("[data-n]"); box.innerHTML = `<div class="coach"><b>Your coach</b><span>${st === "done" ? "Brilliant. That's one more vote for the person you're becoming." : "Partly still counts. Progress beats perfection."}</span></div>`;
+    if (sample){
+      const span = box.querySelector("span"); span.textContent = "Thinking about what you wrote…";
+      try {
+        const r = await sample(`You are a warm, sharp personal growth coach texting a client. Yesterday he took on this mission from the idea "${m.title}": "${m.text}". Outcome: ${st === "done" ? "he did it" : "he partly did it"}. His note: "${note || "(no note)"}". Reply in 2 to 3 short sentences of plain text: acknowledge what he did, give one specific insight, and suggest one tiny next step. No emoji, no greeting, no sign-off.`, {modelTier:"quick"});
+        m.coach = (r.text || "").trim().slice(0, 600); span.textContent = m.coach || span.textContent; persistMission(m);
+      } catch(e){ span.textContent = st === "done" ? "Brilliant. That's one more vote for the person you're becoming." : "Partly still counts. Progress beats perfection."; }
+    }
+  };
+  return d;
+}
+function renderMissions(){
+  const v = $("#vMissions"); const all = [...missions.values()].sort((a,b) => b.at - a.at);
+  const open = all.filter(m => m.status === "open"), past = all.filter(m => m.status !== "open");
+  v.innerHTML = `<div class="hello"><h1>Missions</h1><p>Ideas only change you when you use them. Accept a mission from any idea and I'll follow up with you.</p></div>`;
+  if (!all.length){ v.insertAdjacentHTML("beforeend", `<div class="empty"><b>No missions yet</b>Open any idea and tap <b>Accept mission</b> at the end.</div>`); return; }
+  if (open.length){ v.insertAdjacentHTML("beforeend", `<div class="sec">In progress<small>${open.length}</small></div>`); open.forEach(m => v.append(checkCard(m))); }
+  if (past.length){
+    v.insertAdjacentHTML("beforeend", `<div class="sec">Completed<small>${past.length}</small></div>`);
+    const l = document.createElement("div"); l.className = "list"; l.style.paddingTop = "0";
+    past.forEach(m => { const d = document.createElement("div"); d.className = "mis"; d.style.setProperty("--c", C(m.cat));
+      d.innerHTML = `<div class="h"><span class="d"></span>${esc(m.title)}<span class="badge ${m.status}">${m.status === "done" ? "Done" : "Partly"}</span></div><div class="t">${esc(m.text)}</div>${m.note?`<div class="f">You: ${esc(m.note)}</div>`:""}${m.coach?`<div class="coach"><b>Coach</b>${esc(m.coach)}</div>`:""}`;
+      l.append(d); });
+    v.append(l);
+  }
+}
+
+/* ---------- saved ---------- */
+function renderSaved(){
+  const q = $("#search").value.trim().toLowerCase(); const el = $("#savedList");
+  const list = [...saved.values()].sort((a,b) => b.at - a.at).map(s => s.idea).filter(i => i && (!q || (i.title+" "+(i.body||"")).toLowerCase().includes(q)));
+  el.textContent = "";
+  if (!list.length){ el.innerHTML = `<div class="empty"><b>${saved.size?"No matches":"Nothing saved yet"}</b>${saved.size?"Try another word.":"Tap the bookmark on any idea to keep it here forever."}</div>`; return; }
+  list.forEach(i => { if (!byId.has(i.id)) addIdea(Object.assign({}, i)); el.append(card(byId.get(i.id) || i)); });
+}
+$("#search").addEventListener("input", renderSaved);
+function toggleSave(i){
+  const on = !saved.has(i.id);
+  if (on){ const c = Object.assign({}, i); delete c._again; saved.set(i.id, {idea:c, at:Date.now()}); } else saved.delete(i.id);
+  ls.set("saved", Object.fromEntries(saved));
+  document.querySelectorAll(`.card[data-id="${CSS.escape(i.id)}"] .save`).forEach(b => b.setAttribute("aria-pressed", on));
+  if (current && current.id === i.id){ $("#rsave").setAttribute("aria-pressed", on); $("#rsave span").textContent = on ? "Saved" : "Save"; }
+  toast(on ? "Saved to your stash" : "Removed from saved");
+  if (prof){ const d = prof.collection("saved").doc(i.id); (on ? d.set(saved.get(i.id)) : d.delete()).catch(()=>{}); }
+  if (tab === "saved") renderSaved();
+}
+
+/* ---------- reader ---------- */
+function inline(el, text){
+  const parts = (text.split('"').length % 2) ? text.split('"') : [text];
+  parts.forEach((p, k) => { if (k % 2){ const q = document.createElement("q"); q.textContent = p; el.append(q); } else el.append(p); });
+}
+const LABEL = /^([A-Z][A-Z'’ \-]{2,}(?:\([^)]*\))?):\s*(.*)$/;
+function li(parent, line){
+  const x = document.createElement("li"); const m = line.match(/^([^:"“]{2,42}):\s+(.+)$/);
+  if (m && !m[1].trim().endsWith(".")){ const b = document.createElement("b"); b.textContent = m[1] + ": "; x.append(b); inline(x, m[2]); } else inline(x, line);
+  parent.append(x);
+}
+function textBlocks(body, root, skipLast){
+  const blocks = body.split(/\n\s*\n/).filter(b => b.trim()); if (skipLast) blocks.pop();
+  blocks.forEach((blk, bi) => {
+    let list = null, kind = null;
+    blk.split("\n").map(s => s.trim()).filter(Boolean).forEach(l => {
+      const k = /^[•\-]\s/.test(l) ? "ul" : /^\d+\.\s/.test(l) ? "ol" : "p";
+      if (k === "p"){ kind = null; const p = document.createElement("p"); if (bi === 0) p.className = "lead"; const m = l.match(LABEL);
+        if (m){ const s = document.createElement("span"); s.className = "lab"; s.textContent = m[1]; p.append(s); inline(p, m[2]); } else inline(p, l);
+        root.append(p); }
+      else { if (kind !== k){ list = document.createElement(k); root.append(list); kind = k; } li(list, l.replace(/^([•\-]|\d+\.)\s*/, "")); }
+    });
+  });
+}
+function h3(root, t){ const h = document.createElement("h3"); h.textContent = t; root.append(h); }
+function para(root, t, cls){ const p = document.createElement("p"); if (cls) p.className = cls; inline(p, t); root.append(p); }
+function sceneBox(sc){
+  const d = document.createElement("div"); d.className = "film";
+  const q = sc.search || (sc.title + " " + (sc.who||"") + " scene");
+  d.innerHTML = `<div class="strip"></div><div class="in"><div class="lbl">See it in action</div><div class="nm"></div><p></p>
+    <a target="_blank" rel="noopener">${SV.play}Watch clips on YouTube</a><div class="sm">Picked by Claude. Clips come from a YouTube search, so check you've got the right scene.</div></div>`;
+  d.querySelector(".nm").textContent = sc.title + (sc.year ? ` (${sc.year})` : "");
+  d.querySelector("p").textContent = (sc.who ? sc.who + ". " : "") + (sc.what || "");
+  d.querySelector("a").href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
+  return d;
+}
+function openReader(i){
+  stopSpeak(); current = i; const c = CATS[i.cat]; const r = $("#reader"); const root = $("#rbody");
+  r.style.setProperty("--c", C(i.cat)); $("#rbar").style.setProperty("--c", C(i.cat));
+  $("#rart").innerHTML = ICONS[i.icon]; $("#rtag").textContent = c.full; $("#rtitle").textContent = i.title;
+  $("#rmeta").textContent = mins(i) + " min read" + (i.gen ? " · fresh idea" : "");
+  root.textContent = "";
+  const move = moveOf(i);
+  if (i.hook){
+    para(root, i.hook, "hook");
+    if (i.story){ h3(root, "The story"); para(root, i.story); }
+    if (i.why){ h3(root, "Why it works"); para(root, i.why); }
+    if (i.use && i.use.length){ h3(root, "Where to use it"); const u = document.createElement("ul"); i.use.forEach(x => li(u, x)); root.append(u); }
+  } else textBlocks(i.body, root, !!move && !i.mission);
+  const sc = i.scene || scenes[i.id];
+  if (sc) root.append(sceneBox(sc));
+  else if (sample && !gen.off){ const b = document.createElement("button"); b.className = "btn findfilm"; b.innerHTML = SV.film + "Show me this in a film or talk"; b.onclick = () => findScene(i, b); root.append(b); }
+  if (move){
+    const box = document.createElement("div"); box.className = "box";
+    box.innerHTML = `<h4>${SV.target}Your mission</h4><p></p><div class="row"></div>`; box.querySelector("p").textContent = move;
+    const has = missions.has(i.id); const b = document.createElement("button"); b.className = "btn pri";
+    b.innerHTML = has ? SV.check + "Mission accepted" : SV.target + "Accept mission"; b.disabled = has;
+    b.onclick = () => { acceptMission(i); b.innerHTML = SV.check + "Mission accepted"; b.disabled = true; };
+    box.querySelector(".row").append(b); root.append(box);
+  }
+  if (i.question){ const box = document.createElement("div"); box.className = "box"; box.innerHTML = `<h4>${SV.q}Sit with this</h4><p></p>`; box.querySelector("p").textContent = i.question; root.append(box); }
+  const rx = document.createElement("div"); rx.className = "react";
+  rx.innerHTML = `<p>Did this one land?</p><div class="row"><button class="btn" data-v="love">Changed my thinking</button><button class="btn" data-v="ok">Useful</button><button class="btn" data-v="no">Not for me</button></div>`;
+  rx.querySelectorAll("button").forEach(b => { b.setAttribute("aria-pressed", state.react[i.id] === b.dataset.v); b.onclick = () => react(i, b.dataset.v, rx); });
+  root.append(rx);
+  const s = saved.has(i.id); $("#rsave").setAttribute("aria-pressed", s); $("#rsave span").textContent = s ? "Saved" : "Save";
+  r.classList.add("open"); r.setAttribute("aria-hidden","false"); $("#rbar").classList.add("on"); r.scrollTop = 0; $("#progbar").style.width = "0";
+  document.body.style.overflow = "hidden";
+  markSeen(i.id); countRead();
+}
+function react(i, v, rx){
+  state.react[i.id] = v;
+  state.likes = state.likes.filter(t => t !== i.title); state.dislikes = state.dislikes.filter(t => t !== i.title);
+  if (v === "love") state.likes.push(i.title); if (v === "no") state.dislikes.push(i.title);
+  state.likes = state.likes.slice(-40); state.dislikes = state.dislikes.slice(-40); saveState();
+  rx.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v));
+  toast(v === "no" ? "Got it. I'll steer away from ideas like this." : v === "love" ? "Noted. You'll get more like this." : "Thanks. Noted.");
+}
+$("#reader").addEventListener("scroll", e => { const r = e.target; const p = r.scrollTop / Math.max(1, r.scrollHeight - r.clientHeight); $("#progbar").style.width = Math.min(100, p*100) + "%"; }, {passive:true});
+function closeReader(){ stopSpeak(); $("#reader").classList.remove("open"); $("#reader").setAttribute("aria-hidden","true"); $("#rbar").classList.remove("on"); document.body.style.overflow = ""; current = null; if (tab === "today") renderToday(); }
+$("#rclose").addEventListener("click", closeReader);
+document.addEventListener("keydown", e => { if (e.key === "Escape"){ closeReader(); $("#sheet").classList.remove("on"); } if (current && e.key === "ArrowRight") nextIdea(); });
+$("#rsave").addEventListener("click", () => current && toggleSave(current));
+$("#rask").addEventListener("click", () => { if (!current) return; chatCtx = current; closeReader(); go("talk"); $("#ask").focus(); });
+function nextIdea(){
+  if (!current) return;
+  if (tab === "feed"){ let k = feedList.indexOf(current.id); if (k >= feedList.length-2) fill(4); k = feedList.indexOf(current.id); const id = feedList[k+1]; if (id) return openReader(byId.get(id)); }
+  const k = readerList.indexOf(current.id); let id = k >= 0 ? readerList[k+1] : null;
+  if (!id){ const un = pool.filter(i => !state.seen[i.id]); const n = un[Math.floor(Math.random()*un.length)] || pool[Math.floor(Math.random()*pool.length)]; if (n){ readerList.push(n.id); id = n.id; } }
+  if (id) openReader(byId.get(id)); else closeReader();
+}
+$("#rnext").addEventListener("click", nextIdea);
+function countRead(){
+  if (state.reads.d !== dkey()) state.reads = {d:dkey(), n:0}; state.reads.n++;
+  if (!state.days.includes(dkey())){ state.days.push(dkey()); state.days = state.days.slice(-400); }
+  $("#streak span").textContent = streak(); saveState();
+}
+
+/* ---------- persistence ---------- */
+let saveT = null, writing = false, dirty = false;
+function saveState(){
+  const ids = Object.keys(state.seen); if (ids.length > 1500) ids.sort((a,b)=>state.seen[a]-state.seen[b]).slice(0, ids.length-1500).forEach(k => delete state.seen[k]);
+  ls.set("state", state); dirty = true; clearTimeout(saveT); saveT = setTimeout(flush, 4000);
+}
+async function flush(){
+  if (!prof || writing || !dirty) return; writing = true; dirty = false;
+  try { await prof.set(JSON.parse(JSON.stringify(state))); } catch(e){}
+  writing = false; if (dirty) saveT = setTimeout(flush, 4000);
+}
+
+/* ---------- Claude: fresh ideas and scenes ---------- */
+const TOPICS = ["people who talk down to you or condescend","putting someone in their place calmly and respectfully","setting boundaries without guilt","handling disappointment","handling rejection","taking criticism without crumbling","giving honest feedback","difficult colleagues","office politics and alliances","earning trust and respect","first impressions","charisma and presence","deep listening","conflict in marriage","making a partner feel loved","apologising well","forgiveness","controlling anger","anxiety and overthinking","envy and comparison","self-discipline","real confidence","speaking so people listen","better decisions","thinking traps and biases","learning faster and remembering more","habits that stick","beating procrastination","focus in a distracted world","sleep and energy","body, fitness and food","money and contentment","negotiation","persuasion","reading people and body language","spotting lies and manipulation","saying no","asking for what you want","leading people","finding mentors","friendship","loneliness","grief and loss","purpose and meaning","gratitude","humility and ego","courage","bouncing back from failure","Stoic calm","great comebacks in history","creativity","curiosity","using time well","mortality and living fully","family","dealing with toxic people","defending against manipulation","reputation and integrity","emotional intelligence","patience","staying calm under pressure","humour and lightness","kindness that is not weakness","jealousy","handling insults","when you are wrong","small talk that turns deep","winning people over without flattery"];
+const ICON_LIST = Object.keys(ICONS).join(", ");
+function maybeGenerate(){ setTimeout(() => generate(filter === "all" ? null : filter), 0); }
+async function generate(cat, force){
+  if (gen.busy || gen.off || !sample) return 0;
+  if (!force && Date.now() < gen.until) return 0;
+  gen.busy = true; $("#genpill").classList.add("on");
+  $("#gentext").textContent = cat ? `Writing fresh ${CATS[cat].name.toLowerCase()} ideas for you` : "Writing fresh ideas for you";
+  const avoid = pool.map(i => i.title).slice(-350).join("; ");
+  const picks = TOPICS.slice().sort(() => Math.random() - .5).slice(0, 3);
+  const prompt = `You write for "Mind Stash", a Deepstash-style app of rich 2-minute reads that make the reader wiser, sharper, calmer and better with people, in every part of life: himself, his wife and family, friends, colleagues, bosses, strangers, difficult people, work and the big questions. The reader is an adult man who wants to become a better, stronger, wiser person. Every idea must surprise him: a twist he didn't expect, a vivid real story, a fact that makes him say "wow".
+
+Write 3 NEW ideas. ${cat ? `All 3 must be category "${cat}".` : `One idea for each of these themes: ${picks.join("; ")}. Pick the best category for each.`}
+Categories: neg = negotiation, persuasion, influence, elicitation (FBI/intelligence-style); ppl = people, relationships, marriage, rapport, body language, communication, difficult people; mind = psychology, cognitive biases, habits, focus, health, fitness, sleep, food; grow = self-mastery, learning, discipline, confidence, purpose; res = resilience, emotions, disappointment, anger, criticism, failure, staying calm; phil = philosophy, history, great thinkers, wisdom; biz = work, leadership, colleagues, careers, money.
+${state.likes.length ? `He loved these, so go deeper in this spirit: ${state.likes.slice(-12).join("; ")}.` : ""}
+${state.dislikes.length ? `He did not like these, so avoid their style or topic: ${state.dislikes.slice(-12).join("; ")}.` : ""}
+
+For each idea:
+- Built on a real, correctly attributed person, study, book or historical event. Never invent studies, statistics or quotes; hedge if unsure ("reportedly", "often attributed to").
+- hook: 1 to 2 gripping sentences.
+- story: the real story or research, told vividly, 90 to 150 words.
+- why: why it works, 45 to 80 words.
+- use: 2 to 3 short bullets with concrete ways to use it in real situations (for example with a partner, a colleague, a boss, a stranger, a friend, or alone). Include exact words he could say where that helps.
+- scene: a real, well-known film, TV series, speech or talk moment that shows this idea, ONLY if you are certain it exists and fits; otherwise null. Give title, year, who (character or speaker), what (2 to 3 sentences describing the moment in your own words; do not quote dialogue), and search (a YouTube search query for clips of that exact scene).
+- mission: one concrete thing to do in the next 24 hours, specific and doable.
+- question: one question to reflect on tonight.
+- title: 2 to 6 punchy words. Plain text only, no markdown, no emoji.
+
+Do not repeat or closely resemble any of these existing ideas: ${avoid}
+
+Return ONLY a JSON array, no other text:
+[{"cat":"grow","icon":"bolt","title":"...","hook":"...","story":"...","why":"...","use":["..."],"scene":{"title":"...","year":"...","who":"...","what":"...","search":"..."},"mission":"...","question":"..."}]
+icon must be one of: ${ICON_LIST}.`;
+  let n = 0;
+  try {
+    const r = await sample(prompt, {modelTier:"default"});
+    const t = (r && r.text) || ""; const arr = JSON.parse(t.slice(t.indexOf("["), t.lastIndexOf("]")+1));
+    const S = (v, m) => typeof v === "string" ? v.trim().slice(0, m) : "";
+    for (const x of arr){
+      if (!x || !S(x.title,90) || !S(x.hook,600) || !S(x.story,2000)) continue;
+      const sc = x.scene && S(x.scene.title,120) && S(x.scene.what,800) ? {title:S(x.scene.title,120), year:S(String(x.scene.year||""),10), who:S(x.scene.who,120), what:S(x.scene.what,800), search:S(x.scene.search,160)} : null;
+      const idea = {id:"g"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), cat:CATS[x.cat] ? x.cat : (cat || "grow"), icon:S(x.icon,20),
+        title:S(x.title,90), hook:S(x.hook,600), story:S(x.story,2000), why:S(x.why,1200), use:(Array.isArray(x.use)?x.use:[]).slice(0,4).map(u => S(u,400)).filter(Boolean),
+        scene:sc, mission:S(x.mission,500), question:S(x.question,400), gen:true, at:Date.now()};
+      if (addIdea(idea)){ n++; if (prof){ const c = Object.assign({}, idea); delete c.body; prof.collection("gen").doc(idea.id).set(c).catch(()=>{}); } }
+    }
+    ls.set("gen", pool.filter(i => i.gen).slice(-250));
+    state.lastGen = dkey(); saveState();
+    if (n) toast(`${n} fresh idea${n>1?"s":""} added for you`);
+    gen.until = Date.now() + 20000;
+  } catch(e){
+    if (e && e.code === "not_granted"){ gen.off = true; $("#freshBtn").hidden = true; }
+    else { gen.until = Date.now() + (e && e.code === "rate_limited" ? 180000 : 60000); if (force) toast("Couldn't write new ideas right now. Try again in a minute."); }
+  } finally { gen.busy = false; $("#genpill").classList.remove("on"); }
+  return n;
+}
+async function findScene(i, btn){
+  btn.disabled = true; btn.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>Finding a scene';
+  try {
+    const r = await sample(`Idea: "${i.title}". Summary: ${teaser(i).slice(0, 500)}
+Name ONE real, well-known film, TV series, speech or talk moment that clearly shows this idea in action. Only answer with a scene you are certain exists. Describe the moment in your own words in 2 to 3 sentences; do not quote dialogue. If you are not certain of any, return {"none":true}.
+Return ONLY JSON: {"title":"...","year":"...","who":"character or speaker","what":"...","search":"YouTube search query for clips of that exact scene"}`, {modelTier:"default"});
+    const t = r.text || ""; const o = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}")+1));
+    if (o.none || !o.title || !o.what){ btn.textContent = "No scene I'm sure of for this one"; return; }
+    const sc = {title:String(o.title).slice(0,120), year:String(o.year||"").slice(0,10), who:String(o.who||"").slice(0,120), what:String(o.what).slice(0,800), search:String(o.search||"").slice(0,160)};
+    scenes[i.id] = sc; ls.set("scenes", scenes); if (prof) prof.collection("scenes").doc(i.id).set(sc).catch(()=>{});
+    btn.replaceWith(sceneBox(sc));
+  } catch(e){ btn.disabled = false; btn.innerHTML = SV.film + "Try again: show me this in a film or talk"; if (e && e.code === "not_granted") gen.off = true; }
+}
+$("#freshBtn").addEventListener("click", async () => {
+  if (!sample){ toast("Fresh ideas work when this page is open inside Claude"); return; }
+  const n = await generate(tab === "feed" && filter !== "all" ? filter : null, true);
+  if (n){ const fresh = pool.filter(i => i.gen).slice(-n); state.today = {d:dkey(), id:fresh[0].id}; saveState(); go("today"); }
+});
+const daily = () => { window.removeEventListener("pointerdown", daily); if (state.lastGen !== dkey()) setTimeout(async () => { const n = await generate(null); if (n && tab === "today" && !current){ const f = pool.filter(i => i.gen).slice(-n)[0]; if (state.today.d !== dkey() || !state.seen[state.today.id]) { state.today = {d:dkey(), id:f.id}; saveState(); renderToday(); } } }, 500); };
+
+/* ---------- voice: read aloud ---------- */
+let tts = null, dict = null, speakState = "idle", lineEls = [];
+function setListenUI(){
+  const b = $("#listen"); if (!b) return;
+  const on = speakState !== "idle";
+  b.innerHTML = on ? '<span class="eq"><i></i><i></i><i></i></span><span>Stop</span>' : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg><span>Listen</span>';
+  if (!on) lineEls.forEach(e => e.classList.remove("now"));
+}
+function hl(k){ lineEls.forEach((e, n) => e.classList.toggle("now", n === k)); const e = lineEls[k]; if (e && e.getBoundingClientRect().top > innerHeight*.7) e.scrollIntoView({behavior:"smooth", block:"center"}); }
+function canSpeak(){ return !!tts || "speechSynthesis" in window; }
+async function speakLines(lines, onLine){
+  stopSpeak();
+  const L = lines.map(s => String(s).replace(/\s+/g, " ").trim()).filter(Boolean).map(s => s.slice(0, 1990));
+  if (!L.length) return;
+  if (tts){
+    speakState = "starting"; setListenUI();
+    currentOnLine = onLine;
+    try { await tts.speak(L.map((text, n) => ({text, id:"l"+n}))); }
+    catch(e){ if (e && e.code === "not_granted"){ tts = null; toast("Reading aloud is turned off for this page"); } else if (e && e.code === "no_gesture") toast("Tap Listen again to start"); else if (e && e.code !== "stopped") toast("Couldn't read it aloud just now"); }
+    return;
+  }
+  if (!("speechSynthesis" in window)){ toast("Reading aloud isn't available here"); return; }
+  const ss = window.speechSynthesis; ss.cancel(); speakState = "speaking"; setListenUI();
+  L.forEach((text, n) => { const u = new SpeechSynthesisUtterance(text); u.rate = +(ls.get("rate", 1)); u.lang = "en-US";
+    u.onstart = () => onLine && onLine(n);
+    if (n === L.length-1){ u.onend = () => { speakState = "idle"; setListenUI(); }; }
+    u.onerror = () => { if (n === L.length-1){ speakState = "idle"; setListenUI(); } };
+    ss.speak(u); });
+}
+let currentOnLine = null;
+function stopSpeak(){
+  if (tts && speakState !== "idle") tts.stop().catch(()=>{});
+  if ("speechSynthesis" in window) try { window.speechSynthesis.cancel(); } catch(e){}
+  speakState = "idle"; setListenUI();
+}
+$("#listen").addEventListener("click", () => {
+  if (speakState !== "idle"){ stopSpeak(); return; }
+  const root = $("#rbody");
+  lineEls = [...root.querySelectorAll("p, li, .film .nm")].filter(e => !e.closest(".react") && !e.closest(".coach") && e.textContent.trim());
+  speakLines([current.title + ".", ...lineEls.map(e => e.textContent)], k => hl(k - 1));
+});
+
+/* ---------- talk: ask anything ---------- */
+let chat = ls.get("chat", []), chatCtx = null, chatBusy = false;
+const COACH = `You are the coach inside "Mind Stash", a personal-growth app. You are a wise, warm, direct mentor who knows psychology, negotiation (including FBI hostage-negotiation methods), body language, relationships and marriage, Stoic and other philosophy, history and great lives. You help the user become calmer, sharper, kinder and stronger in every part of life: dealing with people who condescend, setting boundaries respectfully, disappointment, anger, colleagues, bosses, his wife, friends, confidence, habits and health.
+How to answer:
+- Be specific and practical. Give exact words he can say where that helps.
+- Use real, correctly attributed examples, research or stories when they add something; never invent studies, statistics or quotes.
+- End with one concrete thing to try.
+- Keep it to about 120 to 200 words unless he asks for more. Plain text, short paragraphs, list lines starting with "• ". No markdown headings, no emoji.
+- If he asks you to quiz him, test him, or role-play a conversation (for example a rude colleague or a negotiation), do it, one turn at a time.
+- If he describes a crisis, thoughts of harming himself or others, or abuse, respond with care and encourage him to reach out to a trusted person or professional help.`;
+const STARTERS = ["Someone talked down to me today. How do I handle it next time?","How do I put someone in their place without losing my cool?","I'm disappointed and can't shake it off. Help me.","How can I make my wife feel more loved this week?","Role-play a rude colleague so I can practise.","Quiz me on what I've been reading.","Give me one idea that will blow my mind.","How do I stop overthinking at night?"];
+function bubble(m, k){
+  const d = document.createElement("div"); d.className = "msg " + (m.role === "user" ? "me" : "ai"); d.textContent = m.content;
+  if (m.role === "assistant" && canSpeak()){ const b = document.createElement("button"); b.className = "say"; b.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>Listen'; b.onclick = () => speakLines(m.content.split(/\n+/)); d.append(document.createElement("br"), b); }
+  return d;
+}
+function addCtx(i){ const c = document.createElement("div"); c.className = "ctx"; c.textContent = "Asking about: " + i.title; $("#msgs").append(c); }
+function claudeLink(q){ return "https://claude.ai/new?q=" + encodeURIComponent(q); }
+function renderChat(){
+  const el = $("#msgs"); el.textContent = "";
+  if (chatCtx) addCtx(chatCtx);
+  const s = document.createElement("div"); s.className = "starters";
+  STARTERS.forEach(q => { const b = document.createElement("button"); b.textContent = q; b.onclick = () => sendChat(q); s.append(b); });
+  el.append(s);
+  const past = chat.filter(m => m.role === "user").slice(-6).reverse();
+  if (past.length){ const h = document.createElement("div"); h.className = "sec"; h.textContent = "You asked recently"; el.append(h);
+    past.forEach(m => { const d = document.createElement("button"); d.className = "msg me"; d.style.border = "0"; d.textContent = m.content; d.onclick = () => sendChat(m.content); el.append(d); }); }
+}
+function sendChat(text){
+  text = (text || "").trim(); if (!text) return;
+  const recent = pool.filter(i => state.seen[i.id]).sort((a,b) => state.seen[b.id]-state.seen[a.id]).slice(0,8).map(i => i.title).join("; ");
+  let q = "Be my personal growth coach (I'm using my Mind Stash app). Give me practical, specific advice with real examples (never invented), the exact words to say where that helps, and one thing to try. Keep it under 200 words.\n\n";
+  if (chatCtx) q += `I'm reading this idea: "${chatCtx.title}". ${teaser(chatCtx).slice(0, 400)}\n\n`;
+  if (/quiz/i.test(text) && recent) q += `Ideas I've read recently: ${recent}.\n\n`;
+  q += "My question: " + text;
+  chat.push({role:"user", content:text}); chat = chat.slice(-30); ls.set("chat", chat);
+  try { navigator.clipboard && navigator.clipboard.writeText(q).catch(()=>{}); } catch(e){}
+  window.open(claudeLink(q), "_blank");
+  $("#ask").value = ""; autoGrow(); chatCtx = null; renderChat();
+  toast("Opening Claude with your question");
+}
+function autoGrow(){ const a = $("#ask"); a.style.height = "46px"; a.style.height = Math.min(140, a.scrollHeight) + "px"; }
+$("#ask").addEventListener("input", autoGrow);
+$("#ask").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); sendChat($("#ask").value); } });
+$("#send").addEventListener("click", () => sendChat($("#ask").value));
+$("#autoSpeak").checked = !!ls.get("autoSpeak", false);
+$("#autoSpeak").addEventListener("change", e => ls.set("autoSpeak", e.target.checked));
+let dictBase = "";
+$("#mic").addEventListener("click", () => {
+  if (!dict) return;
+  if (dict.active()){ dict.stop().catch(()=>{}); return; }
+  dictBase = $("#ask").value;
+  dict.start().catch(e => { if (e && e.code === "not_granted"){ $("#mic").hidden = true; toast("Microphone is off for this page. Type, or use your keyboard's mic."); } else if (e && e.code !== "stopped") toast("Couldn't start listening. Try again."); });
+});
+
+/* ---------- misc ---------- */
+let tT; function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tT); tT = setTimeout(() => t.classList.remove("on"), 2600); }
+$("#helpBtn").addEventListener("click", () => $("#sheet").classList.add("on"));
+$("#sheetClose").addEventListener("click", () => $("#sheet").classList.remove("on"));
+$("#sheet").addEventListener("click", e => { if (e.target.id === "sheet") $("#sheet").classList.remove("on"); });
+
+/* ---------- boot ---------- */
+(ls.get("gen", []) || []).forEach(addIdea);
+$("#streak span").textContent = streak(); badge();
+fetch("ideas.json").then(r => r.json()).then(list => { list.forEach(addIdea); go("today"); })
+  .catch(() => { $("#vToday").innerHTML = '<div class="empty"><b>Couldn\'t load ideas</b>Check your connection and reopen the page.</div>'; });
+
+/* ---------- standalone boot: fresh ideas, voice input, offline, theme ---------- */
+fetch("fresh.json", {cache:"no-store"}).then(r => r.ok ? r.json() : []).then(list => {
+  let n = 0, newest = null;
+  (Array.isArray(list) ? list : []).forEach(x => { if (x && x.id && x.title){ const i = Object.assign({gen:true}, x); if (addIdea(i)){ n++; if (!newest || (i.date||"") > (newest.date||"")) newest = i; } } });
+  if (newest && newest.date === dkey() && state.today.id !== newest.id){ state.today = {d:dkey(), id:newest.id}; saveState(); }
+  if (n && tab === "today" && !current) renderToday();
+}).catch(()=>{});
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR){
+  let rec = null, listening = false;
+  dict = {
+    active: () => listening,
+    start: () => new Promise((res, rej) => {
+      rec = new SR(); rec.lang = "en-US"; rec.interimResults = true; rec.continuous = false;
+      rec.onstart = () => { listening = true; $("#mic").classList.add("on"); res(); };
+      rec.onresult = e => { let fin = "", part = ""; for (let k = e.resultIndex; k < e.results.length; k++){ const r = e.results[k]; if (r.isFinal) fin += r[0].transcript; else part += r[0].transcript; }
+        if (fin){ dictBase = (dictBase + " " + fin).trim(); $("#ask").value = dictBase; } else $("#ask").value = (dictBase + " " + part).trim(); autoGrow(); };
+      rec.onerror = e => { if (e.error === "not-allowed"){ $("#mic").hidden = true; toast("Microphone is blocked. You can type instead."); } };
+      rec.onend = () => { listening = false; $("#mic").classList.remove("on"); };
+      try { rec.start(); } catch(err){ rej(err); }
+    }),
+    stop: () => { try { rec && rec.stop(); } catch(e){} return Promise.resolve(); }
+  };
+  $("#mic").hidden = false;
+} else $("#ask").placeholder = "Ask anything… (tap your keyboard's mic to speak)";
+if (!canSpeak()) $("#listen").hidden = true;
+function applyTheme(th){ ls.set("theme", th); if (th === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = th;
+  document.querySelectorAll("#themeSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.th === th)); }
+const curTheme = () => ls.get("theme", "auto") || "auto";
+applyTheme(curTheme());
+$("#themeSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) applyTheme(b.dataset.th); });
+$("#themeBtn").addEventListener("click", () => { const dark = document.documentElement.dataset.theme === "dark" || (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches); applyTheme(dark ? "light" : "dark"); toast(dark ? "Light mode" : "Dark mode"); });
+function applyRate(r){ ls.set("rate", r); document.querySelectorAll("#rateSeg button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.r === +r)); }
+applyRate(ls.get("rate", 1));
+$("#rateSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) applyRate(+b.dataset.r); });
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
