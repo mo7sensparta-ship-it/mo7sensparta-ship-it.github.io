@@ -2137,7 +2137,7 @@ const CD = () => COURSES[CK].data; const CR = () => COURSES[CK];
 Object.values(COURSES).forEach(co => { co.lessons = lessonsFlat(co.key, co.data); co.days = co.lessons[co.lessons.length - 1].day; });
 const CL = () => CR().lessons; const CN = () => CR().days;
 let course = ls.get("course", {start:"", tests:{}, mock:null});
-function useCourse(k){ if (!COURSES[k]) return; CK = k; course = ls.get(COURSES[k].store, {start:"", tests:{}, mock:null}); }
+function useCourse(k){ if (!COURSES[k]) return; CK = k; course = ls.get(COURSES[k].store, {start:"", tests:{}, mock:null}); if (course.deep === undefined) course.deep = k === "mba"; }
 function saveCourse(){ ls.set(CR().store, course); }
 setTimeout(() => Object.values(COURSES).forEach(co => co.lessons.forEach(L => lessonIdea(L))), 0);
 /* study plan and progress dashboard */
@@ -2150,7 +2150,7 @@ function planInfo(){
   const target = Math.min(total, Math.floor(total * Math.min(day - 1, studyDays) / studyDays)); // what should be finished before today
   const left = total - done, daysLeft = Math.max(1, studyDays - day + 1);
   const perDay = left ? Math.ceil(left / daysLeft) : 0;
-  const mins = Math.round(perDay * co.mins + (perDay ? 5 : 0)); // videos + a quick check and a test now and then
+  const mins = Math.round(perDay * (co.mins + (course.deep ? 7 : 0)) + (perDay ? (course.deep ? 12 : 5) : 0)); // videos + a quick check and a test now and then
   const pace = done / Math.max(1, day); const finish = left ? (pace > 0 ? addDays(dkey(), Math.ceil(left / pace)) : "") : dkey();
   const tests = Object.values(course.tests || {}); const tAvg = tests.length ? Math.round(tests.reduce((a, t) => a + t.score, 0) / tests.length) : null;
   const qk = ls.get("quick_" + co.key, {r:0, n:0});
@@ -2210,6 +2210,8 @@ function renderCourse(){
   const v = $("#vCourse"); const d = courseDay(); const done = CL().filter(L => lessonDone(L.id)).length;
   const co = CR();
   v.innerHTML = `<div class="hello"><h1>${esc(co.title)}</h1><p>${esc(co.intro)}</p><p hidden>90 one-minute cartoon lessons, roughly 2 hours of video in total. Scroll it like TikTok: watch 3 a day, or binge as many as you like in one go. A quick PMP question pops up after every day's lessons, a full test after each chapter, and a mock exam at the end. It covers the PMBOK Guide 8th edition structure (the six principles, the seven performance domains: governance, scope, schedule, finance, stakeholders, resources and risk, and the five focus areas) plus agile and hybrid delivery. It's matched to the 2026 PMP exam: People 33%, Process 41%, Business Environment 26%, with about 40% predictive and 60% agile or hybrid scenarios.</p></div>
+   <div class="seg" id="modeSeg" style="margin-top:16px"><button data-m="scroll" aria-pressed="${!course.deep}">Scroll mode</button><button data-m="deep" aria-pressed="${!!course.deep}">Deep mode</button></div>
+   <p class="note" style="margin:0 0 4px">${course.deep ? "Deep mode: each lesson's video, then its deep dive: the theory, the step-by-step method with formulas, a worked example, practice problems you solve and get checked, a mini case and discussion questions, plus a graded case assignment per chapter. The closest this gets to doing the real thing." : "Scroll mode: the videos, quick questions and tests. Switch to Deep mode for readings, worked examples, cases and graded assignments."}</p>
    ${dashHTML()}
    <button class="btn pri" id="cGo" style="--c:${co.color};width:100%;justify-content:center;margin-top:14px;height:52px">${d > CN() ? "Review any lesson below" : done ? "Continue: watch today's lessons" : "Start the course"}</button>
    <div class="pgrid" style="margin-top:12px">${co.mocks.map(([n, m, t, d2], k) => `<button data-mock="${n}" style="--c:${["#2D4BD8","#D2306A"][k % 2]}"><span class="d"></span><b>${t}</b><span>${d2}</span></button>`).join("")}</div>
@@ -2217,6 +2219,7 @@ function renderCourse(){
    <div id="cChapters"></div>
    <p class="note" style="margin:18px 0 30px">${esc(co.note)}</p>`;
   fillPlan();
+  v.querySelectorAll("#modeSeg button").forEach(b => b.onclick = () => { course.deep = b.dataset.m === "deep"; saveCourse(); renderCourse(); });
   v.querySelector("#cGo").onclick = () => { if (!course.start){ course.start = dkey(); saveCourse(); } const ls2 = dayLessons(Math.min(d, CN())); const first = ls2.find(i => !lessonDone(i.id)) || ls2[0]; watchFrom(first, ls2.map(i => i.id)); };
   v.querySelectorAll("[data-mock]").forEach(b => b.onclick = () => startExam(+b.dataset.mock));
   const box = v.querySelector("#cChapters"); let day = 0;
@@ -2229,7 +2232,10 @@ function renderCourse(){
       row.onclick = () => watchFrom(ls2.find(i => !lessonDone(i.id)) || ls2[0], ls2.map(i => i.id)); sec.append(row); });
     const tb = document.createElement("button"); tb.className = "btn"; tb.style.cssText = "width:100%;justify-content:center;margin:2px 0 6px";
     tb.textContent = chapterDone(c) ? (t ? "Retake the chapter test (10 questions)" : "Take the chapter test (10 questions)") : "Chapter test unlocks when you finish its lessons";
-    tb.disabled = !chapterDone(c); tb.onclick = () => startExam(10, c); sec.append(tb); box.append(sec); });
+    tb.disabled = !chapterDone(c); tb.onclick = () => startExam(10, c); sec.append(tb);
+    if (course.deep){ const ab = document.createElement("button"); ab.className = "btn"; ab.style.cssText = "width:100%;justify-content:center;margin:0 0 6px"; const A = (course.assign || {})[c];
+      ab.textContent = A && A.fb ? "Case assignment: " + A.fb.score + "/100 (open)" : "Case assignment, graded by your professor"; ab.onclick = () => openAssign(c); sec.append(ab); }
+    box.append(sec); });
 }
 /* questions */
 async function genQs(n, opt){
@@ -2318,6 +2324,106 @@ function finishExam(){
 }
 function confirmInline(){ const n = EX.qs.filter((q, j) => EX.a[j] == null).length; if (EX._sure) return true; EX._sure = true; toast(n + " question" + (n > 1 ? "s are" : " is") + " unanswered. Tap Finish again to submit anyway."); return false; }
 
+/* ---------- Deep mode: readings, worked examples, cases and graded assignments (the MBA way) ---------- */
+let deepCache = ls.get("deepCache", {});
+async function deepDive(i){
+  if (!sample){ openSettings(); toast("Add your free AI key first"); return; }
+  const id = i.id + "-deep"; const L = i.lesson || {};
+  const show = body => { const d = {id, cat:i.cat, icon:i.icon, title:i.title + ": deep dive", body, mission:"", lesson:null}; readerList = [id]; openReader(d); practiceBox(i, body); };
+  if (deepCache[id]) return show(deepCache[id]);
+  toast("Writing your deep-dive reading…");
+  try {
+    const r = await sample(`You are a ${L.role || "top business school professor"} writing the core reading for one session of a ${L.course || "course"} (chapter "${L.chapter || ""}").
+Session: "${i.title}". Key points: ${L.points || i.title}.
+The reader is ${L.learner || "a project manager at a contracting company in Saudi Arabia"}. Write like the best business-school course notes: rigorous, clear, practical. About 900 to 1300 words. Plain text only, no markdown symbols.
+Use exactly these section labels, each at the start of its own paragraph, in capitals followed by a colon:
+THE BIG IDEA: what it is and why it matters, in 2 short paragraphs.
+HOW IT WORKS: the theory, models or formulas in depth. Name the thinkers or sources correctly (for example Porter, Barney, Goldratt, Ohno, PMI). List lines start with "• ".
+THE METHOD: the exact step-by-step procedure he can follow at work, as numbered lines "1. ", "2. " and so on, including every formula written out in words and symbols.
+WORKED EXAMPLE: a numeric or step-by-step example with realistic numbers from a contracting, MEP or HVAC company, fully worked.
+COMMON MISTAKES: 3 to 4 lines starting with "• ".
+MINI CASE: a 120 to 180 word business case that ends with a decision to make.
+DISCUSSION QUESTIONS: 3 lines starting with "• " that a professor would ask in class about the case.
+GO DEEPER: 2 or 3 lines starting with "• " naming real, well-known books, papers or free courses (only ones you are sure exist, with correct authors).
+Never invent statistics or quotes. Do not copy text from any book.`, {});
+    const t = (r.text || "").replace(/\*\*|__|#+ /g, "").trim(); if (t.split(/\s+/).length < 200) throw 0;
+    deepCache[id] = t; const ks = Object.keys(deepCache); if (ks.length > 120) ks.slice(0, ks.length - 120).forEach(k => delete deepCache[k]); ls.set("deepCache", deepCache);
+    show(t);
+  } catch(e){ toast("Couldn't write it right now. Try again in a minute."); }
+}
+/* practice problems after each deep dive: he solves them, the professor checks */
+let pracCache = ls.get("pracCache", {});
+function practiceBox(i, reading){
+  const root = $("#rbody"); const box = document.createElement("div"); box.className = "box"; box.style.setProperty("--c", C(i.cat));
+  box.innerHTML = `<h4>${SV.target}Practise it</h4><p>Learning sticks when you use it. Solve these, then check your answer.</p><div data-ps></div><button class="btn pri" data-gen>Give me practice problems</button>`;
+  const rx = root.querySelector(".react"); root.insertBefore(box, rx);
+  const ps = box.querySelector("[data-ps]"); const gen = box.querySelector("[data-gen]"); const L = i.lesson || {};
+  const render = list => { gen.textContent = "Give me 3 new problems"; ps.textContent = ""; list.forEach((P, k) => {
+    const d = document.createElement("div"); d.style.cssText = "margin:14px 0;padding-top:12px;border-top:1px solid var(--line)";
+    d.innerHTML = `<p style="font-weight:700;margin:0 0 6px"></p><textarea placeholder="Your answer and working"></textarea><div class="row"><button class="btn" data-chk>Check my answer</button><button class="btn" data-sol>Show the solution</button></div><div data-out></div>`;
+    d.querySelector("p").textContent = (k + 1) + ". " + P.q;
+    const out = d.querySelector("[data-out]");
+    const sol = () => { out.innerHTML = '<div class="coach"><b>Worked solution</b><span style="white-space:pre-wrap"></span></div>'; out.querySelector("span").textContent = P.solution; };
+    d.querySelector("[data-sol]").onclick = sol;
+    d.querySelector("[data-chk]").onclick = async e => { const ans = d.querySelector("textarea").value.trim(); if (!ans){ toast("Write your answer first"); return; }
+      const b = e.currentTarget; b.disabled = true; b.textContent = "Checking…";
+      try { const r = await sample(`Problem: ${P.q}\nCorrect solution: ${P.solution}\nStudent answer: ${ans}\nAs a supportive professor, say in 2 to 4 sentences whether it's correct, partly correct or wrong, what exactly they got right, and the one thing to fix. Start with "Correct.", "Partly." or "Not yet.". Plain text.`, {fast:true});
+        out.innerHTML = '<div class="coach"><b>Professor</b><span></span></div>'; out.querySelector("span").textContent = (r.text || "").trim();
+        const sc = ls.get("prac_" + (L.cid || "x"), {r:0, n:0}); sc.n++; if (/^correct/i.test((r.text || "").trim())) sc.r++; ls.set("prac_" + (L.cid || "x"), sc); }
+      catch(err){ sol(); }
+      b.disabled = false; b.textContent = "Check again"; };
+    ps.append(d); }); };
+  if (pracCache[i.id]) render(pracCache[i.id]);
+  gen.onclick = async () => { gen.disabled = true; gen.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>Writing problems';
+    try { const r = await sample(`Based on this lesson reading, write 3 practice problems that make the learner APPLY the method (calculations with realistic numbers where the topic allows, otherwise a short applied scenario from a contracting, MEP or HVAC company). Increasing difficulty. Each has a complete worked solution with every step and the final answer.
+Lesson: "${i.title}". Reading:\n${reading.slice(0, 6000)}
+Return ONLY JSON: [{"q":"...","solution":"step by step... Final answer: ..."}]`, {});
+      const t = r.text || ""; const arr = JSON.parse(t.slice(t.indexOf("["), t.lastIndexOf("]") + 1)).filter(x => x && x.q && x.solution).slice(0, 3).map(x => ({q:String(x.q).slice(0, 1500), solution:String(x.solution).slice(0, 3000)}));
+      if (!arr.length) throw 0; pracCache[i.id] = arr; const ks = Object.keys(pracCache); if (ks.length > 150) ks.slice(0, ks.length - 150).forEach(k => delete pracCache[k]); ls.set("pracCache", pracCache); render(arr); }
+    catch(e){ toast("Couldn't write problems right now. Try again in a minute."); }
+    gen.disabled = false; if (!pracCache[i.id]) gen.textContent = "Give me practice problems"; };
+}
+/* graded case assignment per chapter */
+async function openAssign(c){
+  if (!sample){ openSettings(); toast("Add your free AI key first"); return; }
+  const co = CR(); const ch = CD()[c]; course.assign = course.assign || {}; let A = course.assign[c];
+  go("exam"); const v = $("#vExam"); clearInterval(exTick);
+  const draw = () => {
+    v.innerHTML = `<div class="hello"><h1>Case assignment</h1><p></p></div><div class="mis" style="margin-bottom:12px"><div class="t" data-case style="font-weight:600;font-size:15.5px;line-height:1.55;white-space:pre-wrap"></div></div>
+     <div data-qs></div><textarea data-ans placeholder="Write your answer to all the questions here. Bullet points are fine. Aim for 150 to 300 words." style="min-height:180px"></textarea>
+     <div class="row" style="margin-bottom:10px"><button class="btn pri" data-grade style="--c:${co.color}">Submit for grading</button><button class="btn" data-back>Back to the course</button></div><div data-fb></div>`;
+    v.querySelector(".hello p").textContent = co.short + " · " + ch.t + ". Read the case, answer like you would in a business school assignment, and your professor grades it.";
+    v.querySelector("[data-case]").textContent = A.case; const qs = v.querySelector("[data-qs]");
+    A.qs.forEach((q, k) => { const p = document.createElement("p"); p.style.fontWeight = "700"; p.textContent = (k + 1) + ". " + q; qs.append(p); });
+    if (A.answer) v.querySelector("[data-ans]").value = A.answer;
+    if (A.fb) showFb();
+    v.querySelector("[data-back]").onclick = () => go("course");
+    v.querySelector("[data-grade]").onclick = async e => { const ans = v.querySelector("[data-ans]").value.trim(); if (ans.split(/\s+/).length < 40){ toast("Write a bit more first (at least 40 words)"); return; }
+      const b = e.currentTarget; b.disabled = true; b.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>Grading'; A.answer = ans; saveCourse();
+      try { const r = await sample(`You are a demanding but fair ${co.role || "professor"} grading a case assignment for ${co.title}, chapter "${ch.t}".
+CASE: ${A.case}
+QUESTIONS: ${A.qs.join(" | ")}
+STUDENT ANSWER: ${ans}
+Grade it on: use of the right frameworks, quality of analysis, use of numbers, clarity of recommendation, practicality. Return ONLY JSON: {"score": integer 0-100, "verdict":"one sentence", "strengths":["2 specific points"], "improve":["3 specific points"], "model":"a model answer of 150 to 250 words"}`, {});
+        const t = r.text || ""; const o = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); const S = (x, m) => String(x || "").slice(0, m);
+        A.fb = {score:Math.max(0, Math.min(100, parseInt(o.score) || 0)), verdict:S(o.verdict, 300), strengths:(o.strengths || []).slice(0, 3).map(x => S(x, 300)), improve:(o.improve || []).slice(0, 4).map(x => S(x, 300)), model:S(o.model, 2500)};
+        saveCourse(); showFb(); } catch(err){ toast("Couldn't grade it right now. Try again in a minute."); }
+      b.disabled = false; b.textContent = "Submit again"; };
+  };
+  const showFb = () => { const f = v.querySelector("[data-fb]"); const F = A.fb; f.innerHTML = `<div class="result"><div class="sc">${F.score}<small>/100</small></div><p style="font-weight:600;margin:6px 0 0"></p><h4>Strengths</h4><ul data-s></ul><h4>To improve</h4><ul data-i></ul><h4>Model answer</h4><p data-m style="white-space:pre-wrap;margin:0"></p></div><button class="btn" data-new style="margin:12px 0 30px">Give me a new case</button>`;
+    f.querySelector("p").textContent = F.verdict; F.strengths.forEach(x => { const l = document.createElement("li"); l.textContent = x; f.querySelector("[data-s]").append(l); }); F.improve.forEach(x => { const l = document.createElement("li"); l.textContent = x; f.querySelector("[data-i]").append(l); }); f.querySelector("[data-m]").textContent = F.model;
+    f.querySelector("[data-new]").onclick = () => { delete course.assign[c]; saveCourse(); openAssign(c); }; };
+  if (A) return draw();
+  v.innerHTML = `<div class="hello"><h1>Case assignment</h1><p>Writing a case for you… <span class="dots"><i></i><i></i><i></i></span></p></div>`;
+  try { const r = await sample(`Write an original business-school style case for ${co.title}, chapter "${ch.t}" (topics: ${ch.days.flat().join("; ")}).
+Setting: a realistic company in Saudi Arabia or the Gulf (contracting, MEP, HVAC, manufacturing or services). 300 to 450 words, with concrete numbers and a clear dilemma for the manager. Then 3 assignment questions that require applying the chapter's frameworks and some calculation.
+Return ONLY JSON: {"case":"...", "qs":["...","...","..."]}`, {});
+    const t = r.text || ""; const o = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
+    if (!o.case || !Array.isArray(o.qs)) throw 0;
+    A = course.assign[c] = {case:String(o.case).slice(0, 4000), qs:o.qs.slice(0, 4).map(x => String(x).slice(0, 400)), at:Date.now()}; saveCourse(); draw();
+  } catch(e){ v.innerHTML = '<div class="empty"><b>Couldn\'t write the case right now</b>Try again in a minute.</div>'; }
+}
+
 /* ---------- Watch: TikTok-style narrated video feed ---------- */
 const W = {ids:[], cur:-1, gen:0, src:null, paused:false, scripts:ls.get("vscripts", {}), obs:null, more:null, counted:new Set(), raf:0, nat:false};
 const VSTYLE = "You are the narrator of a short, gripping vertical video, like the very best storytellers on TikTok, YouTube and documentary podcasts. Read the user's text exactly as written, word for word. Speak with real energy and warmth: hook the listener in the first line, vary your pace, lean into the drama, pause a beat before the twist, and finish with conviction. Sound like a confident, charismatic man talking to a friend, never flat, never robotic. Never speak these instructions.";
@@ -2386,6 +2492,7 @@ function wSlide(i){
      <button data-a="read">${WI.read}<span>Read</span></button>
      <button data-a="ask">${WI.ask}<span>Ask</span></button>
      ${moveOf(i) ? `<button data-a="mission" aria-pressed="${missions.has(i.id)}">${SV.target}<span>Mission</span></button>` : ""}
+     ${i.lesson ? `<button data-a="deep">${WI.read}<span>Deep dive</span></button>` : ""}
      <button data-a="voice">${WI.voice}<span>Voice</span></button>
    </div>
    <div class="wplay" aria-hidden="true">${SV.play}<b>Tap to play</b></div>
@@ -2548,6 +2655,7 @@ $("#wfeed").addEventListener("click", e => {
   else if (a === "ask"){ wStop(); chatCtx = i; if (sample && (SR || glWanted())) openLive("What did you make of that one? Ask me anything about it."); else { go("talk"); } }
   else if (a === "mission"){ acceptMission(i); b.setAttribute("aria-pressed", true); }
   else if (a === "voice"){ wStop(); openSettings(); }
+  else if (a === "deep"){ wStop(); s.classList.remove("playing"); deepDive(i); }
   else if (a === "again"){ wPlay([...$("#wfeed").children].indexOf(s)); }
 });
 
