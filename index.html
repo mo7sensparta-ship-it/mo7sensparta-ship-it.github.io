@@ -225,6 +225,71 @@ html.snap{scroll-snap-type:y mandatory}
 .talkcard svg{width:34px;height:34px;flex:none}
 .talkcard b{display:block;font:800 18px/1.2 Archivo,sans-serif}
 .talkcard span{font-size:14px;opacity:.8}
+/* ===== design v2: sleeker, more colourful ===== */
+:root{--bg:light-dark(#f5f6fa,#0d0e12);--card:light-dark(#fff,#17181e);--soft:light-dark(#eceef4,#1f2027);--line:light-dark(#e4e6ee,#262730)}
+body{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+header.top{background:color-mix(in srgb,var(--bg) 80%,transparent)}
+.mark{background:linear-gradient(135deg,#1b1c22,#2a2c36);box-shadow:0 4px 12px rgb(0 0 0/.25)}
+.streak{background:linear-gradient(135deg,#FF8A3D,#E85D12);color:#fff;box-shadow:0 4px 14px rgb(232 93 18/.35)}
+.streak svg{color:#fff}
+.chip{background:var(--card);border:1px solid var(--line);box-shadow:0 1px 2px rgb(0 0 0/.04)}
+.chip[aria-pressed=true]{border-color:transparent;box-shadow:0 6px 16px rgb(0 0 0/.2)}
+/* hero */
+.hero{position:relative;margin:16px 0 4px;padding:20px 18px 16px;border-radius:28px;overflow:hidden;color:#fff;background:#14162a;box-shadow:0 18px 40px -18px rgb(30 40 120/.6)}
+.hero-bg{position:absolute;inset:0;background:radial-gradient(120% 90% at 100% 0%,#2D4BD8 0,transparent 55%),radial-gradient(90% 80% at 0% 100%,#D2306A 0,transparent 55%),radial-gradient(70% 60% at 100% 100%,#0A84B8 0,transparent 60%),#15172b;opacity:.95}
+.hero>*:not(.hero-bg){position:relative}
+.hero .hello{padding:0}
+.hero .hello .date{margin:0 0 4px;font-size:13px;font-weight:700;opacity:.75;color:#fff}
+.hero .hello h1{color:#fff}
+.hero .hello p{color:#ffffffcc}
+.hero .stats{margin-top:16px}
+.hero .st{background:rgb(255 255 255/.12);border:1px solid rgb(255 255 255/.18);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.hero .st span{color:#ffffffcc}
+.hero .st b{font-size:28px}
+.hero .s1 b{color:#FFB37A}.hero .s2 b{color:#8FD3FF}.hero .s3 b{color:#9BF0C9}
+.hero .week{margin-top:14px;gap:8px}
+.hero .week>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px}
+.hero .week i{display:block;flex:none;width:100%;height:8px;border-radius:9px;background:rgb(255 255 255/.18)}
+.hero .week i.on{background:linear-gradient(90deg,#FFB37A,#FF6A2B);box-shadow:0 0 10px #ff8a3d99}
+.hero .week small{font-size:11px;font-weight:700;opacity:.65}
+.talkcard{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 10px 26px -16px rgb(0 0 0/.35)}
+.miniorb{flex:none;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6 0,transparent 40%),conic-gradient(#2D4BD8,#0A84B8,#0C8A6E,#E85D12,#D2306A,#5B45C2,#2D4BD8);animation:breathe 2.4s ease-in-out infinite}
+.sec{font-size:20px}
+.sec small{font-weight:700}
+/* cards */
+.card{border:0;border-radius:28px;box-shadow:0 2px 4px rgb(0 0 0/.04),0 16px 34px -18px rgb(0 0 0/.35)}
+.band{background:linear-gradient(140deg,color-mix(in srgb,var(--c) 82%,#fff) 0%,var(--c) 45%,color-mix(in srgb,var(--c) 70%,#000) 100%)}
+.band::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgb(255 255 255/.16) 1.2px,transparent 1.3px);background-size:16px 16px;mask-image:linear-gradient(120deg,#000 0,transparent 60%);-webkit-mask-image:linear-gradient(120deg,#000 0,transparent 60%)}
+.band .art{filter:drop-shadow(0 8px 14px rgb(0 0 0/.22))}
+.tag>span:first-child{background:rgb(255 255 255/.18);border:1px solid rgb(255 255 255/.25);padding:4px 10px;border-radius:99px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.band h2{text-shadow:0 2px 12px rgb(0 0 0/.18)}
+.cbody{padding:18px 20px 18px}
+.cfoot{margin-top:14px}
+.save{background:var(--soft);margin:0;border-radius:14px}
+/* reader */
+.rhead{background:linear-gradient(150deg,color-mix(in srgb,var(--c) 80%,#fff) 0%,var(--c) 40%,color-mix(in srgb,var(--c) 65%,#000) 100%)}
+.rhead::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgb(255 255 255/.15) 1.2px,transparent 1.3px);background-size:18px 18px;-webkit-mask-image:linear-gradient(160deg,#000,transparent 70%);mask-image:linear-gradient(160deg,#000,transparent 70%)}
+.rhead .art{filter:drop-shadow(0 10px 18px rgb(0 0 0/.25))}
+.listen{box-shadow:0 8px 20px rgb(0 0 0/.2)}
+.box{border:1px solid color-mix(in srgb,var(--c) 22%,transparent)}
+/* floating tab bar */
+nav.tabs{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));padding:0;border:1px solid var(--line);border-radius:24px;background:color-mix(in srgb,var(--card) 88%,transparent);box-shadow:0 16px 40px -12px rgb(0 0 0/.35)}
+nav.tabs .in{padding:6px}
+.tab{height:58px;border-radius:18px;transition:background .2s,color .2s}
+.tab[aria-current=page]{background:var(--ink);color:var(--bg)}
+.tab .n{top:5px}
+.compose{bottom:calc(84px + env(safe-area-inset-bottom));border:0;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+.compose .wrap{background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:28px;padding:6px;box-shadow:0 12px 30px -14px rgb(0 0 0/.35);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);max-width:calc(600px - 28px);margin:0 12px}
+@media(min-width:628px){.compose .wrap{margin:0 auto}}
+.compose textarea{background:transparent;border:0}
+.msg.me{background:linear-gradient(135deg,#2D4BD8,#0A84B8);color:#fff}
+.msg.ai{background:var(--card);border:1px solid var(--line);box-shadow:0 6px 18px -12px rgb(0 0 0/.3)}
+.starters button{background:var(--card);border:1px solid var(--line)}
+.livebtn{border-radius:20px;box-shadow:0 12px 26px -10px rgb(45 75 216/.6)}
+.rbar{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:24px;background:color-mix(in srgb,var(--card) 90%,transparent);box-shadow:0 16px 40px -12px rgb(0 0 0/.35)}
+.sheet .in{background:var(--card)}
+.mis,.check{box-shadow:0 10px 26px -18px rgb(0 0 0/.35)}
+#feed .card{height:calc(100svh - 230px)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <script>try{const th=localStorage.getItem("ms.theme");if(th==="light"||th==="dark")document.documentElement.dataset.theme=th}catch(e){}</script>
@@ -468,12 +533,14 @@ function renderToday(){
   const total = Object.keys(state.seen).length; const done = [...missions.values()].filter(m => m.status === "done").length;
   const wk = []; for (let k = 6; k >= 0; k--){ const d = new Date(); d.setDate(d.getDate()-k); wk.push(state.days.includes(dkey(d))); }
   const due = [...missions.values()].filter(m => m.status === "open" && Date.now() - m.at > 8*3600e3 && (!m.snooze || Date.now() > m.snooze));
-  v.innerHTML = `<div class="hello"><h1>${hi}.</h1><p>${readsToday ? `You've read ${readsToday} idea${readsToday>1?"s":""} today. Keep the streak alive.` : "One idea a day, used, beats a hundred skimmed."}</p></div>
-  <div class="stats"><div class="st"><b>${streak()}</b><span>day streak</span></div><div class="st"><b>${total}</b><span>ideas read</span></div><div class="st"><b>${done}</b><span>missions done</span></div></div>
-  <div class="week" aria-label="Last 7 days">${wk.map(x => `<i class="${x?"on":""}"></i>`).join("")}</div>
-  <button class="talkcard" id="talkCard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></svg><div><b>Something on your mind?</b><span>Talk it through. Someone talked down to you, a hard conversation, a bad day…</span></div></button>
+  const dayNames = ["S","M","T","W","T","F","S"]; const wkL = []; for (let k = 6; k >= 0; k--){ const d = new Date(); d.setDate(d.getDate()-k); wkL.push(dayNames[d.getDay()]); }
+  v.innerHTML = `<div class="hero"><div class="hero-bg"></div>
+   <div class="hello"><p class="date">${new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}</p><h1>${hi}.</h1><p>${readsToday ? `You've read ${readsToday} idea${readsToday>1?"s":""} today. Keep the streak alive.` : "One idea a day, used, beats a hundred skimmed."}</p></div>
+   <div class="stats"><div class="st s1"><b>${streak()}</b><span>day streak</span></div><div class="st s2"><b>${total}</b><span>ideas read</span></div><div class="st s3"><b>${done}</b><span>missions done</span></div></div>
+   <div class="week" aria-label="Last 7 days">${wk.map((x,n) => `<div><i class="${x?"on":""}"></i><small>${wkL[n]}</small></div>`).join("")}</div></div>
+  <button class="talkcard" id="talkCard"><span class="miniorb"></span><div><b>Something on your mind?</b><span>Talk it through out loud. Someone talked down to you, a hard conversation, a bad day…</span></div></button>
   <div id="checks"></div>
-  <div class="sec">Today's idea<small>${new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}</small></div>
+  <div class="sec">Today's idea<small>Your daily pick</small></div>
   <div class="list" id="todayList" style="padding-top:0"></div>
   <div class="sec">Up next</div><div class="list" id="nextList" style="padding-top:0"></div>
   <button class="btn" id="moreBtn" style="width:100%;justify-content:center;margin-bottom:24px">Explore all ideas</button>`;
@@ -493,14 +560,21 @@ function acceptMission(i){
   missions.set(i.id, m); persistMission(m); badge();
   toast("Mission accepted. I'll check in with you tomorrow.");
 }
+function shareTodo(m){
+  const text = m.text + "\n(Mind Stash: " + m.title + ")";
+  if (navigator.share){ navigator.share({title:"Mind Stash mission", text}).then(() => toast("Added. Pick Samsung Reminder in the list next time too.")).catch(()=>{}); }
+  else { try { navigator.clipboard.writeText(text).then(() => toast("Copied. Paste it into your to-do list.")); } catch(e){ toast("Sharing isn't available here"); } }
+}
+const TODO_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>';
 function persistMission(m){ ls.set("missions", Object.fromEntries(missions)); if (prof) prof.collection("missions").doc(m.id).set(m).catch(()=>{}); }
 function badge(){ const n = [...missions.values()].filter(m => m.status === "open").length; const el = $("#misN"); el.textContent = n; el.classList.toggle("on", n > 0); }
 function checkCard(m){
   const d = document.createElement("div"); d.className = "check"; d.style.setProperty("--c", C(m.cat)); d.style.marginBottom = "12px";
   d.innerHTML = `<div class="k">How did it go? · ${esc(m.title)}</div><div class="m">${esc(m.text)}</div>
-   <div class="row" data-r><button class="btn pri" data-s="done">${SV.check}Did it</button><button class="btn" data-s="partly">Partly</button><button class="btn" data-s="later">Not yet</button></div>
+   <div class="row" data-r><button class="btn pri" data-s="done">${SV.check}Did it</button><button class="btn" data-s="partly">Partly</button><button class="btn" data-s="later">Not yet</button><button class="btn" data-todo>${TODO_SVG}To-do list</button></div>
    <div data-n hidden><textarea placeholder="What happened? What did you notice? (optional)"></textarea><div class="row"><button class="btn pri" data-send>Send</button></div></div>`;
   let st = "";
+  d.querySelector("[data-todo]").onclick = () => shareTodo(m);
   d.querySelectorAll("[data-s]").forEach(b => b.onclick = () => {
     st = b.dataset.s;
     if (st === "later"){ m.snooze = Date.now() + 12*3600e3; persistMission(m); d.remove(); toast("No problem. I'll ask again later."); return; }
@@ -614,7 +688,9 @@ function openReader(i){
     const has = missions.has(i.id); const b = document.createElement("button"); b.className = "btn pri";
     b.innerHTML = has ? SV.check + "Mission accepted" : SV.target + "Accept mission"; b.disabled = has;
     b.onclick = () => { acceptMission(i); b.innerHTML = SV.check + "Mission accepted"; b.disabled = true; };
-    box.querySelector(".row").append(b); root.append(box);
+    const td = document.createElement("button"); td.className = "btn"; td.innerHTML = TODO_SVG + "Add to my to-do list";
+    td.onclick = () => shareTodo({text:move, title:i.title});
+    box.querySelector(".row").append(b, td); root.append(box);
   }
   if (i.question){ const box = document.createElement("div"); box.className = "box"; box.innerHTML = `<h4>${SV.q}Sit with this</h4><p></p>`; box.querySelector("p").textContent = i.question; root.append(box); }
   const rx = document.createElement("div"); rx.className = "react";
