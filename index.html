@@ -538,6 +538,10 @@ nav.tabs .in{padding:6px}
   <p class="note" style="margin-top:4px">Mind Stash uses Google's Gemini AI on its free plan: no card, no ads. Get your free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (tap <b>Create API key</b>, then copy it), then paste it here. It stays on this phone only.</p>
   <div class="row" style="margin:8px 0 4px"><input id="aiKey" type="password" autocomplete="off" placeholder="Paste your free key" style="flex:1;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:0 14px;font-size:16px"><button class="btn" id="keySave" style="background:var(--ink);color:var(--bg)">Save</button></div>
   <p class="note" id="keyStatus" style="margin:4px 0 14px"></p>
+  <b>Never run out: free backup AIs</b>
+  <p class="note" style="margin-top:4px">Add free keys from these services too (each takes about 2 minutes, no card). When one reaches its free limit, the app switches to the next by itself, so you can keep talking. Groq and Cerebras are also lightning fast, so live voice replies come quicker.</p>
+  <div id="brainKeys"></div>
+  <div style="height:12px"></div>
   <b>New ideas</b>
   <p class="note" style="margin-top:4px">Fresh ideas arrive by themselves every day. Nothing to update: the app refreshes itself whenever it opens.</p>
   <button class="act pri" style="background:var(--ink);color:var(--bg)" id="sheetClose">Got it</button>
@@ -1849,7 +1853,7 @@ function toonGuess(x, k){
 }
 /* drawing */
 const INK = "#1b1b22";
-function P(x0, y0, len, ang, f){ return [x0 + f * len * Math.sin(ang), y0 + len * Math.cos(ang)]; }
+function TP(x0, y0, len, ang, f){ return [x0 + f * len * Math.sin(ang), y0 + len * Math.cos(ang)]; }
 function stick(o){
   const {x, y, s = 1, f = 1, t = 0, pose = "stand", mood = "neutral", talking = false, hat = null, col = INK} = o;
   const sw = 4.6; let out = `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" fill="none">`;
@@ -1878,8 +1882,8 @@ function stick(o){
   if (lying){ out += `<g transform="rotate(90)">`; }
   const hy = hipY + bob, sh = [lean * 40 * f, hy - 44], head = [sh[0] + Math.sin(lean + headTilt) * 17 * f, sh[1] - 16 + headTilt * 4];
   const hip = [0, hy];
-  const leg = (a) => { const k = P(hip[0], hip[1], 26, a[0], f); const e = P(k[0], k[1], 26, a[0] + a[1], f); return `<path d="M${hip[0]} ${hip[1]}L${k[0].toFixed(1)} ${k[1].toFixed(1)}L${e[0].toFixed(1)} ${e[1].toFixed(1)}"/>`; };
-  const arm = (a) => { const el = P(sh[0], sh[1] + 2, 22, a[0], f); const h = P(el[0], el[1], 21, a[0] + a[1], f); return [`<path d="M${sh[0].toFixed(1)} ${(sh[1] + 2).toFixed(1)}L${el[0].toFixed(1)} ${el[1].toFixed(1)}L${h[0].toFixed(1)} ${h[1].toFixed(1)}"/>`, h]; };
+  const leg = (a) => { const k = TP(hip[0], hip[1], 26, a[0], f); const e = TP(k[0], k[1], 26, a[0] + a[1], f); return `<path d="M${hip[0]} ${hip[1]}L${k[0].toFixed(1)} ${k[1].toFixed(1)}L${e[0].toFixed(1)} ${e[1].toFixed(1)}"/>`; };
+  const arm = (a) => { const el = TP(sh[0], sh[1] + 2, 22, a[0], f); const h = TP(el[0], el[1], 21, a[0] + a[1], f); return [`<path d="M${sh[0].toFixed(1)} ${(sh[1] + 2).toFixed(1)}L${el[0].toFixed(1)} ${el[1].toFixed(1)}L${h[0].toFixed(1)} ${h[1].toFixed(1)}"/>`, h]; };
   out += leg(bl) + leg(fl) + `<path d="M${hip[0]} ${hip[1]}L${sh[0].toFixed(1)} ${sh[1].toFixed(1)}"/>`;
   const A1 = arm(ba), A2 = arm(fa); out += A1[0] + A2[0];
   const [hx, hyy] = head; out += `<circle cx="${hx.toFixed(1)}" cy="${hyy.toFixed(1)}" r="14" fill="#fff"/>`;
@@ -1900,7 +1904,7 @@ function stick(o){
   return {svg: out, hand: [x + A2[1][0] * s, y + A2[1][1] * s], head: [x + hx * s, y + hyy * s]};
 }
 function wrapT(t, n){ const ws = String(t).split(/\s+/); const L = []; let c = ""; ws.forEach(w => { if ((c + " " + w).trim().length > n && c){ L.push(c); c = w; } else c = (c + " " + w).trim(); }); if (c) L.push(c); return L.slice(0, 3); }
-function bubble(text, x, y, tail, t, think){
+function toonBubble(text, x, y, tail, t, think){
   if (!text) return ""; const L = wrapT(text, 15); const w = Math.max(...L.map(l => l.length)) * 8.6 + 26, h = L.length * 19 + 16;
   const pop = Math.min(1, t * 4), sc = 0.6 + 0.4 * pop; const bx = Math.max(8, Math.min(352 - w, x - w / 2)), by = y - h - 22;
   let g = `<g transform="translate(${x} ${y}) scale(${sc}) translate(${-x} ${-y})" opacity="${pop}">`;
@@ -1945,7 +1949,7 @@ function toonFrame(b, lt, gt, hex){
       if (b.scene === "phone"){ A = S({x: two ? 90 : 180, f: 1, pose: "phone", mood: b.moodA, talking: tA}); if (two){ B = S({x: 270, f: -1, pose: "phone", mood: b.moodB, talking: !tA, hat: "tie"}); extra += `<path d="M180 160v320" stroke="${INK}" stroke-width="3" stroke-dasharray="8 8" opacity=".35"/>`; } }
       else { A = S({x: ax, f: 1, pose: tA ? "talk" : "listen", mood: b.moodA, talking: tA}); if (two) B = S({x: bx, f: -1, pose: !tA ? "talk" : "listen", mood: b.moodB, talking: !tA, hat: "tie"}); }
       break;
-    case "think": A = S({x: ax, f: 1, pose: "think", mood: b.moodA === "happy" ? "neutral" : b.moodA}); bubbleSvg = bubble(say || "Hmm…", A.head[0] + 40, A.head[1] - 30, [A.head[0] + 16, A.head[1] - 22], lt, true); extra += two ? "" : ""; if (two) B = S({x: bx, f: -1, pose: "listen", mood: b.moodB}); break;
+    case "think": A = S({x: ax, f: 1, pose: "think", mood: b.moodA === "happy" ? "neutral" : b.moodA}); bubbleSvg = toonBubble(say || "Hmm…", A.head[0] + 40, A.head[1] - 30, [A.head[0] + 16, A.head[1] - 22], lt, true); extra += two ? "" : ""; if (two) B = S({x: bx, f: -1, pose: "listen", mood: b.moodB}); break;
     case "idea": A = S({x: ax, f: 1, pose: lt > .8 ? "up" : "think", mood: lt > .8 ? "surprised" : "neutral"}); { const on = lt > .8; const [hx, hy] = A.head; extra += `<g transform="translate(${hx} ${hy - 62})"><circle r="${on ? 34 + 4 * Math.sin(gt * 6) : 0}" fill="#FDE68A" opacity=".45"/><path d="M-12 8a16 16 0 1 1 24 0v8h-24z" fill="${on ? "#FDE68A" : "#fff"}" stroke="${INK}" stroke-width="3"/><path d="M-9 22h18" stroke="${INK}" stroke-width="3"/></g>`; } if (two) B = S({x: bx, f: -1, pose: "listen", mood: "surprised"}); break;
     case "sad": case "fail": A = S({x: ax, f: 1, pose: "sad", mood: "sad"}); { const [hx, hy] = A.head; extra += `<g transform="translate(${hx} ${hy - 80})"><path d="M-40 0a20 20 0 0 1 20-20a26 26 0 0 1 48 4a18 18 0 0 1 12 34h-64a18 18 0 0 1-16-18z" fill="#8a90a6"/>${[0,1,2,3].map(k => `<path d="M${-30 + k * 18} ${24 + ((gt * 90 + k * 23) % 50)}l-3 9" stroke="#5b8bd6" stroke-width="3"/>`).join("")}</g>`; } if (two) B = S({x: bx, f: -1, pose: "talk", mood: "smug", talking: true, hat: "tie"}); break;
     case "celebrate": case "win": A = S({x: ax, f: 1, pose: "up", mood: "happy"}); extra += [...Array(16)].map((_, k) => `<rect x="${(k * 53 + gt * 20) % 360}" y="${(k * 37 + gt * 140) % 460}" width="7" height="11" fill="${["#e2456b","#FDE68A","#2D4BD8","#0C8A6E"][k % 4]}" transform="rotate(${(gt * 200 + k * 40) % 360} ${(k * 53 + gt * 20) % 360} ${(k * 37 + gt * 140) % 460})"/>`).join("") + (b.scene === "win" || b.label ? `<g transform="translate(${ax + 64} ${floor - 210})"><path d="M-16 0h32v10a16 16 0 0 1-32 0z" fill="#F2B705" stroke="${INK}" stroke-width="3"/><path d="M0 26v16M-12 44h24" stroke="${INK}" stroke-width="4"/></g>` : ""); if (two) B = S({x: bx, f: -1, pose: "up", mood: "happy", hat: "tie"}); break;
@@ -1963,7 +1967,7 @@ function toonFrame(b, lt, gt, hex){
   g += extra; if (B) g += B.svg; if (A) g += A.svg;
   if (A && !b.scene.match(/sleep|speech|climb|walk/)) g += nameTag(b.a, A.head[0], floor + 34);
   if (B) g += nameTag(b.b, B.head[0], floor + 34);
-  if (!bubbleSvg && say && lt > .35){ const sp = (b.who === "b" && B) ? B : A; if (sp){ const right = sp === B; bubbleSvg = bubble(say, Math.max(90, Math.min(270, sp.head[0] + (right ? -30 : 30))), sp.head[1] - 34, [sp.head[0] + (right ? -8 : 8), sp.head[1] - 18], lt - .35, false); } }
+  if (!bubbleSvg && say && lt > .35){ const sp = (b.who === "b" && B) ? B : A; if (sp){ const right = sp === B; bubbleSvg = toonBubble(say, Math.max(90, Math.min(270, sp.head[0] + (right ? -30 : 30))), sp.head[1] - 34, [sp.head[0] + (right ? -8 : 8), sp.head[1] - 18], lt - .35, false); } }
   g += bubbleSvg;
   if (b.label) g += `<g transform="translate(180 ${b.scene === "speech" ? 130 : 150}) rotate(-4)"><rect x="${-b.label.length * 7 - 18}" y="-24" width="${b.label.length * 14 + 36}" height="44" rx="8" fill="#fff" stroke="${INK}" stroke-width="3"/><text y="7" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="900" font-size="22" fill="${INK}">${esc(b.label)}</text></g>`;
   g += `</g>`;
@@ -2496,10 +2500,88 @@ function gemSample(key){
   };
   return f;
 }
+/* ---------- AI brain: several free AIs stacked, so it never runs dry ---------- */
+const PROVS = {
+  groq:{name:"Groq", base:"https://api.groq.com/openai/v1", key:"keyGroq", link:"https://console.groq.com/keys",
+    pref:[/kimi-k2/i,/gpt-oss-120b/i,/llama-4-maverick/i,/qwen3-?(235|32b)/i,/llama-3\.3-70b/i,/gpt-oss-20b/i,/llama-4-scout/i,/llama-3\.1-8b/i], bad:/whisper|tts|guard|playai|compound|prompt|embed|orpheus/i},
+  openrouter:{name:"OpenRouter", base:"https://openrouter.ai/api/v1", key:"keyOpenRouter", link:"https://openrouter.ai/keys",
+    pref:[/deepseek.*(v3|chat)/i,/kimi-k2/i,/qwen3.*235/i,/gpt-oss-120b/i,/llama-4-maverick/i,/deepseek.*r1/i,/glm/i,/gemini.*flash/i,/llama-3\.3-70b/i,/mistral/i], bad:/vision|vl\b|coder|embed|guard|audio|image/i, free:true},
+  cerebras:{name:"Cerebras", base:"https://api.cerebras.ai/v1", key:"keyCerebras", link:"https://cloud.cerebras.ai",
+    pref:[/gpt-oss-120b/i,/qwen-?3.*235/i,/llama-4-maverick/i,/llama-3\.3-70b/i,/qwen-?3.*32b/i,/llama3\.1-8b/i], bad:/embed/i}
+};
+async function provModels(id){
+  const P = PROVS[id], key = ls.get(P.key, ""); const cache = ls.get("pm_" + id, null);
+  if (cache && Date.now() - cache.at < 864e5 && cache.list.length) return cache.list;
+  let ids = [];
+  try { const r = await fetch(P.base + "/models", {headers:{Authorization:"Bearer " + key}}); const j = await r.json();
+    ids = (j.data || []).filter(m => !P.free || /:free$/.test(m.id) || (m.pricing && +m.pricing.prompt === 0 && +m.pricing.completion === 0)).map(m => m.id).filter(x => !P.bad.test(x)); } catch(e){}
+  const rank = x => { const k = P.pref.findIndex(re => re.test(x)); return k < 0 ? 99 : k; };
+  ids.sort((a, b) => rank(a) - rank(b)); ids = ids.filter(x => rank(x) < 99).concat(ids.filter(x => rank(x) >= 99)).slice(0, 4);
+  if (ids.length) ls.set("pm_" + id, {at:Date.now(), list:ids});
+  return ids;
+}
+async function oaiStream(id, model, msgs, opts){
+  const P = PROVS[id], key = ls.get(P.key, "");
+  const hd = {"Content-Type":"application/json", Authorization:"Bearer " + key}; if (id === "openrouter"){ hd["HTTP-Referer"] = location.origin; hd["X-Title"] = "Mind Stash"; }
+  let r; try { r = await fetch(P.base + "/chat/completions", {method:"POST", headers:hd, body:JSON.stringify({model, messages:msgs.map(m => ({role:m.role, content:String(m.content)})), stream:true, temperature:0.8, max_tokens: opts.fast ? 900 : 3000})}); }
+  catch(e){ throw {code:"network", prov:id}; }
+  if (r.status === 401 || r.status === 403) throw {code:"bad_key", prov:id};
+  if (r.status === 429 || r.status === 402){ const tx = await r.text().catch(() => ""); throw {code:"rate_limited", prov:id, day:/day|daily|per-day|RPD|TPD/i.test(tx)}; }
+  if (r.status === 404 || r.status === 400){ throw {code:"model", prov:id}; }
+  if (!r.ok) throw {code:"unavailable", prov:id};
+  const rd = r.body.getReader(); const dec = new TextDecoder(); let buf = "", text = "";
+  for (;;){ const {done, value} = await rd.read(); if (done) break; buf += dec.decode(value, {stream:true}); let k;
+    while ((k = buf.indexOf("\n")) >= 0){ const line = buf.slice(0, k).trim(); buf = buf.slice(k + 1); if (!line.startsWith("data:")) continue; const d = line.slice(5).trim(); if (d === "[DONE]") continue;
+      try { const j = JSON.parse(d); const c = ((j.choices || [])[0] || {}).delta || {}; if (c.content){ text += c.content; const shown = text.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").trimStart(); if (opts.onText && shown) opts.onText({text: shown}); } } catch(e){} } }
+  text = text.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+  if (!text) throw {code:"unavailable", prov:id};
+  return {text, truncated:false, by:id};
+}
+function provCool(id, ms){ const c = ls.get("provCool", {}); c[id] = Date.now() + ms; ls.set("provCool", c); }
+function provReady(id){ return !!ls.get(PROVS[id].key, "") && !((ls.get("provCool", {})[id] || 0) > Date.now()); }
+function stackSample(){
+  const gk = ls.get("aiKey", ""); const gem = gk ? gemSample(gk) : null;
+  return async (input, opts = {}) => {
+    const msgs = typeof input === "string" ? [{role:"user", content:input}] : input;
+    // fast replies (live voice) go to the fastest engines first; everything else to the smartest first
+    const order = opts.fast ? ["groq","cerebras","gemini","openrouter"] : ["gemini","groq","openrouter","cerebras"];
+    let last = null;
+    for (const id of order){
+      if (id === "gemini"){ if (!gem || ((ls.get("provCool", {}).gemini || 0) > Date.now())) continue;
+        try { const r = await gem(input, opts); r.by = "gemini"; return r; } catch(e){ last = e; if (e && e.code === "rate_limited") provCool("gemini", 90000); if (e && e.code === "bad_key") provCool("gemini", 3600e3); continue; } }
+      if (!provReady(id)) continue;
+      const models = await provModels(id); if (!models.length){ provCool(id, 600e3); continue; }
+      for (const m of models.slice(0, 2)){
+        try { return await oaiStream(id, m, msgs, opts); }
+        catch(e){ last = e; if (e.code === "model"){ ls.set("pm_" + id, null); continue; } if (e.code === "rate_limited"){ provCool(id, e.day ? 6 * 3600e3 : 65000); break; } if (e.code === "bad_key"){ provCool(id, 3600e3); break; } if (e.code === "network"){ provCool(id, 300e3); break; } }
+      }
+    }
+    throw last || {code:"rate_limited"};
+  };
+}
+function anyKey(){ return !!(ls.get("aiKey", "") || ["keyGroq","keyOpenRouter","keyCerebras"].some(k => ls.get(k, ""))); }
+function brainUI(){
+  const box = $("#brainKeys"); if (!box) return; box.textContent = "";
+  Object.entries(PROVS).forEach(([id, P]) => {
+    const k = ls.get(P.key, ""); const row = document.createElement("div"); row.style.margin = "8px 0";
+    row.innerHTML = `<div class="row" style="align-items:center"><b style="min-width:92px"></b><input type="password" autocomplete="off" style="flex:1;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:0 12px;font-size:16px"><button class="btn" style="background:var(--ink);color:var(--bg)">Save</button></div><p class="note" style="margin:4px 0 0"></p>`;
+    row.querySelector("b").textContent = P.name; const inp = row.querySelector("input"); inp.placeholder = "Paste your free " + P.name + " key"; inp.value = k ? "••••••••" + k.slice(-4) : "";
+    const st = row.querySelector("p"); st.innerHTML = k ? "Connected ✓" : `Free key: <a target="_blank" rel="noopener"></a>`; if (!k){ const a = st.querySelector("a"); a.href = P.link; a.textContent = P.link.replace("https://", ""); }
+    inp.onfocus = () => { if (inp.value.startsWith("••")) inp.value = ""; };
+    row.querySelector("button").onclick = async () => { const v = inp.value.trim(); if (v.startsWith("••")) return;
+      if (!v){ try { localStorage.removeItem("ms." + P.key); } catch(e){} ls.set("pm_" + id, null); setKey(ls.get("aiKey", "")); brainUI(); toast(P.name + " removed"); return; }
+      ls.set(P.key, v); ls.set("pm_" + id, null); const c = ls.get("provCool", {}); delete c[id]; ls.set("provCool", c); st.textContent = "Checking…";
+      try { const ms = await provModels(id); if (!ms.length) throw {code:"bad_key"}; await oaiStream(id, ms[0], [{role:"user", content:"Reply with the single word OK."}], {fast:true}); st.textContent = "Connected ✓ (" + ms[0] + ")"; toast(P.name + " connected"); }
+      catch(e){ st.textContent = e.code === "bad_key" ? "That key didn't work. Copy it again." : e.code === "network" ? "This service blocked the app's request from the phone. It will be skipped." : "Saved. It's busy right now but will be used when free."; }
+      setKey(ls.get("aiKey", "")); };
+    box.append(row); });
+}
+
 function setKey(key){
   key = (key || "").trim();
-  if (key){ ls.set("aiKey", key); sample = gemSample(key); gen.off = false; $("#freshBtn").hidden = false; window.addEventListener("pointerdown", daily); }
-  else { try { localStorage.removeItem("ms.aiKey"); } catch(e){} sample = null; $("#freshBtn").hidden = true; }
+  if (key) ls.set("aiKey", key); else { try { localStorage.removeItem("ms.aiKey"); } catch(e){} }
+  if (anyKey()){ sample = stackSample(); gen.off = false; $("#freshBtn").hidden = false; window.addEventListener("pointerdown", daily); }
+  else { sample = null; $("#freshBtn").hidden = true; }
   keyUI(); if (tab === "talk") renderChat();
 }
 function keyUI(){ const k = ls.get("aiKey", ""); $("#aiKey").value = k ? "••••••••" + k.slice(-4) : ""; $("#keyStatus").textContent = k ? "Key saved. Talk, fresh ideas, film scenes and coaching now work inside the app." : "No key yet: Talk opens the Claude app instead."; }
@@ -2511,7 +2593,7 @@ function renderVoicePick(){
     b.onclick = () => { if (!ls.get("aiKey", "")){ toast("Add your free AI key first"); return; } ls.set("cloudVoice", n); ls.set("voice", "cloud"); renderVoicePick(); try { SS.cancel(); SS.speak(mkUtter("Hello Ahmad. Right then, shall we get started? I'm rather looking forward to it.")); } catch(e){} toast(n + " chosen. Listen…"); };
     box.append(b); });
 }
-function openSettings(){ renderVoicePick(); renderMemory(); $("#sheet").classList.add("on"); }
+function openSettings(){ renderVoicePick(); renderMemory(); brainUI(); $("#sheet").classList.add("on"); }
 $("#memClear").addEventListener("click", () => { ls.set("memory", []); ls.set("memSig", ""); renderMemory(); toast("Done. I've forgotten everything."); });
 $("#setBtn").addEventListener("click", openSettings);
 /* ---------- Phone back button: close what's open, then go to Today, never kick him out by surprise ---------- */
