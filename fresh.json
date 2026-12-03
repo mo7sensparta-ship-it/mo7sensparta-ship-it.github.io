@@ -1,1 +1,20 @@
-[]
+[
+ {
+  "id": "f2026-12-03",
+  "date": "2026-12-03",
+  "cat": "res",
+  "icon": "shield",
+  "title": "The Second Arrow",
+  "hook": "When something bad happens, you get hit twice. The first hit isn't your choice. The second one always is.",
+  "story": "In an early Buddhist text, the Sallatha Sutta, the Buddha describes a man struck by an arrow. It hurts. Then, instead of treating the wound, he starts worrying, blaming and replaying it, and it is as if a second arrow hits him in the same spot. The first arrow is the event: the lost deal, the rude comment, the plan that fell apart. The second arrow is everything we add afterwards: the story that it always happens to us, the imagined worse outcomes, the hours of replaying what we should have said.",
+  "why": "Psychologists call the second arrow rumination, and research links it to longer and deeper low moods. Noticing it and naming it creates a small gap between the hit and your reaction. That gap is where your control lives.",
+  "use": [
+   "After a disappointment, say it out loud: \"That's the first arrow.\" Then ask: what is one useful thing I can do now?",
+   "When someone is rude, deal with what was actually said once, then refuse to replay it all evening.",
+   "When your wife is upset about something that happened to her, help with the first arrow and gently stop the two of you from adding a second."
+  ],
+  "scene": null,
+  "mission": "The next time something annoys or disappoints you today, name it: \"first arrow\". Then catch yourself the moment you start adding a second.",
+  "question": "Which second arrow do you shoot at yourself most often?"
+ }
+]
