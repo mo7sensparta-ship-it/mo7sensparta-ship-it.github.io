@@ -1205,8 +1205,98 @@ const LIVE_RULES = `\nYou are now in a LIVE VOICE conversation: everything you w
 const live = {on:false, rec:null, busy:false, q:0, streamDone:true};
 function liveSet(s, label, hint){ $("#live").dataset.s = s; $("#liveSt").textContent = label; if (hint !== undefined) $("#liveHint").textContent = hint; }
 function liveCap(cls, text){ const d = document.createElement("div"); d.className = cls; d.textContent = text; $("#liveCap").append(d); $("#liveCap").scrollTop = 1e9; return d; }
+
+/* ---------- Real-time voice (Gemini Live: listens and talks in one live stream) ---------- */
+const gl = {on:false, ws:null, mic:null, inCtx:null, outCtx:null, proc:null, nextT:0, srcs:[], speakingUntil:0, cap:null, heard:"", said:"", model:null};
+function glWanted(){ return !!ls.get("aiKey", "") && !ls.get("glOff", false) && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && !!window.WebSocket && Date.now() > (ls.get("glFailUntil", 0)); }
+async function glModel(key){
+  const saved = ls.get("glModel", ""); if (saved) return saved;
+  try { const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=300", {headers:{"x-goog-api-key":key}}); const j = await r.json();
+    const m = (j.models || []).filter(x => (x.supportedGenerationMethods || []).includes("bidiGenerateContent")).map(x => x.name.replace("models/", ""));
+    const pick = m.filter(n => /native-audio/.test(n)).sort().reverse()[0] || m.filter(n => /live/.test(n)).sort().reverse()[0] || m[0];
+    if (pick) return pick; } catch(e){}
+  return "gemini-2.5-flash-native-audio-preview-09-2025";
+}
+function b64FromInt16(i16){ const u8 = new Uint8Array(i16.buffer); let s = ""; for (let k = 0; k < u8.length; k += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000)); return btoa(s); }
+function glPlay(b64, rate){
+  const bin = atob(b64); const n = bin.length >> 1; const c = gl.outCtx; const buf = c.createBuffer(1, n, rate || 24000); const ch = buf.getChannelData(0);
+  for (let i = 0; i < n; i++){ let v = bin.charCodeAt(2*i) | (bin.charCodeAt(2*i+1) << 8); if (v >= 32768) v -= 65536; ch[i] = v / 32768; }
+  const s = c.createBufferSource(); s.buffer = buf; s.connect(c.destination);
+  const at = Math.max(c.currentTime + 0.03, gl.nextT); s.start(at); gl.nextT = at + buf.duration; gl.srcs.push(s);
+  s.onended = () => { gl.srcs = gl.srcs.filter(x => x !== s); if (!gl.srcs.length && gl.on) setTimeout(() => { if (!gl.srcs.length && gl.on) liveSet("listening", "Listening…", "Just talk. Tap the circle to cut in."); }, 250); };
+  gl.speakingUntil = (gl.nextT - c.currentTime) * 1000 + performance.now() + 350;
+  liveSet("speaking", "Speaking…", "Tap the circle to cut in.");
+}
+function glStopAudio(){ gl.srcs.forEach(s => { try { s.onended = null; s.stop(); } catch(e){} }); gl.srcs = []; if (gl.outCtx) gl.nextT = gl.outCtx.currentTime; gl.speakingUntil = 0; }
+function glStop(){
+  gl.on = false; glStopAudio();
+  try { gl.ws && gl.ws.close(); } catch(e){} gl.ws = null;
+  try { gl.proc && gl.proc.disconnect(); } catch(e){} try { gl.mic && gl.mic.getTracks().forEach(t => t.stop()); } catch(e){}
+  try { gl.inCtx && gl.inCtx.close(); } catch(e){} try { gl.outCtx && gl.outCtx.close(); } catch(e){}
+  gl.mic = gl.inCtx = gl.outCtx = gl.proc = null;
+  if (gl.heard.trim()) chat.push({role:"user", content:gl.heard.trim()}); if (gl.said.trim()) chat.push({role:"assistant", content:gl.said.trim()});
+  gl.heard = gl.said = ""; chat = chat.slice(-60); ls.set("chat", chat);
+}
+async function glStart(greet){
+  const key = ls.get("aiKey", ""); gl.on = true; gl.heard = gl.said = "";
+  liveSet("thinking", "Connecting…", "One moment.");
+  const AC = window.AudioContext || window.webkitAudioContext;
+  gl.outCtx = new AC(); try { await gl.outCtx.resume(); } catch(e){}
+  let ok = false;
+  const fail = (why) => { if (!gl.on) return; glStop(); if (!ok){ ls.set("glFailUntil", Date.now() + 30 * 60000); live.on = true; liveCap("him", ""); if (greet) openLive.fallback(greet); else liveListen(); } else { liveSet("idle", "Connection dropped", "Tap the circle to reconnect."); } };
+  try { gl.mic = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1}}); }
+  catch(e){ gl.on = false; liveSet("idle", "Microphone blocked", "Allow the microphone for this app, then try again."); return; }
+  const model = await glModel(key); gl.model = model;
+  const recent = chat.slice(-10).map(m => (m.role === "user" ? "Him: " : "You: ") + String(m.content).slice(0, 400)).join("\n");
+  let sys = COACH + LIVE_RULES + "\nSpeak English with a warm, natural British accent (London), like a wise friend. Keep answers short unless he asks for more; start talking straight away.";
+  if (chatCtx) sys += `\nYou are talking about this idea from the app, "${chatCtx.title}":\n${String(chatCtx.body || "").slice(0, 2500)}`;
+  if (recent) sys += "\nRecent conversation so far:\n" + recent;
+  const ws = new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=" + encodeURIComponent(key));
+  gl.ws = ws;
+  const timer = setTimeout(() => { if (!ok) fail("timeout"); }, 9000);
+  ws.onopen = () => ws.send(JSON.stringify({setup:{model:"models/" + model,
+    generationConfig:{responseModalities:["AUDIO"], speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName: ls.get("cloudVoice", "Charon")}}}},
+    systemInstruction:{parts:[{text:sys}]}, inputAudioTranscription:{}, outputAudioTranscription:{}}}));
+  ws.onerror = () => fail("error");
+  ws.onclose = (e) => { clearTimeout(timer); if (gl.on){ if (!ok && /model|not found|not supported/i.test(e.reason || "")) ls.set("glModel", ""); fail("closed " + e.code + " " + e.reason); } };
+  ws.onmessage = async (ev) => {
+    let msg; try { msg = JSON.parse(typeof ev.data === "string" ? ev.data : await ev.data.text()); } catch(e){ return; }
+    if (msg.setupComplete){ ok = true; clearTimeout(timer); ls.set("glModel", model); glMic();
+      if (greet) ws.send(JSON.stringify({clientContent:{turns:[{role:"user", parts:[{text:"(He has just opened the voice chat. Greet him in one short sentence, along these lines: " + greet + ")"}]}], turnComplete:true}}));
+      else liveSet("listening", "Listening…", "Just talk. I'll answer straight away.");
+      return; }
+    const sc = msg.serverContent; if (!sc) return;
+    if (sc.interrupted){ glStopAudio(); liveSet("listening", "Listening…", "Go on, I'm listening."); }
+    if (sc.inputTranscription && sc.inputTranscription.text){ if (!gl.cap || gl.cap.className !== "me"){ gl.cap = liveCap("me", ""); } gl.cap.textContent += sc.inputTranscription.text; gl.heard += sc.inputTranscription.text; $("#liveCap").scrollTop = 1e9; liveSet("thinking", "Thinking…", "Tap the circle to cut in."); }
+    if (sc.outputTranscription && sc.outputTranscription.text){ if (!gl.cap || gl.cap.className !== "him"){ if (gl.heard.trim()){ chat.push({role:"user", content:gl.heard.trim()}); gl.heard = ""; } gl.cap = liveCap("him", ""); } gl.cap.textContent += sc.outputTranscription.text; gl.said += sc.outputTranscription.text; $("#liveCap").scrollTop = 1e9; }
+    ((sc.modelTurn && sc.modelTurn.parts) || []).forEach(p => { if (p.inlineData && /audio/.test(p.inlineData.mimeType || "")) glPlay(p.inlineData.data, +(((p.inlineData.mimeType || "").match(/rate=(\d+)/) || [0, 24000])[1])); });
+    if (sc.turnComplete){ if (gl.said.trim()){ chat.push({role:"assistant", content:gl.said.trim()}); gl.said = ""; chat = chat.slice(-60); ls.set("chat", chat); } gl.cap = null; }
+  };
+}
+function glMic(){
+  const AC = window.AudioContext || window.webkitAudioContext;
+  let ctx; try { ctx = new AC({sampleRate:16000}); } catch(e){ ctx = new AC(); }
+  gl.inCtx = ctx; const src = ctx.createMediaStreamSource(gl.mic); const proc = ctx.createScriptProcessor(2048, 1, 1); gl.proc = proc;
+  const rate = ctx.sampleRate; const ratio = rate / 16000;
+  proc.onaudioprocess = (e) => {
+    if (!gl.on || !gl.ws || gl.ws.readyState !== 1) return;
+    if (performance.now() < gl.speakingUntil) return;   // don't let the speaker's own voice talk over him
+    const f = e.inputBuffer.getChannelData(0); const n = Math.floor(f.length / ratio); const out = new Int16Array(n);
+    for (let i = 0; i < n; i++){ const v = Math.max(-1, Math.min(1, f[Math.floor(i * ratio)])); out[i] = v < 0 ? v * 0x8000 : v * 0x7fff; }
+    gl.ws.send(JSON.stringify({realtimeInput:{audio:{data:b64FromInt16(out), mimeType:"audio/pcm;rate=16000"}}}));
+  };
+  src.connect(proc); const mute = ctx.createGain(); mute.gain.value = 0; proc.connect(mute); mute.connect(ctx.destination);
+}
 function openLive(greet){
   if (!sample){ openSettings(); toast("Add your free AI key first"); return; }
+  if (glWanted()){
+    stopSpeak(); live.on = true; $("#live").classList.add("on"); document.body.style.overflow = "hidden";
+    $("#liveVoiceName").textContent = "Natural British voice · live"; $("#liveCap").textContent = ""; if (chatCtx) liveCap("him", "Let's talk about “" + chatCtx.title + "”.");
+    glStart(greet); return;
+  }
+  openLive.fallback(greet);
+}
+openLive.fallback = function(greet){
   if (!SR){ toast("Live voice needs Chrome on Android, or a computer with Chrome"); return; }
   stopSpeak(); live.on = true; $("#live").classList.add("on"); document.body.style.overflow = "hidden";
   const v = pickVoice(); $("#liveVoiceName").textContent = v ? v.name : "";
@@ -1286,7 +1376,7 @@ $("#fClose").addEventListener("click", closeFilm);
 $("#fPlay").addEventListener("click", () => { if (!film.paused){ film.paused = true; film.gen++; clearTimeout(film.timer); try { SS.cancel(); } catch(e){} $("#filmOv").classList.add("paused"); filmIcon(); } else filmPlayFrom(film.k); });
 $("#fNext").addEventListener("click", () => filmPlayFrom(film.k + 1));
 $("#fPrev").addEventListener("click", () => filmPlayFrom(Math.max(0, film.k - 1)));
-function closeLive(){ live.on = false; try { live.rec && live.rec.abort(); } catch(e){} try { SS.cancel(); } catch(e){} $("#live").classList.remove("on"); document.body.style.overflow = ""; if (tab === "talk") renderChat(); }
+function closeLive(){ if (gl.on) glStop(); live.on = false; try { live.rec && live.rec.abort(); } catch(e){} try { SS.cancel(); } catch(e){} $("#live").classList.remove("on"); document.body.style.overflow = ""; if (tab === "talk") renderChat(); }
 function liveListen(){
   if (!live.on) return;
   let heard = "", interim = null;
@@ -1319,7 +1409,7 @@ async function liveAsk(text){
   } finally { live.streamDone = true; liveMaybeListen(); }
 }
 function liveMaybeListen(){ if (live.on && live.streamDone && live.q <= 0){ live.q = 0; setTimeout(() => { if (live.on && live.q <= 0 && !SS.speaking) liveListen(); }, 300); } }
-$("#orb").addEventListener("click", () => { if (!live.on) return; const s = $("#live").dataset.s; if (s === "speaking" || s === "thinking"){ try { SS.cancel(); } catch(e){} live.q = 0; live.streamDone = true; liveListen(); } });
+$("#orb").addEventListener("click", () => { if (gl.on){ glStopAudio(); liveSet("listening", "Listening…", "Go on, I'm listening."); return; } if (!live.on) return; const s = $("#live").dataset.s; if (s === "speaking" || s === "thinking"){ try { SS.cancel(); } catch(e){} live.q = 0; live.streamDone = true; liveListen(); } });
 $("#liveEnd").addEventListener("click", closeLive);
 $("#liveBtn").addEventListener("click", openLive);
 
