@@ -1,5 +1,5 @@
 // Mind Stash service worker: works offline, picks up new versions automatically.
-const CACHE = "mindstash-v18";
+const CACHE = "mindstash-v19";
 const CORE = ["./", "./index.html", "./ideas.json", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./maskable-512.png", "./apple-180.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
