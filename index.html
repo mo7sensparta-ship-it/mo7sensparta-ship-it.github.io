@@ -2673,6 +2673,11 @@ $("#themeBtn").addEventListener("click", () => { const dark = document.documentE
 function applyRate(r){ ls.set("rate", r); document.querySelectorAll("#rateSeg button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.r === +r)); }
 applyRate(ls.get("rate", 1));
 $("#rateSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) applyRate(+b.dataset.r); });
+// one-tap connect: a link like  …/#connect=groq:KEY,openrouter:KEY  saves the keys on this phone, then is wiped from the address bar
+(function(){ const m = location.hash.match(/^#connect=(.+)$/); if (!m) return; const map = {groq:"keyGroq", openrouter:"keyOpenRouter", cerebras:"keyCerebras", gemini:"aiKey"}; let n = 0;
+  decodeURIComponent(m[1]).split(",").forEach(pair => { const k = pair.indexOf(":"); const id = pair.slice(0, k), v = pair.slice(k + 1).trim(); if (map[id] && /^[\w\-.]{12,200}$/.test(v)){ ls.set(map[id], v); ls.set("pm_" + id, null); n++; } });
+  try { history.replaceState(history.state, "", location.pathname + location.search); } catch(e){}
+  if (n) setTimeout(() => toast(n === 1 ? "Free AI connected ✓" : n + " free AIs connected ✓"), 800); })();
 setKey(ls.get("aiKey", ""));
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
