@@ -13,7 +13,7 @@
 <title>Mind Stash</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Inter:wght@400;500;600;700&family=Cairo:wght@500;700;900&display=swap" rel="stylesheet">
 <script type="importmap">{"imports":{"onnxruntime-web":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/+esm"}}</script>
 <style>
 /* VOICE: a personal growth coach in your pocket, warm, sharp, a little playful
@@ -232,6 +232,10 @@ body.watching{overflow:hidden}
 .wslide.ended .wend{display:flex}
 .wbar{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 96px);height:3px;background:rgb(255 255 255/.2)}.wbar i{display:block;height:100%;width:0;background:#fff}
 body.watching nav.tabs{background:rgb(0 0 0/.55)}
+html[lang=ar] body,html[lang=ar] button,html[lang=ar] textarea,html[lang=ar] input{font-family:Cairo,Inter,system-ui,sans-serif}
+html[lang=ar] h1,html[lang=ar] h2,html[lang=ar] h3,html[lang=ar] .sec,html[lang=ar] .wt,html[lang=ar] .wcap,html[lang=ar] .hook{font-family:Cairo,Archivo,sans-serif;letter-spacing:0}
+html[dir=rtl] .wrail{right:auto;left:10px}html[dir=rtl] .wt,html[dir=rtl] .wcap{right:18px;left:84px}
+html[dir=rtl] .rbody li{padding-left:0;padding-right:28px}html[dir=rtl] .rbody ul li::before{left:auto;right:4px}html[dir=rtl] .rbody ol li::before{left:auto;right:0}
 .miniorb svg{width:22px;height:22px;color:#fff}
 .msgs.rp{padding-bottom:210px}
 .rptools{display:flex;gap:8px;padding-bottom:8px}.rptools .btn{flex:1;justify-content:center;height:40px;font-size:13.5px}
@@ -518,6 +522,8 @@ nav.tabs .in{padding:6px}
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="in">
   <h3 id="sheetTitle">Settings</h3>
+  <b>Language · اللغة</b>
+  <div class="seg" id="langPick"><button data-l="en">English</button><button data-l="ar">العربية</button></div>
   <b>Look</b>
   <div class="seg" id="themeSeg"><button data-th="auto">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div>
   <b>Voice</b>
@@ -583,6 +589,46 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 const dkey = (d = new Date()) => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const ls = { get(k,f){ try{ const v = localStorage.getItem("ms."+k); return v ? JSON.parse(v) : f; }catch(e){ return f; } },
              set(k,v){ try{ localStorage.setItem("ms."+k, JSON.stringify(v)); }catch(e){} } };
+/* ---------- Arabic mode: right-to-left screens, Arabic AI content, Arabic voices ---------- */
+const AR = () => ls.get("lang", "en") === "ar";
+const AR_DICT = {"Today":"اليوم","Watch":"شاهد","Talk":"تحدث","Missions":"المهام","Saved":"المحفوظات","History":"السجل","Explore":"استكشف",
+ "Talk to me":"تحدث معي","Live voice conversation":"محادثة صوتية مباشرة","Talk it through out loud with your coach":"تحدث بصوتك مع مدربك","Role-play practice":"تدريب لعب الأدوار","Rehearse a hard conversation and get scored":"تدرّب على محادثة صعبة واحصل على تقييم","Back to Talk":"العودة إلى المحادثة",
+ "Read answers out loud":"اقرأ الإجابات بصوت عالٍ","Read my typed answers out loud":"اقرأ إجاباتي المكتوبة بصوت عالٍ","Ask anything…":"اسأل أي شيء…","Your reply…":"ردك…","Pick a scene above":"اختر مشهدًا بالأعلى",
+ "Hint":"تلميح","End and score me":"أنهِ وقيّمني","Quit":"خروج","Love":"أعجبني","Save":"حفظ","Read":"اقرأ","Ask":"اسأل","Mission":"المهمة","Voice":"الصوت","Deep dive":"تعمّق","Watch again":"شاهد مرة أخرى","Swipe up for the next one":"اسحب للأعلى للتالي","Tap to play":"اضغط للتشغيل",
+ "History":"السجل","Opened":"المفتوحة","All seen":"كل ما شاهدته","Search your history":"ابحث في سجلك","Search your saved ideas":"ابحث في أفكارك المحفوظة",
+ "Know yourself":"اعرف نفسك","Personality profile":"ملف الشخصية","Emotional intelligence":"الذكاء العاطفي","Reasoning check":"اختبار التفكير","Start":"ابدأ","Not now":"ليس الآن","Back":"رجوع","Next":"التالي","Finish":"إنهاء","Retake":"أعد الاختبار","Done":"تم","Your profile":"ملفك","What this means for you":"ماذا يعني هذا لك","Your coach":"مدربك","Talk to coach about it":"تحدث مع المدرب عنه",
+ "Continue reading":"تابع القراءة","Today's idea":"فكرة اليوم","Up next":"التالي","Explore all ideas":"استكشف كل الأفكار","Follow-up":"متابعة","Something on your mind?":"هل يشغلك شيء؟",
+ "Watch instead of reading":"شاهد بدل القراءة","Swipe through ideas as short videos, told out loud.":"تصفّح الأفكار كفيديوهات قصيرة مروية بصوت.",
+ "Your dashboard":"لوحة التقدم","Today's plan":"خطة اليوم","Chapters":"الفصول","Scroll mode":"وضع التصفح","Deep mode":"الوضع العميق","Start the course":"ابدأ الدورة","Continue: watch today's lessons":"تابع: شاهد دروس اليوم",
+ "day streak":"أيام متتالية","ideas read":"أفكار مقروءة","missions done":"مهام منجزة","lessons done":"دروس منجزة","min a day needed":"دقيقة يوميًا مطلوبة","chapter test average":"متوسط اختبارات الفصول","quick checks right":"إجابات سريعة صحيحة","finish at this pace":"الإنهاء بهذه الوتيرة",
+ "Practise it":"تدرّب عليه","Give me practice problems":"أعطني تمارين","Give me 3 new problems":"أعطني 3 تمارين جديدة","Check my answer":"تحقق من إجابتي","Show the solution":"اعرض الحل","Case assignment":"دراسة حالة","Submit for grading":"أرسل للتقييم","Back to the course":"العودة إلى الدورة","Give me a new case":"أعطني حالة جديدة",
+ "Flag for review":"علّم للمراجعة","Flagged":"معلّم","Save and exit":"احفظ واخرج","By domain":"حسب المجال","Review your answers":"راجع إجاباتك","Chapter test done":"انتهى اختبار الفصل","Exam done":"انتهى الاختبار",
+ "Settings":"الإعدادات","Look":"المظهر","Auto":"تلقائي","Light":"فاتح","Dark":"داكن","Language":"اللغة","Got it":"حسنًا","Test the voice":"جرّب الصوت","Reading voice speed":"سرعة الصوت","Slow":"بطيء","Normal":"عادي","Fast":"سريع",
+ "Did this one land?":"هل أفادتك هذه الفكرة؟","Changed my thinking":"غيّرت تفكيري","Useful":"مفيدة","Not for me":"ليست لي","Your mission":"مهمتك","Accept mission":"اقبل المهمة","Mission accepted":"تم قبول المهمة","Sit with this":"تأمّل في هذا","Next idea":"الفكرة التالية","Listen":"استمع","Stop":"إيقاف",
+ "Quiz me on this":"اختبرني في هذا","More like this":"المزيد مثل هذا","Opened":"المفتوحة","In progress":"قيد التنفيذ","Completed":"مكتملة","Did it":"أنجزتها","Partly":"جزئيًا","Not yet":"ليس بعد","Send":"إرسال",
+ "Never run out: free backup AIs":"لا ينفد أبدًا: ذكاء اصطناعي احتياطي مجاني","Unlimited free voice (backup)":"صوت مجاني غير محدود (احتياطي)","Download and test":"نزّل وجرّب","Negotiation & influence":"التفاوض والتأثير","People & relationships":"الناس والعلاقات","Mind, habits & health":"العقل والعادات والصحة","Self-mastery & growth":"إتقان الذات والنمو","Resilience & emotions":"المرونة والمشاعر","Philosophy & life":"الفلسفة والحياة","Work & leadership":"العمل والقيادة","Influence":"التأثير","People":"الناس","Mind & health":"العقل والصحة","Growth":"النمو","Resilience":"المرونة","Philosophy":"الفلسفة","Work":"العمل","For you":"لك","New":"جديد","Revisit":"راجع","Mission":"مهمة","Film":"فيلم","Getting it ready…":"جارٍ التحضير…","Drawing your cartoon…":"جارٍ رسم الكرتون…","Free unlimited voice":"صوت مجاني غير محدود","I speak to the app in":"أتحدث مع التطبيق باللغة","Off":"إيقاف"};
+function arTranslate(root){
+  if (!AR() || !root) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())){ const t = n.nodeValue.trim(); if (t && AR_DICT[t]) n.nodeValue = n.nodeValue.replace(t, AR_DICT[t]); }
+  root.querySelectorAll && root.querySelectorAll("[placeholder]").forEach(e => { const t = e.getAttribute("placeholder"); if (AR_DICT[t]) e.setAttribute("placeholder", AR_DICT[t]); });
+}
+function arInit(){
+  if (!AR()) return;
+  document.documentElement.lang = "ar"; document.documentElement.dir = "rtl";
+  arTranslate(document.body);
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(x => { if (x.nodeType === 1) arTranslate(x); else if (x.nodeType === 3 && AR_DICT[x.nodeValue.trim()]) x.nodeValue = AR_DICT[x.nodeValue.trim()]; }))).observe(document.body, {childList:true, subtree:true});
+}
+const AR_RULE = "\n\nIMPORTANT LANGUAGE RULE: write every human-readable word of your answer in clear, natural Modern Standard Arabic that a Saudi professional enjoys reading. Keep JSON keys, code and standard acronyms (PMP, PMBOK, NPV, IRR, EVM, KPI, OKR, ROI) in English. Names of people may stay as they are commonly written in Arabic.";
+function setLang(l){
+  if (l === ls.get("lang", "en")) return;
+  ls.set("lang", l);
+  // cached AI content is language-specific: clear it so everything is remade in the new language
+  ["vscripts","vboards","deepCache","pracCache","pmpQ","audKeys"].forEach(k => { try { localStorage.removeItem("ms." + k); } catch(e){} });
+  try { indexedDB.deleteDatabase("ms-audio"); } catch(e){}
+  if (!ls.get("srLangSet", false)) ls.set("srLang", l === "ar" ? "ar-SA" : "en-US");
+  location.reload();
+}
 /* ---------- saved voice clips (so replays cost nothing) ---------- */
 if (!ls.get("ttsFix2", false)){ ls.set("ttsFix2", true); ls.set("ttsPlain", false); ls.set("ttsNoLang", false); try { localStorage.removeItem("ms.audKeys"); indexedDB.deleteDatabase("ms-audio"); } catch(e){} }
 let idbP = null;
@@ -594,7 +640,7 @@ async function idbPut(k, v){ const d = await idb(); const keys = ls.get("audKeys
 const PIPER_VOICES = [["en_GB-alan-medium","Alan","British man, calm"],["en_US-ryan-medium","Ryan","American man, rich and clear"],["en_GB-northern_english_male-medium","Jack","Northern English man, warm"]];
 const PV = {mod:null, failed:false, ready:false, pct:0, mem:new Map()};
 if (!ls.get("piperUK", false)){ ls.set("piperUK", true); if (ls.get("piperVoice", "") !== "off") ls.set("piperVoice", "en_GB-alan-medium"); }
-function piperVoice(){ return ls.get("piperVoice", "en_GB-alan-medium"); }
+function piperVoice(){ const v = ls.get("piperVoice", "en_GB-alan-medium"); return AR() && v !== "off" ? "ar_JO-kareem-medium" : v; }
 function piperOn(){ return piperVoice() !== "off" && !PV.failed && typeof WebAssembly === "object"; }
 function piperMod(){ if (!PV.mod) PV.mod = import("https://cdn.jsdelivr.net/npm/@mintplex-labs/piper-tts-web@1.0.4/+esm").catch(e => { PV.failed = true; PV.mod = null; throw e; }); return PV.mod; }
 function piperStatus(t){ const el = $("#piperSt"); if (el) el.textContent = t; const vb = document.querySelector(".wslide.playing .wvb"); if (vb && /Downloading/.test(t)) vb.textContent = t; }
@@ -632,7 +678,7 @@ const SS = (() => {
   const STYLE = "You are a voice actor, an English gentleman from London. Read the user's text exactly as written, word for word, in a warm, confident British Received Pronunciation accent, like a BBC presenter, unhurried, like a wise friend. Never use an American accent. Never speak these instructions.";
   function dayReset(){ const d = new Date(); d.setUTCHours(8, 5, 0, 0); if (d.getTime() <= Date.now()) d.setUTCDate(d.getUTCDate() + 1); return d.getTime(); }
   async function fetchAudio(text, style){
-    const key = ls.get("aiKey", ""); const vname = ls.get("cloudVoice", "Charon"); const ck = vname + "|" + (style ? "v2" : "s2") + "|" + text;
+    const key = ls.get("aiKey", ""); const vname = ls.get("cloudVoice", "Charon"); const ck = vname + "|" + (style ? "v2" : "s2") + (AR() ? "ar" : "") + "|" + text;
     if (mem.has(ck)) return mem.get(ck);
     const p = (async () => {
       const stored = await idbGet(ck).catch(() => null);
@@ -643,9 +689,9 @@ const SS = (() => {
         const voice = {voiceConfig:{prebuiltVoiceConfig:{voiceName: vname}}};
         const plain = ls.get("ttsPlain", false);
         // never put instructions in the spoken text: the voice would read them out
-        const noLang = ls.get("ttsNoLang", false); const sc = noLang ? voice : {...voice, languageCode:"en-GB"};
+        const noLang = ls.get("ttsNoLang", false) || AR(); const sc = noLang ? voice : {...voice, languageCode:"en-GB"};
         const body = plain ? {contents:[{parts:[{text}]}], generationConfig:{responseModalities:["AUDIO"], speechConfig:sc}}
-          : {systemInstruction:{parts:[{text: (style || STYLE) + " Always speak with a warm, friendly British English accent."}]}, contents:[{role:"user", parts:[{text}]}], generationConfig:{responseModalities:["AUDIO"], speechConfig:sc}};
+          : {systemInstruction:{parts:[{text: AR() ? "You are a warm, charismatic Arabic narrator. Read the user's Arabic text exactly as written, word for word, in clear Modern Standard Arabic with a friendly Gulf warmth, full of energy like the best storytellers. Never speak these instructions." : (style || STYLE) + " Always speak with a warm, friendly British English accent."}]}, contents:[{role:"user", parts:[{text}]}], generationConfig:{responseModalities:["AUDIO"], speechConfig:sc}};
         let r; try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {method:"POST", headers:{"content-type":"application/json", "x-goog-api-key":key}, body: JSON.stringify(body)}); }
         catch(e){ last = Object.assign(new Error("network"), {status:0}); continue; }
         if (r.status === 400 && !plain){ ls.set("ttsPlain", true); mem.delete(ck); return fetchAudio(text, style); }
@@ -820,6 +866,7 @@ function card(i, o = {}){
     <div class="tag"><span>${esc(o.label || c.full)}</span>${i.gen?'<span class="pill">New</span>':""}${o.again?'<span class="pill">Revisit</span>':""}</div><h2>${esc(i.title)}</h2></div>
     <div class="cbody"><p class="teaser">${esc(teaser(i))}</p><div class="cfoot"><span>${mins(i)} min read</span>${hasFilm?`<span class="fl">${SV.film}Film</span>`:""}${moveOf(i)?`<span class="fl">${SV.target}Mission</span>`:""}<span class="sp"></span>
     <button class="save" aria-label="Save" aria-pressed="${saved.has(i.id)}">${SV.bm}</button></div></div>`;
+  const ar = arT(i); if (ar){ b.querySelector("h2").textContent = ar.t; if (ar.h) b.querySelector(".teaser").textContent = ar.h; }
   return b;
 }
 document.addEventListener("click", e => {
@@ -1134,6 +1181,7 @@ function videosBox(i, root){
   root.append(d);
 }
 function openReader(i){
+  if (AR() && !i._ar) setTimeout(() => arReader(i), 0);
   stopSpeak(); current = i; const c = CATS[i.cat]; const r = $("#reader"); const root = $("#rbody");
   r.style.setProperty("--c", C(i.cat)); $("#rbar").style.setProperty("--c", C(i.cat));
   $("#rart").innerHTML = ICONS[i.icon]; $("#rtag").textContent = c.full; $("#rtitle").textContent = i.title;
@@ -1830,7 +1878,9 @@ $("#piperSeg").addEventListener("click", e => { const b = e.target.closest("butt
   if (PV.testSrc){ try { PV.testSrc.stop(); } catch(e){} PV.testSrc = null; } piperTry++;
   if (b.dataset.v !== "off") piperSample(); });
 $("#piperTest").addEventListener("click", piperSample);
-$("#langSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (b){ applyLang(b.dataset.l); toast("Got it. I'll listen for " + b.textContent + "."); } });
+document.querySelectorAll("#langPick button").forEach(b => { b.setAttribute("aria-pressed", b.dataset.l === ls.get("lang", "en")); b.onclick = () => setLang(b.dataset.l); });
+arInit();
+$("#langSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (b){ ls.set("srLangSet", true); applyLang(b.dataset.l); toast("Got it. I'll listen for " + b.textContent + "."); } });
 
 /* ---------- Cartoon engine: stick-figure scenes that act out each video ---------- */
 const TOON_SCENES = ["talk","argue","handshake","think","idea","sad","celebrate","walk","desk","speech","phone","money","climb","read","sleep","gym","hug","point","calm","fail","win","listen"];
@@ -1877,7 +1927,7 @@ function toonGuess(x, k){
   const nm = (x.match(/\b([A-Z][a-z]{2,})\b/g) || []).filter(w => !/^(The|This|That|When|What|Then|But|And|You|Your|One|Not|Now|Here|There|Today|So|If|In|It|He|She|They|We|His|Her|Our|Try|Next|Just)$/.test(w));
   const two = ["talk","argue","handshake","hug","point","listen","phone"].includes(scene);
   return {scene, bg: /office|work|boss|meeting/.test(t) ? "office" : /home|wife|family/.test(t) ? "home" : /history|ancient|century|war|king/.test(t) ? "history" : TOON_BGS[k % TOON_BGS.length],
-    a: nm[0] || "You", b: two ? (nm[1] || (scene === "hug" ? "Friend" : "Them")) : "", moodA: scene === "sad" ? "sad" : scene === "argue" ? "angry" : "happy", moodB: scene === "argue" ? "angry" : "neutral",
+    a: nm[0] || (AR() ? "أنت" : "You"), b: two ? (nm[1] || (scene === "hug" ? (AR() ? "صديقك" : "Friend") : (AR() ? "هو" : "Them"))) : "", moodA: scene === "sad" ? "sad" : scene === "argue" ? "angry" : "happy", moodB: scene === "argue" ? "angry" : "neutral",
     say: "", who: "a", label: ""};
 }
 /* drawing */
@@ -2424,6 +2474,37 @@ Return ONLY JSON: {"case":"...", "qs":["...","...","..."]}`, {});
   } catch(e){ v.innerHTML = '<div class="empty"><b>Couldn\'t write the case right now</b>Try again in a minute.</div>'; }
 }
 
+/* Arabic titles, teasers and readings for ideas that were written in English (translated once, then kept) */
+let arCache = ls.get("arT", {}), arQ = new Set(), arTimer = null, arBusy = false;
+const hasAr = t => /[؀-ۿ]/.test(t || "");
+function arT(i){ if (!AR() || !i || hasAr(i.title)) return null; const c = arCache[i.id]; if (c) return c; arQ.add(i.id); clearTimeout(arTimer); arTimer = setTimeout(arFlush, 300); return null; }
+async function arFlush(){
+  if (arBusy || !sample || !arQ.size) return; arBusy = true;
+  const ids = [...arQ].slice(0, 20); ids.forEach(id => arQ.delete(id));
+  const items = ids.map(id => byId.get(id)).filter(Boolean).map(i => ({id:i.id, t:i.title, h:(i.lesson ? (i.lesson.points || "") : teaser(i)).slice(0, 300)}));
+  try { const r = await sample(`Translate these titles (t) and teasers (h) into natural, engaging Modern Standard Arabic. Keep acronyms like PMP, NPV, EVM in English. Return ONLY a JSON object mapping each id to {"t":"...","h":"..."}.\n${JSON.stringify(items)}`, {fast:true});
+    const tx = r.text || ""; const o = JSON.parse(tx.slice(tx.indexOf("{"), tx.lastIndexOf("}") + 1));
+    Object.entries(o).forEach(([id, v]) => { if (v && v.t) arCache[id] = {t:String(v.t).slice(0, 140), h:String(v.h || "").slice(0, 400)}; });
+    const ks = Object.keys(arCache); if (ks.length > 1500) ks.slice(0, ks.length - 1500).forEach(k => delete arCache[k]); ls.set("arT", arCache);
+    ids.forEach(arApply);
+  } catch(e){ ids.forEach(id => arQ.add(id)); setTimeout(arFlush, 20000); }
+  arBusy = false; if (arQ.size) setTimeout(arFlush, 500);
+}
+function arApply(id){ const c = arCache[id]; if (!c) return;
+  document.querySelectorAll(`.card[data-id="${CSS.escape(id)}"]`).forEach(b => { const h = b.querySelector("h2"); if (h) h.textContent = c.t; const p = b.querySelector(".teaser"); if (p && c.h) p.textContent = c.h; });
+  document.querySelectorAll(`.wslide[data-id="${CSS.escape(id)}"]`).forEach(s => { const h = s.querySelector(".wt"); if (h) h.textContent = c.t; const cap = s.querySelector(".wcap"); if (cap && !cap.dataset.k && c.h) cap.textContent = c.h; }); }
+let arBody = ls.get("arBody", {});
+async function arReader(i){
+  if (!AR() || !sample || hasAr(i.title + (i.hook || "")) || i.lesson || /-deep$/.test(i.id)) return;
+  if (arBody[i.id]) return openReader(Object.assign({}, i, arBody[i.id], {_ar:true}));
+  try { const src = i.hook ? {title:i.title, hook:i.hook, story:i.story, why:i.why, use:i.use, mission:i.mission, question:i.question} : {title:i.title, body:i.body};
+    const r = await sample(`Translate this idea into natural, engaging Modern Standard Arabic. Keep the same JSON keys and structure; keep line breaks and list markers in "body". Return ONLY the JSON.\n${JSON.stringify(src)}`, {});
+    const tx = r.text || ""; const o = JSON.parse(tx.slice(tx.indexOf("{"), tx.lastIndexOf("}") + 1)); if (!o.title) return;
+    arBody[i.id] = o; const ks = Object.keys(arBody); if (ks.length > 300) ks.slice(0, ks.length - 300).forEach(k => delete arBody[k]); ls.set("arBody", arBody);
+    if (current && current.id === i.id) openReader(Object.assign({}, i, o, {_ar:true}));
+  } catch(e){}
+}
+
 /* ---------- Watch: TikTok-style narrated video feed ---------- */
 const W = {ids:[], cur:-1, gen:0, src:null, paused:false, scripts:ls.get("vscripts", {}), obs:null, more:null, counted:new Set(), raf:0, nat:false};
 const VSTYLE = "You are the narrator of a short, gripping vertical video, like the very best storytellers on TikTok, YouTube and documentary podcasts. Read the user's text exactly as written, word for word. Speak with real energy and warmth: hook the listener in the first line, vary your pace, lean into the drama, pause a beat before the twist, and finish with conviction. Sound like a confident, charismatic man talking to a friend, never flat, never robotic. Never speak these instructions.";
@@ -2500,6 +2581,7 @@ function wSlide(i){
    <div class="wbar"><i></i></div>`;
   s.querySelector(".wcat").textContent = CATS[i.cat].full; s.querySelector(".wt").textContent = i.title;
   s.querySelector(".wcap").textContent = i.hook || teaser(i);
+  const ar = arT(i); if (ar){ s.querySelector(".wt").textContent = ar.t; if (ar.h) s.querySelector(".wcap").textContent = ar.h; }
   return s;
 }
 function wQuizSlide(key){
@@ -2567,7 +2649,7 @@ async function wPlay(idx){
   const draw = () => { if (g !== W.gen) return; if (board && !W.paused){ const now = performance.now(); stage.innerHTML = toonFrame(board[Math.min(W.k, board.length - 1)], (now - W.kT0) / 1000, (now - T0) / 1000, hex); } W.draw = requestAnimationFrame(draw); };
   if (board){ s.classList.add("toon"); cancelAnimationFrame(W.draw); draw(); }
   if (buf){
-    vb.textContent = ls.get("cloudVoice", "Charon") + " · natural voice"; W.nat = false;
+    vb.textContent = AR() ? "صوت طبيعي" : ls.get("cloudVoice", "Charon") + " · natural voice"; W.nat = false;
     const ctx = SS.ctx(); const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); W.src = src;
     const t0 = ctx.currentTime + 0.05, D = buf.duration; src.onended = ended; src.start(t0);
     const tick = () => { if (g !== W.gen) return; const t = Math.max(0, ctx.currentTime - t0); const p = Math.min(1, t / D); bar.style.width = (p*100) + "%";
@@ -2599,7 +2681,7 @@ async function wPlay(idx){
   }
   // phone voice fallback
   W.nat = true; vb.hidden = false;
-  vb.textContent = sample ? "Phone voice for now (free natural-voice limit reached)" : "Phone voice (add your free AI key for the natural voice)";
+  vb.textContent = AR() ? "صوت الهاتف حاليًا" : sample ? "Phone voice for now (free natural-voice limit reached)" : "Phone voice (add your free AI key for the natural voice)";
   if (!nativeSS){ sents.forEach((x, k) => setTimeout(() => { if (g === W.gen){ W.k = k; W.kT0 = performance.now(); wCaption(s, sents, k, 1); if (k === sents.length - 1) setTimeout(ended, 2500); } }, k * 3500)); return; }
   let wordT = 0;
   sents.forEach((x, k) => { const u = mkUtter(x);
@@ -2674,6 +2756,7 @@ fetch("ideas.json").then(r => r.json()).then(list => { list.forEach(addIdea); go
 /* ---------- British voice ---------- */
 function enVoices(){ try { return SS.getVoices().filter(v => /^en/i.test(v.lang)); } catch(e){ return []; } }
 function pickVoice(){
+  if (AR()){ try { const a = SS.getVoices().filter(v => /^ar/i.test(v.lang)); if (a.length) return a.find(v => /SA/i.test(v.lang)) || a[0]; } catch(e){} }
   const vs = enVoices(); const want = ls.get("voice", "");
   return vs.find(v => v.name === want) || vs.find(v => /en[-_]GB/i.test(v.lang) && /\bmale|daniel|george|arthur|oliver|ryan|brian|thomas|rjs|gbd|gbb|gbg|-x-.*#male/i.test(v.name) && !/female|libby|sonia|hazel|susan|kate|serena|martha|stephanie|fiona|gba|gbc|gbe|gbf/i.test(v.name))
     || vs.find(v => /en[-_]GB/i.test(v.lang) && !/female|libby|sonia|hazel|susan|kate|serena|martha|stephanie|fiona/i.test(v.name) && !/google uk english female/i.test(v.name)) || vs.find(v => /en[-_]GB/i.test(v.lang)) || vs[0] || null;
@@ -2785,8 +2868,8 @@ async function glStart(greet, idx = 0, tries = 0){
   gl.ws = ws;
   const timer = setTimeout(() => { if (!ok) fail("timeout"); }, 9000);
   ws.onopen = () => ws.send(JSON.stringify({setup:{model:"models/" + model,
-    generationConfig:{responseModalities:["AUDIO"], speechConfig:Object.assign({voiceConfig:{prebuiltVoiceConfig:{voiceName: ls.get("cloudVoice", "Charon")}}}, useLang ? {languageCode:"en-GB"} : {})},
-    systemInstruction:{parts:[{text:sys}]}, inputAudioTranscription:{}, outputAudioTranscription:{}, realtimeInputConfig:{automaticActivityDetection:{endOfSpeechSensitivity:"END_SENSITIVITY_HIGH", silenceDurationMs:450, prefixPaddingMs:120}}}}));
+    generationConfig:{responseModalities:["AUDIO"], speechConfig:Object.assign({voiceConfig:{prebuiltVoiceConfig:{voiceName: ls.get("cloudVoice", "Charon")}}}, (useLang && !AR()) ? {languageCode:"en-GB"} : {})},
+    systemInstruction:{parts:[{text:sys + (AR() ? AR_RULE + " Speak Arabic in this live conversation." : "")}]}, inputAudioTranscription:{}, outputAudioTranscription:{}, realtimeInputConfig:{automaticActivityDetection:{endOfSpeechSensitivity:"END_SENSITIVITY_HIGH", silenceDurationMs:450, prefixPaddingMs:120}}}}));
   ws.onerror = () => {};   // onclose always follows, with the reason
   ws.onclose = (e) => { clearTimeout(timer); if (gl.on){ if (!ok && /not found|not supported/i.test(e.reason || "")) ls.set("glModels3", null); fail("closed " + e.code + " " + e.reason); } };
   ws.onmessage = async (ev) => {
@@ -3050,6 +3133,7 @@ function provReady(id){ return !!ls.get(PROVS[id].key, "") && !((ls.get("provCoo
 function stackSample(){
   const gk = ls.get("aiKey", ""); const gem = gk ? gemSample(gk) : null;
   return async (input, opts = {}) => {
+    if (AR()){ if (typeof input === "string") input = input + AR_RULE; else { input = input.map(m => ({...m})); const k = input.findIndex(m => m.role === "user"); if (k >= 0) input[k].content = String(input[k].content) + AR_RULE; } }
     const msgs = typeof input === "string" ? [{role:"user", content:input}] : input;
     // fast replies (live voice) go to the fastest engines first; everything else to the smartest first
     const order = opts.fast ? ["groq","gemini","openrouter","cerebras"] : ["gemini","groq","openrouter","cerebras"]; // Cerebras always last: it may bill once a card is added
