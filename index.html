@@ -195,6 +195,7 @@ body.watching{overflow:hidden}
 .wslide.playing .wbg .lay.kb1{animation:kb1 30s ease-out forwards}.wslide.playing .wbg .lay.kb2{animation:kb2 30s ease-out forwards}.wslide.playing .wbg .lay.kb3{animation:kb3 30s ease-out forwards}
 .wslide.paused .wbg .lay{animation-play-state:paused!important}
 .wshade{position:absolute;inset:0;background:linear-gradient(180deg,rgb(0 0 0/.45),transparent 28%,transparent 45%,rgb(0 0 0/.72) 85%)}
+.wlang{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgb(0 0 0/.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font:900 17px Cairo,Archivo,sans-serif}
 .wqz{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 70px);bottom:calc(env(safe-area-inset-bottom) + 100px);display:flex;flex-direction:column;justify-content:center;gap:12px;overflow:auto}
 .wqq{font:700 18px/1.45 Inter,sans-serif;margin:0}
 .wqo{display:flex;flex-direction:column;gap:8px}
@@ -645,7 +646,7 @@ function piperOn(){ return piperVoice() !== "off" && !PV.failed && typeof WebAss
 function piperMod(){ if (!PV.mod) PV.mod = import("https://cdn.jsdelivr.net/npm/@mintplex-labs/piper-tts-web@1.0.4/+esm").catch(e => { PV.failed = true; PV.mod = null; throw e; }); return PV.mod; }
 function piperStatus(t){ const el = $("#piperSt"); if (el) el.textContent = t; const vb = document.querySelector(".wslide.playing .wvb"); if (vb && /Downloading/.test(t)) vb.textContent = t; }
 async function piperWav(text){
-  const vid = piperVoice(); const k = vid + "|" + text; if (PV.mem.has(k)) return PV.mem.get(k);
+  const vid = /[\u0600-\u06FF]/.test(text) && piperVoice() !== "off" ? "ar_JO-kareem-medium" : (piperVoice() === "ar_JO-kareem-medium" ? ls.get("piperVoice", "en_GB-alan-medium") : piperVoice()); const k = vid + "|" + text; if (PV.mem.has(k)) return PV.mem.get(k);
   const p = (async () => {
     const m = await piperMod();
     if (PV.lastVid && PV.lastVid !== vid){ try { m.TtsSession._instance = null; } catch(e){} } // load the newly chosen voice instead of the old one
@@ -678,7 +679,7 @@ const SS = (() => {
   const STYLE = "You are a voice actor, an English gentleman from London. Read the user's text exactly as written, word for word, in a warm, confident British Received Pronunciation accent, like a BBC presenter, unhurried, like a wise friend. Never use an American accent. Never speak these instructions.";
   function dayReset(){ const d = new Date(); d.setUTCHours(8, 5, 0, 0); if (d.getTime() <= Date.now()) d.setUTCDate(d.getUTCDate() + 1); return d.getTime(); }
   async function fetchAudio(text, style){
-    const key = ls.get("aiKey", ""); const vname = ls.get("cloudVoice", "Charon"); const ck = vname + "|" + (style ? "v2" : "s2") + (AR() ? "ar" : "") + "|" + text;
+    const key = ls.get("aiKey", ""); const vname = ls.get("cloudVoice", "Charon"); const isAr = /[\u0600-\u06FF]/.test(text); const ck = vname + "|" + (style ? "v2" : "s2") + (isAr ? "ar" : "") + "|" + text;
     if (mem.has(ck)) return mem.get(ck);
     const p = (async () => {
       const stored = await idbGet(ck).catch(() => null);
@@ -689,9 +690,9 @@ const SS = (() => {
         const voice = {voiceConfig:{prebuiltVoiceConfig:{voiceName: vname}}};
         const plain = ls.get("ttsPlain", false);
         // never put instructions in the spoken text: the voice would read them out
-        const noLang = ls.get("ttsNoLang", false) || AR(); const sc = noLang ? voice : {...voice, languageCode:"en-GB"};
+        const noLang = ls.get("ttsNoLang", false) || isAr; const sc = noLang ? voice : {...voice, languageCode:"en-GB"};
         const body = plain ? {contents:[{parts:[{text}]}], generationConfig:{responseModalities:["AUDIO"], speechConfig:sc}}
-          : {systemInstruction:{parts:[{text: AR() ? "You are a warm, charismatic Arabic narrator. Read the user's Arabic text exactly as written, word for word, in clear Modern Standard Arabic with a friendly Gulf warmth, full of energy like the best storytellers. Never speak these instructions." : (style || STYLE) + " Always speak with a warm, friendly British English accent."}]}, contents:[{role:"user", parts:[{text}]}], generationConfig:{responseModalities:["AUDIO"], speechConfig:sc}};
+          : {systemInstruction:{parts:[{text: isAr ? "You are a warm, charismatic Arabic narrator. Read the user's Arabic text exactly as written, word for word, in clear Modern Standard Arabic with a friendly Gulf warmth, full of energy like the best storytellers. Never speak these instructions." : (style || STYLE) + " Always speak with a warm, friendly British English accent."}]}, contents:[{role:"user", parts:[{text}]}], generationConfig:{responseModalities:["AUDIO"], speechConfig:sc}};
         let r; try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {method:"POST", headers:{"content-type":"application/json", "x-goog-api-key":key}, body: JSON.stringify(body)}); }
         catch(e){ last = Object.assign(new Error("network"), {status:0}); continue; }
         if (r.status === 400 && !plain){ ls.set("ttsPlain", true); mem.delete(ck); return fetchAudio(text, style); }
@@ -1888,7 +1889,7 @@ const TOON_BGS = ["office","home","street","stage","night","nature","history","c
 const TOON_MOODS = ["happy","neutral","sad","angry","surprised","calm","smug"];
 async function toonBoard(i, text){
   W.boards = W.boards || ls.get("vboards", {});
-  const sents = wSents(text); const key = i.id + ":" + sents.length;
+  const sents = wSents(text); const key = vKey(i) + ":" + sents.length;
   if (W.boards[key]) return W.boards[key];
   let board = null;
   if (sample){
@@ -2105,7 +2106,7 @@ if (!ls.get("pmpV2", false)){ ls.set("pmpV2", true); try { const sc = ls.get("vs
 const MBA = [
  {t:"Accounting and finance essentials", cat:"biz", days:[
   ["How companies create and capture value — revenue, costs, margins and profit","Reading the income statement like an investor","The balance sheet — assets, liabilities, equity and what they reveal"],
-  ["The cash flow statement — why profitable companies go bust","Key ratios: margins, ROE, ROIC, asset turnover, liquidity and leverage","Working capital and the cash conversion cycle in contracting"],
+  ["The cash flow statement — why profitable companies go bust","Key ratios: margins, ROE, ROIC, asset turnover, liquidity and leverage","Working capital and the cash conversion cycle"],
   ["Cost behaviour: fixed vs variable, contribution margin and break-even","Activity-based costing and true project profitability","Budgeting, variance analysis and management accounting"],
   ["Time value of money, NPV and IRR","Cost of capital and WACC — the hurdle every project must clear","Valuation basics: DCF, multiples and what drives company value"]]},
  {t:"Economics and markets", cat:"mind", days:[
@@ -2115,33 +2116,33 @@ const MBA = [
   ["Strategy vs operational effectiveness — why being efficient is not a strategy","Mission, vision, values and objectives that actually guide choices","The strategy cascade: where to play and how to win"],
   ["Analysing the environment: PESTEL and megatrends","SWOT done properly — from lists to strategic choices","Scenario planning — preparing for several possible futures"]]},
  {t:"Competitive strategy", cat:"neg", days:[
-  ["Porter's five forces — why some industries make more money","Applying the five forces to the Saudi construction and MEP industry","Generic strategies: cost leadership, differentiation and focus"],
+  ["Porter's five forces — why some industries make more money","Applying the five forces to a real industry, step by step","Generic strategies: cost leadership, differentiation and focus"],
   ["Trade-offs, fit and why being stuck in the middle is dangerous","The value chain and activity systems that are hard to copy","Resource-based view and the VRIO test"],
   ["Core competencies and dynamic capabilities","Competitive dynamics, first-mover advantage and fast followers","Game theory for managers: prisoner's dilemma, signalling and commitment"],
-  ["Pricing strategy, bidding strategy and avoiding price wars","Case day: how a mid-size contractor builds a defensible position","Case day: analysing a competitor's strategy in one page"]]},
+  ["Pricing strategy, bidding strategy and avoiding price wars","Case day: how a mid-size company builds a defensible position","Case day: analysing a competitor's strategy in one page"]]},
  {t:"Growth, innovation and disruption", cat:"grow", days:[
   ["Ansoff matrix — four ways to grow","Blue ocean strategy and value innovation","Disruptive innovation — how incumbents get beaten from below"],
   ["Platforms, ecosystems and network effects","Business model canvas and business model innovation","Digital strategy and AI as a source of advantage"],
-  ["Innovation portfolios: core, adjacent and transformational","Lean startup: experiments, MVPs and pivots inside established firms","Case day: choosing the next growth move for a services company"]]},
+  ["Innovation portfolios: core, adjacent and transformational","Lean startup: experiments, MVPs and pivots inside established firms","Case day: choosing the next growth move for a company"]]},
  {t:"Corporate strategy", cat:"biz", days:[
   ["Corporate vs business-level strategy; parenting advantage","Diversification — related vs unrelated — and the BCG and GE-McKinsey matrices","Vertical integration and outsourcing decisions"],
   ["Mergers and acquisitions: why most destroy value and how some create it","Due diligence and post-merger integration","Strategic alliances, joint ventures and partnering with international firms"],
-  ["International strategy: CAGE distance and global vs local","Entering new markets: exporting, licensing, JV, acquisition or greenfield","Case day: should a contractor expand to a new GCC country?"]]},
+  ["International strategy: CAGE distance and global vs local","Entering new markets: exporting, licensing, JV, acquisition or greenfield","Case day: should a company expand into a new country?"]]},
  {t:"Leading the organization", cat:"ppl", days:[
   ["Organization design: structure follows strategy","Culture as a strategic asset — and how to change it","Leadership styles and leading leaders"],
   ["Decision making under uncertainty: biases and better processes","Negotiation strategy: BATNA, ZOPA and creating value","Influence without authority and managing up"]]},
  {t:"Executing strategy", cat:"ppl", days:[
   ["Why strategies fail in execution","Balanced scorecard and strategy maps","OKRs and cascading goals"],
   ["Portfolio management: turning strategy into the right projects","Leading change — Kotter's eight steps and handling resistance","Governance, boards and stakeholder strategy"],
-  ["Sustainability and ESG as strategy, not compliance","Strategy in the Gulf context — diversification, giga-projects and Vision 2030 opportunities","Case day: writing a one-page strategy for your own company"]]},
+  ["Sustainability and ESG as strategy, not compliance","Strategy in fast-changing economies — diversification, megaprojects and national transformation plans","Case day: writing a one-page strategy for your own company"]]},
  {t:"Operations strategy and process analysis", cat:"mind", days:[
   ["Operations strategy: cost, quality, speed, flexibility — and the trade-offs","Process flow: capacity, bottlenecks and throughput","Little's Law: inventory, flow rate and flow time"],
   ["Utilization, variability and why queues explode near 100%","Process design: make-to-stock, make-to-order, project, job shop and line","Service operations: capacity, waiting lines and customer experience"],
-  ["Process mapping and swimlanes","Theory of constraints and the five focusing steps","Case day: finding the bottleneck in an installation crew"]]},
+  ["Process mapping and swimlanes","Theory of constraints and the five focusing steps","Case day: finding the bottleneck in a real process"]]},
  {t:"Lean", cat:"res", days:[
-  ["The Toyota Production System and lean thinking","The eight wastes (TIMWOODS) on a construction site","Value stream mapping"],
+  ["The Toyota Production System and lean thinking","The eight wastes (TIMWOODS) in offices, factories and projects","Value stream mapping"],
   ["Just-in-time, pull systems and kanban","5S, standard work and visual management","Kaizen, gemba walks and continuous improvement culture"],
-  ["Lean construction: last planner system and pull planning","Takt time, takt planning and line of balance","Lean metrics: lead time, first-pass yield, OEE and PPC"]]},
+  ["Lean in projects: the last planner system and pull planning","Takt time, takt planning and line of balance","Lean metrics: lead time, first-pass yield, OEE and PPC"]]},
  {t:"Quality and Six Sigma", cat:"res", days:[
   ["Total quality management and the cost of quality","Six Sigma and DMAIC","Statistical process control and control charts"],
   ["Process capability: Cp and Cpk","Root cause tools: 5 whys, fishbone, Pareto, FMEA","ISO 9001 and quality management systems"]]},
@@ -2154,7 +2155,7 @@ const MBA = [
   ["Scheduling and dispatching rules","Data-driven decisions: descriptive, predictive and prescriptive analytics","Operations KPIs and dashboards that drive action"]]},
  {t:"Modern operations and integration", cat:"grow", days:[
   ["Digital operations and Industry 4.0: IoT, digital twins, automation","AI in operations: forecasting, predictive maintenance, quality","Sustainable operations and the circular economy"],
-  ["Operational excellence programs that stick","Operations in project-based companies (contracting, MEP, HVAC)","Integration: aligning strategy, operations and projects into one system"],
+  ["Operational excellence programs that stick","Operations in project-based companies","Integration: aligning strategy, operations and projects into one system"],
   ["Capstone: diagnose your company's strategy","Capstone: design an operations improvement plan","Capstone: present it to the board — the story, the numbers, the ask"]]}
 ];
 function lessonsFlat(cid, data){ const out = []; let day = 0; data.forEach((ch, c) => ch.days.forEach(d => { day++; d.forEach((l, k) => out.push({cid, c, day, k, id:`${cid}-${day}-${k}`, raw:l})); })); return out; }
@@ -2164,7 +2165,7 @@ const COURSES = {
     intro:"90 one-minute cartoon lessons, roughly 2 hours of video in total. Scroll it like TikTok: follow the 30-day plan below, or binge ahead. A quick PMP question pops up after every day's lessons, a full test after each chapter, and mock exams at the end. It covers the PMBOK Guide 8th edition structure (the six principles, the seven performance domains: governance, scope, schedule, finance, stakeholders, resources and risk, and the five focus areas) plus agile and hybrid delivery, matched to the 2026 PMP exam: People 33%, Process 41%, Business Environment 26%, with about 40% predictive and 60% agile or hybrid scenarios.",
     note:"An independent study course written for Mind Stash, not affiliated with PMI. PMP and PMBOK are marks of the Project Management Institute. Practice questions are AI-generated: use them for practice, and check anything important against PMI's own materials.",
     pass:"PMI doesn't publish a pass mark. Many candidates aim for 70 to 75% or more on good practice exams before booking.",
-    learner:"an engineer and project manager at an HVAC and contracting company in Saudi Arabia, studying for the 2026 PMP exam",
+    learner:"a working project manager studying for the 2026 PMP exam who wants knowledge that works in any industry",
     words:"150 to 210", role:"PMP exam coach", ending:'"Exam tip:" and one sharp tip on how this shows up in PMP questions',
     style:"in the style of the 2026 PMP exam (aligned with the PMBOK Guide 8th edition: six principles — holistic view, value, quality, accountable leadership, sustainability, empowered culture; seven performance domains — governance, scope, schedule, finance, stakeholders, resources, risk; five focus areas — initiating, planning, executing, monitoring and controlling, closing — and the 2026 Examination Content Outline)",
     rules:"Scenario-based (2 to 4 sentences, a project manager in a realistic situation), then a clear question like \"What should the project manager do FIRST/NEXT?\" or \"What is the BEST response?\". Include a few calculation questions (EVM, critical path, float, PERT, communication channels) where they fit. Exactly 4 options; one is clearly best by PMI's mindset (servant leadership, collaborate before escalating, analyze before acting, follow the process, value focus, ethics).",
@@ -2172,13 +2173,13 @@ const COURSES = {
     domainField:'"domain":"People|Process|Business Environment","approach":"predictive|agile|hybrid"', defDomain:"Process"},
   mba:{key:"mba", data:MBA, store:"course_mba", title:"MBA: Strategy & Operations", short:"MBA", plan:45, mins:2.5, color:"#5B45C2", grad:"linear-gradient(120deg,#5B45C2,#D2306A)",
     domains:{Strategy:45, Operations:40, Foundations:15}, mocks:[[50, 75, "Final exam", "50 case questions · 75 minutes"]],
-    intro:"An MBA-level concentration in strategy and operations: 117 deeper video lessons of about 2 to 3 minutes, built the way a good business school runs the concentration. It starts with the core you need (accounting, finance, economics, markets), goes deep into competitive and corporate strategy, leadership and execution, then operations: process analysis, lean, Six Sigma, supply chain, planning and analytics. Case days and a capstone make you apply it to a contracting, MEP or HVAC company. Follow the 45-day plan below: a case question after every day, a test after each chapter, a final exam at the end.",
+    intro:"An MBA-level concentration in strategy and operations: 117 deeper video lessons of about 2 to 3 minutes, built the way a good business school runs the concentration. It starts with the core you need (accounting, finance, economics, markets), goes deep into competitive and corporate strategy, leadership and execution, then operations: process analysis, lean, Six Sigma, supply chain, planning and analytics. Case days and a capstone make you apply it to real companies across many industries, so it works wherever your career goes. Follow the 45-day plan below: a case question after every day, a test after each chapter, a final exam at the end.",
     note:"An independent study course written for Mind Stash. It gives you the knowledge of an MBA concentration, not the degree itself. Questions are AI-generated: use them for practice and check anything important against a good textbook.",
     pass:"Aim for 75% or more before moving on: it means you can apply the ideas, not just recall them.",
-    learner:"a project manager at an HVAC and contracting company in Saudi Arabia, studying an MBA-level concentration in strategy and operations instead of a paid MBA",
-    words:"230 to 320", role:"top business school MBA professor", ending:'"Use it at work:" and one concrete way to apply this tomorrow in a contracting or HVAC company',
+    learner:"a working professional studying an MBA-level concentration in strategy and operations instead of a paid MBA, who wants knowledge that works in any industry",
+    words:"230 to 320", role:"top business school MBA professor", ending:'"Use it at work:" and one concrete way to apply this tomorrow, in any industry',
     style:"in the style of a top business school MBA final exam in strategy and operations management",
-    rules:"Short business cases (2 to 4 sentences, often a contracting, construction, manufacturing or service company), then a clear question asking for the best analysis, decision or calculation. Include some calculation questions (break-even, NPV, WACC, ratios, Little's Law, bottlenecks, utilization, EOQ, safety stock, Cpk) where they fit. Exactly 4 options; one clearly best by established theory (Porter, RBV/VRIO, corporate strategy, lean, Six Sigma, supply chain management).",
+    rules:"Short business cases (2 to 4 sentences, from a wide range of industries: technology, healthcare, manufacturing, retail, services, energy, construction, public sector), then a clear question asking for the best analysis, decision or calculation. Include some calculation questions (break-even, NPV, WACC, ratios, Little's Law, bottlenecks, utilization, EOQ, safety stock, Cpk) where they fit. Exactly 4 options; one clearly best by established theory (Porter, RBV/VRIO, corporate strategy, lean, Six Sigma, supply chain management).",
     mix:"Mix: about 45% strategy, 40% operations, 15% accounting, finance and economics foundations.",
     domainField:'"domain":"Strategy|Operations|Foundations","approach":"concept|calculation|case"', defDomain:"Operations"}
 };
@@ -2187,7 +2188,9 @@ const CD = () => COURSES[CK].data; const CR = () => COURSES[CK];
 Object.values(COURSES).forEach(co => { co.lessons = lessonsFlat(co.key, co.data); co.days = co.lessons[co.lessons.length - 1].day; });
 const CL = () => CR().lessons; const CN = () => CR().days;
 let course = ls.get("course", {start:"", tests:{}, mock:null});
-function useCourse(k){ if (!COURSES[k]) return; CK = k; course = ls.get(COURSES[k].store, {start:"", tests:{}, mock:null}); if (course.deep === undefined) course.deep = k === "mba"; }
+function useCourse(k){ if (!COURSES[k]) return; CK = k; course = ls.get(COURSES[k].store, {start:"", tests:{}, mock:null}); if (course.deep === undefined) course.deep = true; }
+if (!ls.get("generalV1", false)){ ls.set("generalV1", true); ["vscripts","vboards","deepCache","pracCache","pmpQ"].forEach(k => { try { localStorage.removeItem("ms." + k); } catch(e){} }); }
+if (!ls.get("pmpDeepOn", false)){ ls.set("pmpDeepOn", true); const st = ls.get("course", null); if (st){ st.deep = true; ls.set("course", st); } }
 function saveCourse(){ ls.set(CR().store, course); }
 setTimeout(() => Object.values(COURSES).forEach(co => co.lessons.forEach(L => lessonIdea(L))), 0);
 /* study plan and progress dashboard */
@@ -2264,6 +2267,7 @@ function renderCourse(){
    <p class="note" style="margin:0 0 4px">${course.deep ? "Deep mode: each lesson's video, then its deep dive: the theory, the step-by-step method with formulas, a worked example, practice problems you solve and get checked, a mini case and discussion questions, plus a graded case assignment per chapter. The closest this gets to doing the real thing." : "Scroll mode: the videos, quick questions and tests. Switch to Deep mode for readings, worked examples, cases and graded assignments."}</p>
    ${dashHTML()}
    <button class="btn pri" id="cGo" style="--c:${co.color};width:100%;justify-content:center;margin-top:14px;height:52px">${d > CN() ? "Review any lesson below" : done ? "Continue: watch today's lessons" : "Start the course"}</button>
+   ${(() => { const n = ls.get("rev_" + co.key, []).length; return n ? `<button class="btn" id="cReview" style="width:100%;justify-content:center;margin-top:10px">Review my mistakes (${n}) · they come back until you get each right twice</button>` : ""; })()}
    <div class="pgrid" style="margin-top:12px">${co.mocks.map(([n, m, t, d2], k) => `<button data-mock="${n}" style="--c:${["#2D4BD8","#D2306A"][k % 2]}"><span class="d"></span><b>${t}</b><span>${d2}</span></button>`).join("")}</div>
    ${course.mock && course.mock.done ? `<p class="note" style="margin-top:8px">Last mock: ${course.mock.score}% (${course.mock.right}/${course.mock.n}).</p>` : course.mock && !course.mock.done ? `<p class="note" style="margin-top:8px">You have a mock exam in progress (${course.mock.a.filter(x => x != null).length}/${course.mock.n}). Tap it to continue.</p>` : ""}
    <div id="cChapters"></div>
@@ -2272,6 +2276,7 @@ function renderCourse(){
   v.querySelectorAll("#modeSeg button").forEach(b => b.onclick = () => { course.deep = b.dataset.m === "deep"; saveCourse(); renderCourse(); });
   v.querySelector("#cGo").onclick = () => { if (!course.start){ course.start = dkey(); saveCourse(); } const ls2 = dayLessons(Math.min(d, CN())); const first = ls2.find(i => !lessonDone(i.id)) || ls2[0]; watchFrom(first, ls2.map(i => i.id)); };
   v.querySelectorAll("[data-mock]").forEach(b => b.onclick = () => startExam(+b.dataset.mock));
+  const rv = v.querySelector("#cReview"); if (rv) rv.onclick = startReview;
   const box = v.querySelector("#cChapters"); let day = 0;
   PMP.forEach((ch, c) => {
     const sec = document.createElement("div"); sec.innerHTML = `<div class="sec"><span></span><small></small></div>`;
@@ -2305,6 +2310,11 @@ Return ONLY a JSON array: [{"q":"...","o":["A","B","C","D"],"a":0,"why":"2 to 3 
     .map(x => ({q:S(x.q, 900), o:x.o.map(o => S(o, 300)), a:+x.a, why:S(x.why, 700), domain:co.domains[x.domain] ? x.domain : co.defDomain, approach:S(x.approach, 12)}));
 }
 let EX = null;
+function revAdd(cid, q){ const k = "rev_" + cid; const d = ls.get(k, []); if (d.some(x => x.q === q.q)) return; d.push({q:q.q, o:q.o, a:q.a, why:q.why, domain:q.domain, approach:q.approach, ok:0}); ls.set(k, d.slice(-200)); }
+function revDone(cid, q, right){ const k = "rev_" + cid; let d = ls.get(k, []); const x = d.find(y => y.q === q.q); if (!x) return; if (right){ x.ok = (x.ok || 0) + 1; if (x.ok >= 2) d = d.filter(y => y !== x); } else x.ok = 0; ls.set(k, d); }
+function startReview(){ const d = ls.get("rev_" + CK, []); if (!d.length){ toast("No mistakes to review yet. Nice."); return; }
+  const qs = d.slice().sort(() => Math.random() - .5).slice(0, 15).map(x => ({...x}));
+  EX = {n:qs.length, cid:CK, chapter:-1, review:true, qs, a:[], flag:[], i:0, t0:Date.now(), mins:qs.length * 2, done:false}; go("exam"); renderExam(); }
 async function startExam(n, chapter){
   if (!sample){ openSettings(); toast("Add your free AI key first"); return; }
   if (n !== 10 && course.mock && !course.mock.done && course.mock.n === n && (course.mock.cid || "pmp") === CK){ EX = course.mock; }
@@ -2323,7 +2333,7 @@ let exTick = null;
 function renderExam(){
   const v = $("#vExam"); clearInterval(exTick); if (!EX) return go("course");
   if (EX.cid && EX.cid !== CK) useCourse(EX.cid); const mk = CR().mocks.find(m => m[0] === EX.n);
-  const title = EX.chapter != null ? "Chapter test: " + CD()[EX.chapter].t : CR().short + " · " + (mk ? mk[2] : "Exam");
+  const title = EX.review ? "Review your mistakes" : EX.chapter != null ? "Chapter test: " + CD()[EX.chapter].t : CR().short + " · " + (mk ? mk[2] : "Exam");
   if (EX.i >= EX.qs.length){
     v.innerHTML = `<div class="hello"><h1></h1><p>Writing your questions… <span class="dots"><i></i><i></i><i></i></span></p></div>`; v.querySelector("h1").textContent = title; fillExam(); return; }
   const q = EX.qs[EX.i]; const ans = EX.a[EX.i];
@@ -2341,7 +2351,7 @@ function renderExam(){
     b.textContent = String.fromCharCode(65 + j) + ". " + o;
     if (ans === j){ b.style.background = "var(--c)"; b.style.color = "#fff"; }
     if (chapterMode && ans != null){ if (j === q.a){ b.style.background = "#0C8A6E"; b.style.color = "#fff"; } else if (j === ans){ b.style.background = "#d23a3a"; b.style.color = "#fff"; } }
-    b.onclick = () => { if (chapterMode && ans != null) return; EX.a[EX.i] = j; if (EX.n !== 10) saveCourse(); renderExam(); };
+    b.onclick = () => { if (chapterMode && ans != null) return; EX.a[EX.i] = j; if (EX.review) revDone(EX.cid, q, j === q.a); else if (chapterMode && j !== q.a) revAdd(EX.cid || CK, q); if (EX.n !== 10) saveCourse(); renderExam(); };
     v.querySelector(".opts").append(b); });
   if (chapterMode && ans != null){ const w = document.createElement("div"); w.className = "coach"; w.innerHTML = `<b>${ans === q.a ? "Correct" : "Not quite. The best answer is " + String.fromCharCode(65 + q.a)}</b><span></span>`; w.querySelector("span").textContent = q.why; v.querySelector("[data-why]").append(w); }
   v.querySelector("[data-prev]").onclick = () => { EX.i--; renderExam(); };
@@ -2357,7 +2367,8 @@ function finishExam(){
   const qs = EX.qs.slice(0, EX.n); const right = qs.filter((q, j) => EX.a[j] === q.a).length; const score = Math.round(right / Math.max(1, qs.length) * 100);
   const byD = {}; qs.forEach((q, j) => { byD[q.domain] = byD[q.domain] || [0, 0]; byD[q.domain][1]++; if (EX.a[j] === q.a) byD[q.domain][0]++; });
   EX.done = true; EX.score = score; EX.right = right;
-  if (EX.chapter != null) course.tests[EX.chapter] = {score, at:Date.now()}; else course.mock = EX; saveCourse();
+  if (!EX.review && EX.chapter == null) qs.forEach((q, j) => { if (EX.a[j] !== q.a) revAdd(EX.cid || CK, q); });
+  if (EX.review){} else if (EX.chapter != null) course.tests[EX.chapter] = {score, at:Date.now()}; else course.mock = EX; saveCourse();
   const v = $("#vExam"); v.innerHTML = `<div class="hello"><h1>${EX.chapter != null ? "Chapter test done" : "Exam done"}</h1></div>
     <div class="result"><div class="sc">${score}<small>%</small></div><p style="margin:8px 0 0;font-weight:600">${right} of ${qs.length} correct. ${score >= 75 ? "Strong. You're in good shape for this." : score >= 60 ? "Close. Review the misses below and retake." : "Keep going: rewatch the lessons for your weakest area, then retake."}</p></div>
     <div class="sec">By domain</div><div data-dom></div><div class="sec">Review your answers</div><div data-rev></div>
@@ -2385,12 +2396,12 @@ async function deepDive(i){
   try {
     const r = await sample(`You are a ${L.role || "top business school professor"} writing the core reading for one session of a ${L.course || "course"} (chapter "${L.chapter || ""}").
 Session: "${i.title}". Key points: ${L.points || i.title}.
-The reader is ${L.learner || "a project manager at a contracting company in Saudi Arabia"}. Write like the best business-school course notes: rigorous, clear, practical. About 900 to 1300 words. Plain text only, no markdown symbols.
+The reader is ${L.learner || "a working professional who wants knowledge that works in any industry"}. Write like the best business-school course notes: rigorous, clear, practical. About 900 to 1300 words. Plain text only, no markdown symbols.
 Use exactly these section labels, each at the start of its own paragraph, in capitals followed by a colon:
 THE BIG IDEA: what it is and why it matters, in 2 short paragraphs.
 HOW IT WORKS: the theory, models or formulas in depth. Name the thinkers or sources correctly (for example Porter, Barney, Goldratt, Ohno, PMI). List lines start with "• ".
 THE METHOD: the exact step-by-step procedure he can follow at work, as numbered lines "1. ", "2. " and so on, including every formula written out in words and symbols.
-WORKED EXAMPLE: a numeric or step-by-step example with realistic numbers from a contracting, MEP or HVAC company, fully worked.
+WORKED EXAMPLE: a numeric or step-by-step example with realistic numbers, fully worked. Pick an industry that fits the topic best (vary it: IT, healthcare, manufacturing, construction, energy, finance, retail, public sector).
 COMMON MISTAKES: 3 to 4 lines starting with "• ".
 MINI CASE: a 120 to 180 word business case that ends with a decision to make.
 DISCUSSION QUESTIONS: 3 lines starting with "• " that a professor would ask in class about the case.
@@ -2425,7 +2436,7 @@ function practiceBox(i, reading){
     ps.append(d); }); };
   if (pracCache[i.id]) render(pracCache[i.id]);
   gen.onclick = async () => { gen.disabled = true; gen.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>Writing problems';
-    try { const r = await sample(`Based on this lesson reading, write 3 practice problems that make the learner APPLY the method (calculations with realistic numbers where the topic allows, otherwise a short applied scenario from a contracting, MEP or HVAC company). Increasing difficulty. Each has a complete worked solution with every step and the final answer.
+    try { const r = await sample(`Based on this lesson reading, write 3 practice problems that make the learner APPLY the method (calculations with realistic numbers where the topic allows, otherwise a short applied scenario; use a different industry for each problem). Increasing difficulty. Each has a complete worked solution with every step and the final answer.
 Lesson: "${i.title}". Reading:\n${reading.slice(0, 6000)}
 Return ONLY JSON: [{"q":"...","solution":"step by step... Final answer: ..."}]`, {});
       const t = r.text || ""; const arr = JSON.parse(t.slice(t.indexOf("["), t.lastIndexOf("]") + 1)).filter(x => x && x.q && x.solution).slice(0, 3).map(x => ({q:String(x.q).slice(0, 1500), solution:String(x.solution).slice(0, 3000)}));
@@ -2466,7 +2477,7 @@ Grade it on: use of the right frameworks, quality of analysis, use of numbers, c
   if (A) return draw();
   v.innerHTML = `<div class="hello"><h1>Case assignment</h1><p>Writing a case for you… <span class="dots"><i></i><i></i><i></i></span></p></div>`;
   try { const r = await sample(`Write an original business-school style case for ${co.title}, chapter "${ch.t}" (topics: ${ch.days.flat().join("; ")}).
-Setting: a realistic company in Saudi Arabia or the Gulf (contracting, MEP, HVAC, manufacturing or services). 300 to 450 words, with concrete numbers and a clear dilemma for the manager. Then 3 assignment questions that require applying the chapter's frameworks and some calculation.
+Setting: a realistic company in any industry (vary it: technology, healthcare, manufacturing, retail, energy, logistics, finance, construction, public sector), anywhere in the world. 300 to 450 words, with concrete numbers and a clear dilemma for the manager. Then 3 assignment questions that require applying the chapter's frameworks and some calculation.
 Return ONLY JSON: {"case":"...", "qs":["...","...","..."]}`, {});
     const t = r.text || ""; const o = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
     if (!o.case || !Array.isArray(o.qs)) throw 0;
@@ -2509,24 +2520,30 @@ async function arReader(i){
 const W = {ids:[], cur:-1, gen:0, src:null, paused:false, scripts:ls.get("vscripts", {}), obs:null, more:null, counted:new Set(), raf:0, nat:false};
 const VSTYLE = "You are the narrator of a short, gripping vertical video, like the very best storytellers on TikTok, YouTube and documentary podcasts. Read the user's text exactly as written, word for word. Speak with real energy and warmth: hook the listener in the first line, vary your pace, lean into the drama, pause a beat before the twist, and finish with conviction. Sound like a confident, charismatic man talking to a friend, never flat, never robotic. Never speak these instructions.";
 function wBase(i){ return [i.hook, i.story, i.why, (i.use || [])[0]].filter(Boolean).join(" ") || String(i.body || "").replace(/^[A-Z][A-Z '’-]{2,}:\s*/gm, "").replace(/\n+/g, " ").slice(0, 1200); }
+function videoAR(i){ const o = i && (ls.get("vlo", {})[i.id]); if (o) return o === "ar"; return AR(); } // each video can be switched on its own
+function lessonDeep(i){ if (!i.lesson) return false; const st = ls.get(COURSES[i.lesson.cid] ? COURSES[i.lesson.cid].store : "course", {}); return st.deep !== false; }
+function vKey(i){ return i.id + (videoAR(i) ? "|ar" : "|en") + (lessonDeep(i) ? "|deep" : ""); }
 async function wScript(i){
-  if (W.scripts[i.id]) return W.scripts[i.id];
-  if (wScript.p && wScript.p[i.id]) return wScript.p[i.id];
+  const K = vKey(i);
+  if (W.scripts[K]) return W.scripts[K];
+  if (wScript.p && wScript.p[K]) return wScript.p[K];
   wScript.p = wScript.p || {};
   const base = wBase(i);
   if (!sample) return base;
-  if (i.lesson) return wScript.p[i.id] = sample(`You are a brilliant, warm ${i.lesson.role || "PMP exam coach"} making a short vertical video lesson.
+  const langRule = videoAR(i) && !AR() ? AR_RULE : (!videoAR(i) && AR() ? "\n\nWrite the voiceover in English." : "");
+  const deep = lessonDeep(i);
+  if (i.lesson) return wScript.p[K] = sample(`You are a brilliant, warm ${i.lesson.role || "PMP exam coach"} making a ${deep ? "deep, complete 3 to 4 minute" : "short"} vertical video lesson.
 Lesson (chapter "${i.lesson.chapter}" of the course "${i.lesson.course || "PMP in 30 days"}"): "${i.title}". Key points: ${i.lesson.points || i.title}.
-The learner is ${i.lesson.learner || "an engineer at an HVAC and contracting company in Saudi Arabia, studying for the 2026 PMP exam"}.
+The learner is ${i.lesson.learner || "a working project manager studying for the PMP"}.
 - Open with a hook in one short sentence.
-- Teach the concept clearly and correctly, in your own words, with one short realistic story from a construction or HVAC project.
+- Teach the concept clearly and correctly, in your own words, with one short realistic story from a real-world project or company, choosing a different industry each time (for example IT, healthcare, manufacturing, construction, energy, finance, retail, government).
 - Give any key definitions, formulas or steps exactly right.
-- End with ${i.lesson.ending || '"Exam tip:" and one sharp tip on how this shows up in PMP questions'}.
-${i.lesson.words || "150 to 210"} words. Plain spoken English, short sentences, no lists, no emoji, no stage directions. Do not quote any book.
-Return only the voiceover text.`, {})
-    .then(r => { const t = (r.text || "").replace(/[*#_`]/g, "").replace(/\s+/g, " ").trim(); const out = t.split(/\s+/).length > 60 ? t : base; W.scripts[i.id] = out; ls.set("vscripts", W.scripts); return out; })
+${deep ? "- Go deep: explain the theory, then walk through the exact method step by step (say every formula in words), then work one example with realistic numbers out loud, then name the common mistake people make.\n" : ""}- End with ${i.lesson.ending || '"Exam tip:" and one sharp tip on how this shows up in PMP questions'}.
+${deep ? "380 to 520" : (i.lesson.words || "150 to 210")} words. Plain spoken language, short sentences, no lists, no emoji, no stage directions. Do not quote any book.
+Return only the voiceover text.${langRule}`, {fast:true})
+    .then(r => { const t = (r.text || "").replace(/[*#_`]/g, "").replace(/\s+/g, " ").trim(); const out = t.split(/\s+/).length > 60 ? t : base; W.scripts[K] = out; const ks = Object.keys(W.scripts); if (ks.length > 200) ks.slice(0, ks.length - 200).forEach(k => delete W.scripts[k]); ls.set("vscripts", W.scripts); return out; })
     .catch(() => base);
-  return wScript.p[i.id] = sample(`Turn this idea into the voiceover for a 45 to 60 second vertical video (TikTok or Reels style) for an adult man who wants to grow.
+  return wScript.p[K] = sample(`Turn this idea into the voiceover for a 45 to 60 second vertical video (TikTok or Reels style) for an adult man who wants to grow.
 - First sentence: a hook that stops the scroll (a surprising fact, a bold claim or a question).
 - Then tell the story vividly in short spoken sentences, build to the twist.
 - Then the lesson, and one punchy way he can use it today, with the exact words to say if that fits.
@@ -2536,14 +2553,31 @@ Return only the voiceover text.`, {})
 Title: ${i.title}
 Source: ${base.slice(0, 2500)}
 
-Return only the voiceover text.`, {fast:true})
+Return only the voiceover text.${langRule}`, {fast:true})
     .then(r => { const t = (r.text || "").replace(/[*#_`]/g, "").replace(/\s+/g, " ").trim(); const out = t.split(/\s+/).length > 40 ? t : base;
-      W.scripts[i.id] = out; const ks = Object.keys(W.scripts); if (ks.length > 150) ks.slice(0, ks.length - 150).forEach(k => delete W.scripts[k]); ls.set("vscripts", W.scripts); return out; })
+      W.scripts[K] = out; const ks = Object.keys(W.scripts); if (ks.length > 150) ks.slice(0, ks.length - 150).forEach(k => delete W.scripts[k]); ls.set("vscripts", W.scripts); return out; })
     .catch(() => base);
 }
-function wSents(t){ return (t.match(/[^.!?]+[.!?]+["”’]?|[^.!?]+$/g) || [t]).map(s => s.trim()).filter(Boolean); }
+function wSents(t){ return (t.match(/[^.!?؟]+[.!?؟]+["”’]?|[^.!?؟]+$/g) || [t]).map(s => s.trim()).filter(Boolean); }
 function wPick(){
-  const have = new Set(W.ids);
+  W.pre = W.pre || [];
+  while (W.pre.length){ const id = W.pre.shift(); if (!W.ids.includes(id) && byId.has(id)){ setTimeout(warm, 1500); return byId.get(id); } }
+  return wPick0();
+}
+async function warm(){
+  if (warm.busy || !sample) return; warm.busy = true; W.pre = W.pre || [];
+  try {
+    const list = [];
+    Object.values(COURSES).forEach(co => { const st = ls.get(co.store, {}); if (!st.start) return; co.lessons.filter(L => !lessonDone(L.id)).slice(0, 2).forEach(L => list.push(lessonIdea(L))); });
+    let guard = 0; while (W.pre.length < 3 && guard++ < 6){ const i = wPick0(); if (!i) break; if (!W.pre.includes(i.id)) W.pre.push(i.id); }
+    W.pre.forEach(id => list.push(byId.get(id)));
+    for (const i of list){ if (!i) continue;
+      const t = await wScript(i); await toonBoard(i, t).catch(()=>{});
+      if (SS.cloudOK()) await SS.getBuf(t, VSTYLE).catch(()=>{}); else if (piperOn() && PV.ready) await piperBuf(wSents(t)[0], SS.ctx()).catch(()=>{}); }
+  } catch(e){} finally { warm.busy = false; }
+}
+function wPick0(){
+  const have = new Set([...W.ids, ...(W.pre || [])]);
   const un = pool.filter(i => !have.has(i.id) && !state.seen[i.id]);
   if (un.length < 8) maybeGenerate();
   const fresh = un.filter(i => i.gen); if (fresh.length && Math.random() < .5) return fresh[0];
@@ -2574,6 +2608,7 @@ function wSlide(i){
      <button data-a="ask">${WI.ask}<span>Ask</span></button>
      ${moveOf(i) ? `<button data-a="mission" aria-pressed="${missions.has(i.id)}">${SV.target}<span>Mission</span></button>` : ""}
      ${i.lesson ? `<button data-a="deep">${WI.read}<span>Deep dive</span></button>` : ""}
+     <button data-a="lang"><b class="wlang">${videoAR(i) ? "EN" : "ع"}</b><span>${videoAR(i) ? "English" : "عربي"}</span></button>
      <button data-a="voice">${WI.voice}<span>Voice</span></button>
    </div>
    <div class="wplay" aria-hidden="true">${SV.play}<b>Tap to play</b></div>
@@ -2604,7 +2639,7 @@ async function wQuizShow(s){
     b.onclick = e => { e.stopPropagation(); if (box.dataset.done) return; box.dataset.done = "1";
       [...box.querySelectorAll(".wqo button")].forEach((x, k) => x.classList.add(k === q.a ? "ok" : k === j ? "no" : "dim"));
       const w = box.querySelector(".wqw"); w.textContent = (j === q.a ? "Correct! " : "Not quite. ") + q.why;
-      const sc = ls.get("quick_" + cid, {r:0, n:0}); sc.n++; if (j === q.a) sc.r++; ls.set("quick_" + cid, sc); };
+      const sc = ls.get("quick_" + cid, {r:0, n:0}); sc.n++; if (j === q.a) sc.r++; else revAdd(cid, q); ls.set("quick_" + cid, sc); };
     box.querySelector(".wqo").append(b); });
 }
 function wFill(n){
@@ -2639,15 +2674,17 @@ async function wPlay(idx){
   vb.textContent = "Drawing your cartoon…";
   const boardP = toonBoard(i, text).catch(() => null);
   const sents = wSents(text); const lens = sents.map(x => x.length + 8); const total = lens.reduce((a, b) => a + b, 0);
-  const next = $("#wfeed").children[idx + 1]; if (next && byId.get(next.dataset.id)){ const ni = byId.get(next.dataset.id); wScript(ni).then(t => toonBoard(ni, t)).catch(()=>{}); }
-  const ended = () => { if (g !== W.gen) return; cancelAnimationFrame(W.raf); s.classList.remove("playing"); s.classList.add("ended"); bar.style.width = "100%"; wCount(i); };
+  const next = $("#wfeed").children[idx + 1];
+  [1, 2].forEach(o => { const n2 = $("#wfeed").children[idx + o]; const ni = n2 && byId.get(n2.dataset.id); if (!ni) return;
+    wScript(ni).then(t => { toonBoard(ni, t).catch(()=>{}); if (o === 1 && SS.cloudOK()) SS.getBuf(t, VSTYLE).catch(()=>{}); else if (o === 1 && piperOn()) piperBuf(wSents(t)[0], SS.ctx()).catch(()=>{}); }).catch(()=>{}); });
+  const ended = () => { setTimeout(warm, 400); if (g !== W.gen) return; cancelAnimationFrame(W.raf); s.classList.remove("playing"); s.classList.add("ended"); bar.style.width = "100%"; wCount(i); };
   let buf = null;
   const bufP = SS.cloudOK() ? SS.getBuf(text, VSTYLE).catch(() => null) : Promise.resolve(null);
-  const [board, b2] = await Promise.all([boardP, bufP]); buf = b2;
+  buf = await bufP;
   if (g !== W.gen) return;
   const stage = s.querySelector(".wstage"); const hex = CATS[i.cat].hex; W.k = 0; W.kT0 = performance.now(); const T0 = performance.now();
+  let board = null; boardP.then(bd => { if (g !== W.gen || !bd) return; board = bd; s.classList.add("toon"); cancelAnimationFrame(W.draw); draw(); });
   const draw = () => { if (g !== W.gen) return; if (board && !W.paused){ const now = performance.now(); stage.innerHTML = toonFrame(board[Math.min(W.k, board.length - 1)], (now - W.kT0) / 1000, (now - T0) / 1000, hex); } W.draw = requestAnimationFrame(draw); };
-  if (board){ s.classList.add("toon"); cancelAnimationFrame(W.draw); draw(); }
   if (buf){
     vb.textContent = AR() ? "صوت طبيعي" : ls.get("cloudVoice", "Charon") + " · natural voice"; W.nat = false;
     const ctx = SS.ctx(); const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); W.src = src;
@@ -2657,7 +2694,6 @@ async function wPlay(idx){
       if (k !== W.k){ W.k = k; W.kT0 = performance.now(); }
       wCaption(s, sents, k, (pos - acc) / lens[k]); if (p > .6) wCount(i); W.raf = requestAnimationFrame(tick); };
     tick();
-    if (next && byId.get(next.dataset.id)) setTimeout(() => { if (g === W.gen) wScript(byId.get(next.dataset.id)).then(t => SS.getBuf(t, VSTYLE)).catch(()=>{}); }, Math.min(15000, D * 500));
     return;
   }
   // unlimited free voice on the phone (Piper), sentence by sentence
@@ -2725,6 +2761,7 @@ function watchFrom(i, list){
   wStop(); W.cur = -1; go("watch");
   requestAnimationFrame(() => { first.scrollIntoView({block:"start"}); });
 }
+setTimeout(() => warm(), 5000);
 function closeWatch(){ wStop(); document.body.classList.remove("watching"); }
 $("#wfeed").addEventListener("click", e => {
   const s = e.target.closest(".wslide"); if (!s) return; const i = byId.get(s.dataset.id); if (!i) return;
@@ -2737,6 +2774,9 @@ $("#wfeed").addEventListener("click", e => {
   else if (a === "ask"){ wStop(); chatCtx = i; if (sample && (SR || glWanted())) openLive("What did you make of that one? Ask me anything about it."); else { go("talk"); } }
   else if (a === "mission"){ acceptMission(i); b.setAttribute("aria-pressed", true); }
   else if (a === "voice"){ wStop(); openSettings(); }
+  else if (a === "lang"){ const lo = ls.get("vlo", {}); lo[i.id] = videoAR(i) ? "en" : "ar"; const ks = Object.keys(lo); if (ks.length > 500) delete lo[ks[0]]; ls.set("vlo", lo);
+    b.querySelector("b").textContent = videoAR(i) ? "EN" : "ع"; b.querySelector("span").textContent = videoAR(i) ? "English" : "عربي";
+    const c2 = s.querySelector(".wcap"); if (c2) delete c2.dataset.k; s.classList.remove("toon"); toast(videoAR(i) ? "هذا الفيديو بالعربية" : "This video in English"); wPlay([...$("#wfeed").children].indexOf(s)); }
   else if (a === "deep"){ wStop(); s.classList.remove("playing"); deepDive(i); }
   else if (a === "again"){ wPlay([...$("#wfeed").children].indexOf(s)); }
 });
