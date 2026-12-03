@@ -433,6 +433,7 @@ nav.tabs .in{padding:6px}
   <div class="seg" id="themeSeg"><button data-th="auto">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div>
   <b>Voice</b>
   <select id="voiceSel" style="width:100%;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:0 12px;font-size:16px;margin:8px 0 6px"></select>
+  <label style="display:flex;gap:10px;align-items:center;margin:10px 0 4px;font-size:15px"><input type="checkbox" id="liveFast" style="width:22px;height:22px"> Faster replies in voice conversations (uses the phone's voice instead of the natural British one)</label>
   <button class="btn" id="voiceTest" style="margin-bottom:14px">Test the voice</button>
   <b>Reading voice speed</b>
   <div class="seg" id="rateSeg"><button data-r="0.85">Slow</button><button data-r="1">Normal</button><button data-r="1.2">Fast</button></div>
@@ -507,11 +508,12 @@ const SS = (() => {
     for (let i = 0; i < n; i++){ let v = bin.charCodeAt(2*i) | (bin.charCodeAt(2*i+1) << 8); if (v >= 32768) v -= 65536; ch[i] = v / 32768; }
     return buf;
   }
+  function prefetch(){ queue.slice(0, 3).forEach(x => { if (!x.p) x.p = fetchAudio(x.u.text); }); }
   function pump(){
     if (playing || !queue.length) return;
     const g = gen, it = queue.shift(); playing = it;
     if (!it.p) it.p = fetchAudio(it.u.text);
-    if (queue[0] && !queue[0].p) queue[0].p = fetchAudio(queue[0].u.text);
+    prefetch();
     it.p.then(buf => { if (g !== gen) return; const c = actx(); const s = c.createBufferSource(); s.buffer = buf; s.connect(c.destination); it.src = s;
       s.onended = () => { if (g !== gen) return; playing = null; try { it.u.onend && it.u.onend({}); } catch(e){} pump(); };
       try { it.u.onstart && it.u.onstart({}); } catch(e){} s.start(); })
@@ -523,10 +525,10 @@ const SS = (() => {
   }
   return {
     speak(u){
-      if (!useCloud()){ nativeSS && nativeSS.speak(u); return; }
+      if (!useCloud() || (u._fast && nativeSS)){ nativeSS && nativeSS.speak(u); return; }
       try { actx(); } catch(e){ nativeSS && nativeSS.speak(u); return; }
       if (!String(u.text || "").trim()){ setTimeout(() => { try { u.onend && u.onend({}); } catch(e){} }, 0); return; }
-      queue.push({u}); if (queue.length <= 2 && playing) queue[queue.length-1].p = queue[queue.length-1].p || fetchAudio(u.text); pump();
+      queue.push({u}); prefetch(); pump();
     },
     cancel(){
       gen++; const all = [...(playing ? [playing] : []), ...queue]; queue = [];
@@ -1195,10 +1197,11 @@ function fillVoices(){
 try { SS.onvoiceschanged = fillVoices; } catch(e){}
 setTimeout(fillVoices, 300);
 $("#voiceSel").addEventListener("change", e => ls.set("voice", e.target.value));
+$("#liveFast").checked = !!ls.get("liveFast", false); $("#liveFast").addEventListener("change", e => ls.set("liveFast", e.target.checked));
 $("#voiceTest").addEventListener("click", () => { try { SS.cancel(); SS.speak(mkUtter("Hello there. Right, what's on your mind today?")); } catch(e){ toast("Voice isn't available on this device"); } });
 
 /* ---------- live voice conversation ---------- */
-const LIVE_RULES = `\nYou are now in a LIVE VOICE conversation: everything you write is spoken aloud by a British voice. Speak in natural flowing sentences, like talking to a friend over coffee. No lists, bullets, symbols, headings or emoji. Keep each turn to roughly 60 to 160 words unless he asks you to go deeper or explain fully, in which case take the room you need. Bring ideas alive with a vivid example or short story. When it fits, end with a question or an invitation so the conversation keeps flowing.`;
+const LIVE_RULES = `\nYou are now in a LIVE VOICE conversation: everything you write is spoken aloud by a British voice. Speak in natural flowing sentences, like talking to a friend over coffee. No lists, bullets, symbols, headings or emoji. Keep each turn short and punchy: about 40 to 90 words, and make your first sentence short so you can start talking straight away. If he asks you to go deeper or explain fully, take the room you need. Bring ideas alive with a vivid example or short story. When it fits, end with a question or an invitation so the conversation keeps flowing.`;
 const live = {on:false, rec:null, busy:false, q:0, streamDone:true};
 function liveSet(s, label, hint){ $("#live").dataset.s = s; $("#liveSt").textContent = label; if (hint !== undefined) $("#liveHint").textContent = hint; }
 function liveCap(cls, text){ const d = document.createElement("div"); d.className = cls; d.textContent = text; $("#liveCap").append(d); $("#liveCap").scrollTop = 1e9; return d; }
@@ -1304,10 +1307,10 @@ async function liveAsk(text){
   if (chatCtx) intro += `\nHe started this conversation from this idea in the app, "${chatCtx.title}":\n${chatCtx.body.slice(0, 3000)}`;
   const msgs = [{role:"user", content:intro + "\n\nReply with: Ready."}, {role:"assistant", content:"Ready."}, ...chat.slice(-20)];
   const cap = liveCap("him", ""); let spokenUpTo = 0, full = ""; live.q = 0; live.streamDone = false;
-  const say = s => { s = s.replace(/[*#_`]/g, "").trim(); if (!s || !live.on) return; const u = mkUtter(s); live.q++; u.onstart = () => liveSet("speaking", "Speaking…", "Tap the circle to cut in."); u.onend = u.onerror = () => { live.q--; liveMaybeListen(); }; SS.speak(u); };
-  const flush = (all) => { const rest = full.slice(spokenUpTo); const m = all ? rest.length : (() => { let idx = -1; const re = /[.!?…](\s|$)|\n/g; let x; while ((x = re.exec(rest))) idx = x.index + x[0].length; return idx; })(); if (m > 0 && (all || m > 25)){ say(rest.slice(0, m)); spokenUpTo += m; } };
+  const say = s => { s = s.replace(/[*#_`]/g, "").trim(); if (!s || !live.on) return; const u = mkUtter(s); u._fast = ls.get("liveFast", false); live.q++; u.onstart = () => liveSet("speaking", "Speaking…", "Tap the circle to cut in."); u.onend = u.onerror = () => { live.q--; liveMaybeListen(); }; SS.speak(u); };
+  const flush = (all) => { const rest = full.slice(spokenUpTo); const m = all ? rest.length : (() => { let idx = -1; const re = /[.!?…](\s|$)|\n/g; let x; while ((x = re.exec(rest))) idx = x.index + x[0].length; return idx; })(); if (m > 0 && (all || m > 25)){ say(rest.slice(0, m)); spokenUpTo += m; } else if (!all && spokenUpTo === 0){ const c = rest.search(/[,;:—–]\s/); if (c > 30){ say(rest.slice(0, c + 1)); spokenUpTo += c + 2; } } };
   try {
-    const r = await sample(msgs, {onText:({text}) => { full = text; cap.textContent = text; $("#liveCap").scrollTop = 1e9; flush(false); }});
+    const r = await sample(msgs, {fast:true, onText:({text}) => { full = text; cap.textContent = text; $("#liveCap").scrollTop = 1e9; flush(false); }});
     full = (r.text || full).trim(); cap.textContent = full; flush(true);
     chat.push({role:"assistant", content:full}); chat = chat.slice(-60); ls.set("chat", chat);
   } catch(e){
@@ -1357,7 +1360,12 @@ function gemSample(key){
     let limited = false;
     for (const model of order){
       let r;
-      try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {method:"POST", headers:{"Content-Type":"application/json", "x-goog-api-key":key}, body:JSON.stringify({contents, generationConfig:{temperature:0.9, maxOutputTokens:4096}})}); }
+      const noThink = ls.get("noThink", {});
+      const think = /gemma/.test(model) || noThink[model] ? null : /gemini-2\.5/.test(model) ? {thinkingBudget: opts.fast ? 0 : 512} : {thinkingLevel: opts.fast ? "minimal" : "low"};
+      const gc = {temperature:0.9, maxOutputTokens: opts.fast ? 900 : 4096}; if (think) gc.thinkingConfig = think;
+      try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {method:"POST", headers:{"Content-Type":"application/json", "x-goog-api-key":key}, body:JSON.stringify({contents, generationConfig:gc})});
+        if (r.status === 400 && think){ const tx = await r.clone().text(); if (/think/i.test(tx)){ noThink[model] = 1; ls.set("noThink", noThink); delete gc.thinkingConfig;
+          r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {method:"POST", headers:{"Content-Type":"application/json", "x-goog-api-key":key}, body:JSON.stringify({contents, generationConfig:gc})}); } } }
       catch(e){ lastErr = {code:"network", message:String(e && e.message || e)}; continue; }
       if (r.status === 404){ lastErr = {code:"model"}; continue; }
       if (r.status === 400 || r.status === 401 || r.status === 403){ const tx = await r.text(); if (/API key not valid|API_KEY_INVALID|ACCESS_TOKEN_TYPE_UNSUPPORTED|UNAUTHENTICATED/i.test(tx)) throw {code:"bad_key", message:tx}; lastErr = {code:"bad_request", message:tx.slice(0, 300)}; continue; }
