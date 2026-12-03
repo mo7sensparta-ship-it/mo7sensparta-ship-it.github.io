@@ -351,6 +351,8 @@ nav.tabs .in{padding:6px}
 .tvact{display:flex;gap:10px;padding:16px 18px;flex-wrap:wrap}.tvact .btn{flex:1;justify-content:center;min-width:140px;text-decoration:none}
 .tv .btn.pri{background:#fff;color:#111}
 .tv .btn:not(.pri){background:rgb(255 255 255/.12);color:#fff}
+.memrow{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:12px;background:var(--soft);margin-bottom:6px;font-size:14px;line-height:1.35}
+.memrow span{flex:1}.memrow button{flex:none;width:28px;height:28px;border-radius:50%;background:var(--line);color:var(--ink);font-size:17px;line-height:1}
 </style>
 <script>try{const th=localStorage.getItem("ms.theme");if(th==="light"||th==="dark")document.documentElement.dataset.theme=th}catch(e){}</script>
 </head>
@@ -437,7 +439,11 @@ nav.tabs .in{padding:6px}
   <button class="btn" id="voiceTest" style="margin:8px 0 18px">Test the voice</button>
   <b style="display:block">Reading voice speed</b>
   <div class="seg" id="rateSeg"><button data-r="0.85">Slow</button><button data-r="1">Normal</button><button data-r="1.2">Fast</button></div>
-  <b>Daily notification</b>
+  <b style="display:block">What I remember about you</b>
+  <p class="note" style="margin-top:4px">The coach remembers the important things you tell it (people, goals, what you're dealing with), so you never have to repeat yourself. It stays on this phone. Tap × to make it forget something.</p>
+  <div id="memList" style="margin:8px 0"></div>
+  <button class="btn" id="memClear" style="margin-bottom:16px">Forget everything</button>
+  <b style="display:block">Daily notification</b>
   <p class="note" style="margin-top:4px">Every morning at 8:38 (Riyadh time) Claude sends a fresh idea to your phone, and the same idea lands in this app's Today screen.</p>
   <b>Talk inside the app (free)</b>
   <p class="note" style="margin-top:4px">Mind Stash uses Google's Gemini AI on its free plan: no card, no ads. Get your free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (tap <b>Create API key</b>, then copy it), then paste it here. It stays on this phone only.</p>
@@ -933,6 +939,7 @@ function react(i, v, rx){
 $("#reader").addEventListener("scroll", e => { const r = e.target; const p = r.scrollTop / Math.max(1, r.scrollHeight - r.clientHeight); $("#progbar").style.width = Math.min(100, p*100) + "%"; }, {passive:true});
 function closeReader(){ stopSpeak(); $("#reader").classList.remove("open"); $("#reader").setAttribute("aria-hidden","true"); $("#rbar").classList.remove("on"); document.body.style.overflow = ""; current = null; if (tab === "today") renderToday(); }
 $("#rclose").addEventListener("click", closeReader);
+document.addEventListener("visibilitychange", () => { if (document.hidden) updateMemory(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape"){ closeReader(); $("#sheet").classList.remove("on"); } if (current && e.key === "ArrowRight") nextIdea(); });
 $("#rsave").addEventListener("click", () => current && toggleSave(current));
 $("#rask").addEventListener("click", () => { if (!current) return; chatCtx = current;
@@ -1141,7 +1148,7 @@ async function sendChat(text){
   const ai = document.createElement("div"); ai.className = "msg ai"; ai.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>'; $("#msgs").append(ai);
   window.scrollTo({top:document.body.scrollHeight, behavior:"smooth"});
   const recent = pool.filter(i => state.seen[i.id]).sort((a,b) => state.seen[b.id]-state.seen[a.id]).slice(0,12).map(i => i.title).join("; ");
-  let intro = COACH + (recent ? `\nIdeas he has read recently in the app (useful for quizzes and links): ${recent}.` : "");
+  let intro = COACH + memCtx() + (recent ? `\nIdeas he has read recently in the app (useful for quizzes and links): ${recent}.` : "");
   if (chatCtx) intro += `\nHe opened this conversation from this idea in the app, "${chatCtx.title}":\n${chatCtx.body.slice(0, 3000)}`;
   const msgs = [{role:"user", content:intro + "\n\nReply with: Ready."}, {role:"assistant", content:"Ready."}, ...chat.slice(-20)];
   try {
@@ -1149,6 +1156,7 @@ async function sendChat(text){
     const out = (r.text || "").replace(/\*\*/g, "").replace(/^#+\s*/gm, "").trim() || "Sorry, I lost my train of thought. Ask me again?";
     const am = {role:"assistant", content:out}; chat.push(am); ai.replaceWith(bubble(am));
     chat = chat.slice(-60); ls.set("chat", chat);
+    if (chat.filter(m => m.role === "user").length % 3 === 0) setTimeout(updateMemory, 1500);
     if ($("#autoSpeak").checked) speakLines(out.split(/\n+/));
   } catch(e){
     ai.textContent = e && e.code === "bad_key" ? "Your AI key isn't working. Copy it again from aistudio.google.com/apikey and paste it in Settings." : e && e.code === "rate_limited" ? "I've hit the free limit for a moment. Give me a minute and ask again." : e && e.code === "network" ? "I can't reach Google's AI from this phone right now. If a VPN is on, try switching it off, then ask again." : "Something went wrong talking to the AI (" + ((e && (e.message || e.code)) || "unknown") .toString().slice(0, 160) + "). Send this message to Claude and it will fix it.";
@@ -1206,19 +1214,51 @@ const live = {on:false, rec:null, busy:false, q:0, streamDone:true};
 function liveSet(s, label, hint){ $("#live").dataset.s = s; $("#liveSt").textContent = label; if (hint !== undefined) $("#liveHint").textContent = hint; }
 function liveCap(cls, text){ const d = document.createElement("div"); d.className = cls; d.textContent = text; $("#liveCap").append(d); $("#liveCap").scrollTop = 1e9; return d; }
 
+
+/* ---------- Memory: the coach remembers him between conversations ---------- */
+function memCtx(){
+  const m = ls.get("memory", []);
+  const open = [...missions.values()].filter(x => x.status === "open").slice(-5).map(x => x.title + ": " + (x.text || "")).filter(Boolean);
+  const sv = pool.filter(i => saved.has(i.id)).slice(-8).map(i => i.title);
+  let s = "";
+  if (m.length) s += "\nWhat you remember about him from earlier conversations. Use it naturally, the way a good friend remembers: refer to people by name, follow up on things he mentioned before when it fits (\"How did it go with...?\"), and never recite this list back to him:\n- " + m.join("\n- ");
+  if (open.length) s += "\nMissions he has accepted and is working on: " + open.join(" | ");
+  if (sv.length) s += "\nIdeas he saved because they mattered to him: " + sv.join("; ");
+  s += "\nToday is " + new Date().toDateString() + ".";
+  return s;
+}
+let memBusy = false;
+async function updateMemory(){
+  if (!sample || memBusy) return; const rc = chat.slice(-16); if (rc.filter(m => m.role === "user").length < 1) return;
+  const sig = chat.length + ":" + String((rc[rc.length - 1] || {}).content || "").slice(0, 40); if (sig === ls.get("memSig", "")) return;
+  memBusy = true;
+  try {
+    const cur = ls.get("memory", []);
+    const prompt = `You keep a short private memory about the user of a personal-growth app, so his coach can remember him like a good friend would.\nCurrent memory:\n${cur.map(x => "- " + x).join("\n") || "(empty)"}\n\nLatest conversation:\n${rc.map(m => (m.role === "user" ? "HIM: " : "COACH: ") + String(m.content).slice(0, 700)).join("\n")}\n\nReturn ONLY a JSON array of strings: the updated memory, at most 30 short facts of at most 20 words each. Keep what a caring friend would remember: people in his life with their names and roles, his goals, struggles and situations he is dealing with, what he likes and dislikes, wins, and things to follow up on (with the date if known; today is ${new Date().toDateString()}). Merge duplicates, update anything outdated, drop trivia. Never store passwords, keys, card or bank details.`;
+    const r = await sample(prompt, {fast:true}); const mm = String(r.text || "").match(/\[[\s\S]*\]/);
+    if (mm){ const arr = JSON.parse(mm[0]).filter(x => typeof x === "string" && x.trim()).map(x => x.trim().slice(0, 200)).slice(0, 30); ls.set("memory", arr); ls.set("memSig", sig); renderMemory(); }
+  } catch(e){} finally { memBusy = false; }
+}
+function renderMemory(){
+  const box = $("#memList"); if (!box) return; const m = ls.get("memory", []); box.textContent = "";
+  if (!m.length){ const p = document.createElement("p"); p.className = "note"; p.textContent = "Nothing yet. Talk to me and I'll remember what matters."; box.append(p); return; }
+  m.forEach((f, k) => { const row = document.createElement("div"); row.className = "memrow"; const sp = document.createElement("span"); sp.textContent = f; const x = document.createElement("button"); x.textContent = "×"; x.setAttribute("aria-label", "Forget this");
+    x.onclick = () => { const a = ls.get("memory", []); a.splice(k, 1); ls.set("memory", a); renderMemory(); }; row.append(sp, x); box.append(row); });
+}
 /* ---------- Real-time voice (Gemini Live: listens and talks in one live stream) ---------- */
 const gl = {on:false, ws:null, mic:null, inCtx:null, outCtx:null, proc:null, nextT:0, srcs:[], speakingUntil:0, cap:null, heard:"", said:"", model:null};
 function glWanted(){ return !!ls.get("aiKey", "") && !ls.get("glOff", false) && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && !!window.WebSocket && Date.now() > (ls.get("glFail2", 0)); }
-async function glModel(key){
-  const saved = ls.get("glModel2", ""); if (saved) return saved;
-  try { const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=300", {headers:{"x-goog-api-key":key}}); const j = await r.json();
+async function glModels(key){
+  let list = ls.get("glModels3", null);
+  if (!list){ try { const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=300", {headers:{"x-goog-api-key":key}}); const j = await r.json();
     const m = (j.models || []).filter(x => (x.supportedGenerationMethods || []).includes("bidiGenerateContent")).map(x => x.name.replace("models/", ""));
     const ok = m.filter(n => /^gemini-/.test(n) && !/translate|transcribe|robotics|thinking|extended/.test(n));
     const ver = n => parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1]);
     const rank = n => (/native-audio/.test(n) ? 0 : 1000) + ver(n) * 10 - (/preview/.test(n) ? 3 : 0);
-    const pick = ok.sort((a, b) => rank(b) - rank(a))[0] || m[0];
-    if (pick) return pick; } catch(e){}
-  return "gemini-2.5-flash-native-audio-latest";
+    list = ok.sort((a, b) => rank(b) - rank(a)); if (list.length) ls.set("glModels3", list); } catch(e){} }
+  if (!list || !list.length) list = ["gemini-2.5-flash-native-audio-latest"];
+  const cool = ls.get("glCool", {}); const now = Date.now();
+  const avail = list.filter(n => !(cool[n] > now)); return avail.length ? avail : list;
 }
 function b64FromInt16(i16){ const u8 = new Uint8Array(i16.buffer); let s = ""; for (let k = 0; k < u8.length; k += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000)); return btoa(s); }
 function glPlay(b64, rate){
@@ -1240,18 +1280,21 @@ function glStop(){
   if (gl.heard.trim()) chat.push({role:"user", content:gl.heard.trim()}); if (gl.said.trim()) chat.push({role:"assistant", content:gl.said.trim()});
   gl.heard = gl.said = ""; chat = chat.slice(-60); ls.set("chat", chat);
 }
-async function glStart(greet){
+async function glStart(greet, idx = 0, tries = 0){
   const key = ls.get("aiKey", ""); gl.on = true; gl.heard = gl.said = "";
   liveSet("thinking", "Connecting…", "One moment.");
   const AC = window.AudioContext || window.webkitAudioContext;
   gl.outCtx = new AC(); try { await gl.outCtx.resume(); } catch(e){}
   let ok = false;
-  const fail = (why) => { if (!gl.on) return; glStop(); if (!ok){ ls.set("glFail2", Date.now() + 2 * 60000); live.on = true; liveCap("him", ""); if (greet) openLive.fallback(greet); else liveListen(); } else { liveSet("idle", "Connection dropped", "Tap the circle to reconnect."); } };
+  let models = null;
+  const fail = (why) => { if (!gl.on) return; glStop();
+    if (!ok && models && /quota|exceed|limit|not found|not supported|unavailable|1011|1008|1007/i.test(why || "")){ const c = ls.get("glCool", {}); c[models[idx]] = Date.now() + (/quota|exceed|limit/i.test(why) ? 6 * 3600e3 : 24 * 3600e3); ls.set("glCool", c); if (tries < 4 && models.length > 1){ glStart(greet, 0, tries + 1); return; } }
+    if (!ok){ ls.set("glFail2", Date.now() + 2 * 60000); live.on = true; liveCap("him", ""); if (greet) openLive.fallback(greet); else liveListen(); } else { liveSet("idle", "Connection dropped", "Tap the circle to reconnect."); } };
   try { gl.mic = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1}}); }
   catch(e){ gl.on = false; liveSet("idle", "Microphone blocked", "Allow the microphone for this app, then try again."); return; }
-  const model = await glModel(key); gl.model = model;
+  models = await glModels(key); const model = models[idx] || models[0]; gl.model = model;
   const recent = chat.slice(-10).map(m => (m.role === "user" ? "Him: " : "You: ") + String(m.content).slice(0, 400)).join("\n");
-  let sys = COACH + LIVE_RULES + "\nSpeak English with a warm, natural British accent (London), like a wise friend. Keep answers short unless he asks for more; start talking straight away.";
+  let sys = COACH + LIVE_RULES + memCtx() + "\nSpeak English with a warm, natural British accent (London), like a wise friend. Keep answers short unless he asks for more; start talking straight away.";
   if (chatCtx) sys += `\nYou are talking about this idea from the app, "${chatCtx.title}":\n${String(chatCtx.body || "").slice(0, 2500)}`;
   if (recent) sys += "\nRecent conversation so far:\n" + recent;
   const ws = new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=" + encodeURIComponent(key));
@@ -1260,11 +1303,11 @@ async function glStart(greet){
   ws.onopen = () => ws.send(JSON.stringify({setup:{model:"models/" + model,
     generationConfig:{responseModalities:["AUDIO"], speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName: ls.get("cloudVoice", "Charon")}}}},
     systemInstruction:{parts:[{text:sys}]}, inputAudioTranscription:{}, outputAudioTranscription:{}, realtimeInputConfig:{automaticActivityDetection:{endOfSpeechSensitivity:"END_SENSITIVITY_HIGH", silenceDurationMs:450, prefixPaddingMs:120}}}}));
-  ws.onerror = () => fail("error");
-  ws.onclose = (e) => { clearTimeout(timer); if (gl.on){ if (!ok && /model|not found|not supported/i.test(e.reason || "")) ls.set("glModel2", ""); fail("closed " + e.code + " " + e.reason); } };
+  ws.onerror = () => {};   // onclose always follows, with the reason
+  ws.onclose = (e) => { clearTimeout(timer); if (gl.on){ if (!ok && /not found|not supported/i.test(e.reason || "")) ls.set("glModels3", null); fail("closed " + e.code + " " + e.reason); } };
   ws.onmessage = async (ev) => {
     let msg; try { msg = JSON.parse(typeof ev.data === "string" ? ev.data : await ev.data.text()); } catch(e){ return; }
-    if (msg.setupComplete){ ok = true; clearTimeout(timer); ls.set("glModel2", model); glMic();
+    if (msg.setupComplete){ ok = true; clearTimeout(timer); glMic();
       if (greet) ws.send(JSON.stringify({clientContent:{turns:[{role:"user", parts:[{text:"(He has just opened the voice chat. Greet him in one short sentence, along these lines: " + greet + ")"}]}], turnComplete:true}}));
       else liveSet("listening", "Listening…", "Just talk. I'll answer straight away.");
       return; }
@@ -1381,7 +1424,7 @@ $("#fClose").addEventListener("click", closeFilm);
 $("#fPlay").addEventListener("click", () => { if (!film.paused){ film.paused = true; film.gen++; clearTimeout(film.timer); try { SS.cancel(); } catch(e){} $("#filmOv").classList.add("paused"); filmIcon(); } else filmPlayFrom(film.k); });
 $("#fNext").addEventListener("click", () => filmPlayFrom(film.k + 1));
 $("#fPrev").addEventListener("click", () => filmPlayFrom(Math.max(0, film.k - 1)));
-function closeLive(){ if (gl.on) glStop(); live.on = false; try { live.rec && live.rec.abort(); } catch(e){} try { SS.cancel(); } catch(e){} $("#live").classList.remove("on"); document.body.style.overflow = ""; if (tab === "talk") renderChat(); }
+function closeLive(){ if (gl.on) glStop(); setTimeout(updateMemory, 800); live.on = false; try { live.rec && live.rec.abort(); } catch(e){} try { SS.cancel(); } catch(e){} $("#live").classList.remove("on"); document.body.style.overflow = ""; if (tab === "talk") renderChat(); }
 function liveListen(){
   if (!live.on) return;
   let heard = "", interim = null;
@@ -1398,7 +1441,7 @@ async function liveAsk(text){
   liveSet("thinking", "Thinking…", "Tap the circle to cut in.");
   chat.push({role:"user", content:text});
   const recent = pool.filter(i => state.seen[i.id]).sort((a,b) => state.seen[b.id]-state.seen[a.id]).slice(0,12).map(i => i.title).join("; ");
-  let intro = COACH + LIVE_RULES + (recent ? `\nIdeas he has read recently in the app: ${recent}.` : "");
+  let intro = COACH + LIVE_RULES + memCtx() + (recent ? `\nIdeas he has read recently in the app: ${recent}.` : "");
   if (chatCtx) intro += `\nHe started this conversation from this idea in the app, "${chatCtx.title}":\n${chatCtx.body.slice(0, 3000)}`;
   const msgs = [{role:"user", content:intro + "\n\nReply with: Ready."}, {role:"assistant", content:"Ready."}, ...chat.slice(-20)];
   const cap = liveCap("him", ""); let spokenUpTo = 0, full = ""; live.q = 0; live.streamDone = false;
@@ -1487,7 +1530,8 @@ function setKey(key){
   keyUI(); if (tab === "talk") renderChat();
 }
 function keyUI(){ const k = ls.get("aiKey", ""); $("#aiKey").value = k ? "••••••••" + k.slice(-4) : ""; $("#keyStatus").textContent = k ? "Key saved. Talk, fresh ideas, film scenes and coaching now work inside the app." : "No key yet: Talk opens the Claude app instead."; }
-function openSettings(){ $("#sheet").classList.add("on"); }
+function openSettings(){ renderMemory(); $("#sheet").classList.add("on"); }
+$("#memClear").addEventListener("click", () => { ls.set("memory", []); ls.set("memSig", ""); renderMemory(); toast("Done. I've forgotten everything."); });
 $("#setBtn").addEventListener("click", openSettings);
 $("#aiKey").addEventListener("focus", e => { if (e.target.value.startsWith("••")) e.target.value = ""; });
 $("#keySave").addEventListener("click", async () => {
