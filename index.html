@@ -195,6 +195,13 @@ body.watching{overflow:hidden}
 .wslide.playing .wbg .lay.kb1{animation:kb1 30s ease-out forwards}.wslide.playing .wbg .lay.kb2{animation:kb2 30s ease-out forwards}.wslide.playing .wbg .lay.kb3{animation:kb3 30s ease-out forwards}
 .wslide.paused .wbg .lay{animation-play-state:paused!important}
 .wshade{position:absolute;inset:0;background:linear-gradient(180deg,rgb(0 0 0/.45),transparent 28%,transparent 45%,rgb(0 0 0/.72) 85%)}
+.wqz{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 70px);bottom:calc(env(safe-area-inset-bottom) + 100px);display:flex;flex-direction:column;justify-content:center;gap:12px;overflow:auto}
+.wqq{font:700 18px/1.45 Inter,sans-serif;margin:0}
+.wqo{display:flex;flex-direction:column;gap:8px}
+.wqo button{text-align:left;padding:12px 14px;border-radius:14px;background:rgb(255 255 255/.12);color:#fff;font-weight:600;font-size:15px;line-height:1.35;border:1px solid rgb(255 255 255/.18)}
+.wqo button.ok{background:#0C8A6E;border-color:#0C8A6E}.wqo button.no{background:#d23a3a;border-color:#d23a3a}.wqo button.dim{opacity:.5}
+.wqw{font-size:14.5px;line-height:1.5;opacity:.95}
+.wqs{margin:0;font-weight:700;font-size:13px;opacity:.7;animation:bob 1.4s infinite}
 .wstage{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s}
 .wslide.toon .wstage{opacity:1}
 .wslide.toon .wshade{background:linear-gradient(180deg,rgb(0 0 0/.35),transparent 18%,transparent 70%,rgb(0 0 0/.6))}
@@ -451,6 +458,8 @@ nav.tabs .in{padding:6px}
   </section>
   <section id="vMissions" hidden></section>
   <section id="vTests" hidden></section>
+  <section id="vCourse" hidden></section>
+  <section id="vExam" hidden></section>
   <section id="vWatch" hidden><div class="wfeed" id="wfeed"></div></section>
   <section id="vHistory" hidden><div class="hello"><h1>History</h1><p>Everything you've opened or scrolled past. Tap one to jump back in.</p></div>
     <div class="seg" role="group" aria-label="Show"><button data-h="read" aria-pressed="true">Opened</button><button data-h="all" aria-pressed="false">All seen</button></div>
@@ -747,10 +756,11 @@ function moveOf(i){
 document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => go(b.dataset.t)));
 function go(t){
   tab = t;
-  const tt = t === "tests" ? "today" : t;
+  const tt = (t === "tests" || t === "course" || t === "exam") ? "today" : t;
   document.querySelectorAll(".tab").forEach(b => { if (b.dataset.t === tt) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
   $("#vToday").hidden = t !== "today"; $("#vFeed").hidden = t !== "feed"; $("#vMissions").hidden = t !== "missions"; $("#vSaved").hidden = t !== "saved";
-  $("#vHistory").hidden = t !== "history"; $("#vTests").hidden = t !== "tests"; $("#vWatch").hidden = t !== "watch";
+  $("#vHistory").hidden = t !== "history"; $("#vTests").hidden = t !== "tests"; $("#vWatch").hidden = t !== "watch"; $("#vCourse").hidden = t !== "course"; $("#vExam").hidden = t !== "exam";
+  if (t !== "exam") clearInterval(exTick);
   if (t !== "watch" && document.body.classList.contains("watching")) closeWatch();
   $("#vTalk").hidden = t !== "talk"; $("#compose").hidden = t !== "talk";
   if (t === "talk") renderChat();
@@ -763,6 +773,7 @@ function go(t){
   if (t === "saved") renderSaved();
   if (t === "history") renderHistory();
   if (t === "watch") openWatch();
+  if (t === "course") renderCourse();
 }
 
 /* ---------- chips & feed ---------- */
@@ -876,7 +887,7 @@ function renderToday(){
     const li2 = byId.get(lastId); $("#resume").innerHTML = '<div class="sec">Continue reading</div>';
     const c = card(li2, {label: CATS[li2.cat].full + (lp ? " · " + Math.round(lp.p*100) + "% read" : "")}); const w = document.createElement("div"); w.className = "list"; w.style.paddingTop = "0"; w.append(c); $("#resume").append(w);
   }
-  $("#testsBox").append(testsCard());
+  $("#testsBox").append(courseCard()); $("#testsBox").append(testsCard());
   due.slice(0,2).forEach(m => $("#checks").append(checkCard(m)));
   if (due.length){ const s = document.createElement("div"); s.className = "sec"; s.textContent = "Follow-up"; $("#checks").prepend(s); }
 }
@@ -1980,6 +1991,187 @@ function toonFrame(b, lt, gt, hex){
   return g;
 }
 
+/* ---------- Course: PMP in 30 days (videos + PMP-style tests) ---------- */
+// Syllabus written for Mind Stash from the PMP Examination Content Outline (2026) and the PMBOK Guide's principles and performance domains. Concepts only, in our own words.
+const PMP = [
+ {t:"Foundations", cat:"biz", days:[
+  ["What a project really is — temporary, unique, creates value; project vs operations","Projects, programs, portfolios and the PMO — how they connect to strategy","The value delivery system — outputs, outcomes, benefits and value"],
+  ["Life cycles: predictive, adaptive (agile) and hybrid — when to pick each","Tailoring — fit the approach to the project, the team and the organization","The PMP mindset — how PMI expects a project leader to think in exam scenarios"]]},
+ {t:"Principles of project leadership", cat:"phil", days:[
+  ["Stewardship — being diligent, respectful and caring","Building a collaborative team environment","Engaging stakeholders early and often"],
+  ["Focusing on value, not just deliverables","Systems thinking — seeing how parts interact","Showing leadership behaviours at every level"],
+  ["Building quality into processes and deliverables","Navigating complexity","Optimizing risk responses, adaptability and resilience, and enabling change"]]},
+ {t:"People: leading the team", cat:"ppl", days:[
+  ["Servant leadership — remove impediments, shield, empower","Team charter and ground rules","Stages of team development (forming to adjourning)"],
+  ["Conflict: sources and the five resolution techniques — when each fits","Emotional intelligence for project leaders","Motivation theories in practice (Maslow, Herzberg, McGregor, expectancy)"],
+  ["Negotiation and win-win outcomes","Decision making: consensus, fist of five, delegation","Coaching, mentoring and developing team members"],
+  ["Virtual and distributed teams","Responsibility assignment (RACI) and roles","Psychological safety and handling under-performance"]]},
+ {t:"Stakeholders and communication", cat:"ppl", days:[
+  ["Identifying stakeholders and the stakeholder register","Power/interest grid and other prioritization models","Engagement levels: unaware to leading — closing the gap"],
+  ["Communication planning and the channels formula n(n-1)/2","Push, pull and interactive communication; information radiators","Managing expectations and escalation the PMI way"]]},
+ {t:"Starting and planning: scope", cat:"grow", days:[
+  ["Business case, benefits management plan and the project charter","Collecting requirements and the traceability matrix","Scope statement, WBS, WBS dictionary and scope baseline"],
+  ["Product backlog, user stories and acceptance criteria","Definition of done, MVP and incremental delivery","Validate scope vs control quality; preventing scope creep"],
+  ["Planning integration — the project management plan","Kickoff and onboarding","Assumptions, constraints and the issue log"]]},
+ {t:"Schedule", cat:"mind", days:[
+  ["Activities, sequencing and dependency types (FS, SS, FF, SF; leads and lags)","Critical path, total float and free float — worked example","Estimating durations: analogous, parametric, three-point and PERT"],
+  ["Compressing the schedule: crashing vs fast tracking","Rolling wave planning, milestones and the schedule baseline","Agile timing: iterations, velocity, burndown and burnup charts"]]},
+ {t:"Cost and earned value", cat:"neg", days:[
+  ["Estimating costs, cost baseline, contingency vs management reserve","Earned value basics: PV, EV, AC, CV, SV, CPI, SPI","Forecasting: EAC, ETC, VAC and TCPI — which formula when"]]},
+ {t:"Quality and risk", cat:"res", days:[
+  ["Quality planning, cost of quality and continuous improvement","Quality tools: control charts, Pareto, fishbone, root cause analysis","Risk identification: register, risk breakdown structure, triggers"],
+  ["Qualitative and quantitative risk analysis, probability-impact, EMV and decision trees","Responses to threats: avoid, transfer, mitigate, accept, escalate","Responses to opportunities: exploit, share, enhance, accept, escalate"],
+  ["Contingency, fallback, residual and secondary risks","Risk in agile: spikes, short iterations, frequent feedback","Monitoring risks and risk reviews"]]},
+ {t:"Agile and hybrid delivery", cat:"grow", days:[
+  ["Agile Manifesto values and principles","Scrum: roles, events and artifacts","Kanban: flow, WIP limits, lead and cycle time"],
+  ["Estimating in agile: story points, planning poker, relative sizing","Prioritization: MoSCoW, value vs effort, Kano","Retrospectives and continuous improvement"],
+  ["XP practices and quality in agile","Scaling agile and hybrid models","Servant leader vs scrum master vs product owner in exam scenarios"]]},
+ {t:"Procurement, change and closing", cat:"biz", days:[
+  ["Make-or-buy and procurement planning","Contract types: fixed price, cost-reimbursable, time and materials — who carries risk","Bidding, source selection, claims and disputes"],
+  ["Integrated change control and the change control board","Lessons learned, knowledge management and the lessons learned register","Closing a phase or project; transitioning to operations"]]},
+ {t:"Business environment", cat:"phil", days:[
+  ["Governance, compliance and regulatory requirements","Benefits realization and measuring business value","Organizational change management and culture"],
+  ["Sustainability and environmental, social and governance factors in projects","AI and new technology in project work — uses, risks and judgment","PMI Code of Ethics: responsibility, respect, fairness, honesty"]]},
+ {t:"Exam readiness", cat:"mind", days:[
+  ["How PMP questions are built — reading the scenario, spotting the real question","Common traps: escalate too early, skip analysis, ignore the team","Time strategy for 180 questions in 240 minutes"],
+  ["Full review: People","Full review: Process","Full review: Business Environment"]]}
+];
+const DOMAINS = {People:33, Process:41, "Business Environment":26};
+let course = ls.get("course", {start:"", tests:{}, mock:null});
+function saveCourse(){ ls.set("course", course); }
+function lessonsFlat(){ const out = []; let day = 0; PMP.forEach((ch, c) => ch.days.forEach(d => { day++; d.forEach((l, k) => out.push({c, day, k, id:`pmp-${day}-${k}`, raw:l})); })); return out; }
+const PMP_LESSONS = lessonsFlat(); const PMP_DAYS = PMP_LESSONS[PMP_LESSONS.length - 1].day;
+setTimeout(() => PMP_LESSONS.forEach(L => lessonIdea(L)), 0);
+function lessonIdea(L){
+  if (byId.has(L.id)) return byId.get(L.id);
+  const [title, pts] = L.raw.split(" — "); const ch = PMP[L.c];
+  const i = {id:L.id, cat:ch.cat, icon:"clipboard", title, hook:"PMP Day " + L.day + " · " + ch.t + ". " + (pts ? title + ": " + pts + "." : title + "."), lesson:{chapter:ch.t, points:pts || "", day:L.day}, body:title + ". " + (pts || "")};
+  byId.set(i.id, i); return i;
+}
+function dayLessons(d){ return PMP_LESSONS.filter(L => L.day === d).map(lessonIdea); }
+function lessonDone(id){ return !!state.opened[id]; }
+function courseDay(){ // the first day with an unwatched lesson
+  for (let d = 1; d <= PMP_DAYS; d++) if (dayLessons(d).some(i => !lessonDone(i.id))) return d; return PMP_DAYS + 1; }
+function chapterDone(c){ return PMP_LESSONS.filter(L => L.c === c).every(L => lessonDone(L.id)); }
+function courseCard(){
+  const d = courseDay(); const done = PMP_LESSONS.filter(L => lessonDone(L.id)).length;
+  const b = document.createElement("button"); b.className = "talkcard"; b.style.cssText = "background:linear-gradient(120deg,#0C8A6E,#2D4BD8);color:#fff";
+  b.innerHTML = `<span class="miniorb" style="background:#fff3;display:grid;place-items:center;font:900 15px Archivo,sans-serif;color:#fff">PMP</span><div><b></b><span style="color:#fff;opacity:.88"></span></div>`;
+  b.querySelector("b").textContent = d > PMP_DAYS ? "PMP course complete: take the mock exam" : done ? "PMP in 30 days · Day " + d : "Start PMP in 30 days";
+  b.querySelector("div span").textContent = done ? `${done} of ${PMP_LESSONS.length} video lessons done. Tap to continue.` : "Short cartoon lessons, chapter tests and a full mock exam.";
+  b.onclick = () => go("course"); return b;
+}
+function renderCourse(){
+  const v = $("#vCourse"); const d = courseDay(); const done = PMP_LESSONS.filter(L => lessonDone(L.id)).length;
+  v.innerHTML = `<div class="hello"><h1>PMP in 30 days</h1><p>About 90 one-minute cartoon lessons, roughly 2 hours of video in total. Scroll it like TikTok: watch 3 a day, or binge as many as you like in one go. A quick PMP question pops up after every day's lessons, a full test after each chapter, and a mock exam at the end. Built on the 2026 PMP exam: People 33%, Process 41%, Business Environment 26%, with about 40% predictive and 60% agile or hybrid scenarios.</p></div>
+   <div class="stats"><div class="st"><b>${Math.min(d, PMP_DAYS)}</b><span>day of ${PMP_DAYS}</span></div><div class="st"><b>${done}</b><span>lessons watched</span></div><div class="st"><b>${Object.keys(course.tests).length}</b><span>chapter tests</span></div></div>
+   <button class="btn pri" id="cGo" style="--c:#0C8A6E;width:100%;justify-content:center;margin-top:14px;height:52px">${d > PMP_DAYS ? "Review any lesson below" : done ? "Watch Day " + d + "'s lessons" : "Start Day 1"}</button>
+   <div class="pgrid" style="margin-top:12px"><button data-mock="60" style="--c:#2D4BD8"><span class="d"></span><b>Quick mock exam</b><span>60 questions · 80 minutes</span></button><button data-mock="180" style="--c:#D2306A"><span class="d"></span><b>Full mock exam</b><span>180 questions · 240 minutes, like the real one</span></button></div>
+   ${course.mock && course.mock.done ? `<p class="note" style="margin-top:8px">Last mock: ${course.mock.score}% (${course.mock.right}/${course.mock.n}).</p>` : course.mock && !course.mock.done ? `<p class="note" style="margin-top:8px">You have a mock exam in progress (${course.mock.a.filter(x => x != null).length}/${course.mock.n}). Tap it to continue.</p>` : ""}
+   <div id="cChapters"></div>
+   <p class="note" style="margin:18px 0 30px">An independent study course written for Mind Stash, not affiliated with PMI. PMP and PMBOK are marks of the Project Management Institute. Practice questions are AI-generated: use them for practice, and check anything important against PMI's own materials.</p>`;
+  v.querySelector("#cGo").onclick = () => { const ls2 = dayLessons(Math.min(d, PMP_DAYS)); const first = ls2.find(i => !lessonDone(i.id)) || ls2[0]; watchFrom(first, ls2.map(i => i.id)); };
+  v.querySelectorAll("[data-mock]").forEach(b => b.onclick = () => startExam(+b.dataset.mock));
+  const box = v.querySelector("#cChapters"); let day = 0;
+  PMP.forEach((ch, c) => {
+    const sec = document.createElement("div"); sec.innerHTML = `<div class="sec"><span></span><small></small></div>`;
+    sec.querySelector("span").textContent = (c + 1) + ". " + ch.t; const t = course.tests[c]; sec.querySelector("small").textContent = t ? "Test: " + t.score + "%" : "";
+    ch.days.forEach(() => { day++; const dd = day; const ls2 = dayLessons(dd); const row = document.createElement("div"); row.className = "mis"; row.style.cssText = "margin-bottom:8px;cursor:pointer";
+      row.innerHTML = `<div class="h"><span class="d" style="background:${C(ch.cat)}"></span>Day ${dd}<span class="badge ${ls2.every(i => lessonDone(i.id)) ? "done" : ""}">${ls2.filter(i => lessonDone(i.id)).length}/${ls2.length}</span></div><div class="f"></div>`;
+      row.querySelector(".f").textContent = ls2.map(i => (lessonDone(i.id) ? "✓ " : "• ") + i.title).join("   ");
+      row.onclick = () => watchFrom(ls2.find(i => !lessonDone(i.id)) || ls2[0], ls2.map(i => i.id)); sec.append(row); });
+    const tb = document.createElement("button"); tb.className = "btn"; tb.style.cssText = "width:100%;justify-content:center;margin:2px 0 6px";
+    tb.textContent = chapterDone(c) ? (t ? "Retake the chapter test (10 questions)" : "Take the chapter test (10 questions)") : "Chapter test unlocks when you finish its lessons";
+    tb.disabled = !chapterDone(c); tb.onclick = () => startExam(10, c); sec.append(tb); box.append(sec); });
+}
+/* questions */
+async function genQs(n, opt){
+  const chap = opt.chapter != null ? PMP[opt.chapter] : null;
+  const topics = chap ? chap.days.flat().join("; ") : PMP.map(c => c.t).join("; ");
+  const mix = opt.domains || "People about 33%, Process about 41%, Business Environment about 26%";
+  const r = await sample(`You are a senior PMP exam item writer. Write ${n} NEW practice questions in the style of the 2026 PMP exam (aligned with the PMBOK Guide's principles and performance domains and the 2026 Examination Content Outline).
+${chap ? "Topic: chapter \"" + chap.t + "\": " + topics + "." : "Cover the whole syllabus: " + topics + ". Domain mix: " + mix + ". About 40% predictive and 60% agile or hybrid scenarios."}
+Rules:
+- Scenario-based (2 to 4 sentences, a project manager in a realistic situation), then a clear question like "What should the project manager do FIRST/NEXT?" or "What is the BEST response?". Include a few calculation questions (EVM, critical path, float, PERT, communication channels) where they fit.
+- Exactly 4 options; one is clearly best by PMI's mindset (servant leadership, collaborate before escalating, analyze before acting, follow the process, value focus, ethics). The distractors must be plausible.
+- No trick wording, no "all of the above". Double-check the answer key and any arithmetic.
+- Never copy text from any book; write original questions.
+${opt.avoid ? "Do not repeat these: " + opt.avoid.slice(-60).join(" | ") : ""}
+Return ONLY a JSON array: [{"q":"...","o":["A","B","C","D"],"a":0,"why":"2 to 3 sentences explaining why the answer is right and the key trap","domain":"People|Process|Business Environment","approach":"predictive|agile|hybrid"}]`, {});
+  const t = r.text || ""; const arr = JSON.parse(t.slice(t.indexOf("["), t.lastIndexOf("]") + 1));
+  const S = (v, m) => String(v || "").slice(0, m);
+  return arr.filter(x => x && x.q && Array.isArray(x.o) && x.o.length === 4 && +x.a >= 0 && +x.a < 4)
+    .map(x => ({q:S(x.q, 900), o:x.o.map(o => S(o, 300)), a:+x.a, why:S(x.why, 700), domain:DOMAINS[x.domain] ? x.domain : "Process", approach:S(x.approach, 12)}));
+}
+let EX = null;
+async function startExam(n, chapter){
+  if (!sample){ openSettings(); toast("Add your free AI key first"); return; }
+  if (n !== 10 && course.mock && !course.mock.done && course.mock.n === n){ EX = course.mock; }
+  else EX = {n, chapter: chapter == null ? null : chapter, qs:[], a:[], flag:[], i:0, t0:Date.now(), mins: n === 180 ? 240 : n === 60 ? 80 : 15, done:false};
+  if (n !== 10) course.mock = EX; saveCourse(); go("exam"); renderExam(); fillExam();
+}
+async function fillExam(){
+  if (!EX || EX.busy || EX.qs.length >= EX.n) return; EX.busy = true;
+  const waiting = EX.i >= EX.qs.length;
+  try { const want = Math.min(10, EX.n - EX.qs.length); const got = await genQs(want, {chapter:EX.chapter, avoid:EX.qs.map(q => q.q.slice(0, 80))}); EX.qs.push(...got.slice(0, want)); if (EX.n !== 10) saveCourse(); }
+  catch(e){ toast("Writing questions is slow right now. Retrying…"); await new Promise(r => setTimeout(r, 4000)); }
+  EX.busy = false; if (tab === "exam" && waiting) renderExam();
+  if (EX.qs.length < EX.n && EX.qs.length - EX.i < 12) fillExam();
+}
+let exTick = null;
+function renderExam(){
+  const v = $("#vExam"); clearInterval(exTick); if (!EX) return go("course");
+  const title = EX.chapter != null ? "Chapter test: " + PMP[EX.chapter].t : EX.n === 180 ? "Full PMP mock exam" : "Quick PMP mock exam";
+  if (EX.i >= EX.qs.length){
+    v.innerHTML = `<div class="hello"><h1></h1><p>Writing your questions… <span class="dots"><i></i><i></i><i></i></span></p></div>`; v.querySelector("h1").textContent = title; fillExam(); return; }
+  const q = EX.qs[EX.i]; const ans = EX.a[EX.i];
+  v.style.setProperty("--c", "#2D4BD8");
+  v.innerHTML = `<div class="hello" style="padding-top:16px"><div class="cfoot" style="margin:0"><span></span><span class="sp"></span><b data-tm></b></div>
+    <div class="week" style="margin-top:8px"><i class="on" style="flex:none;width:${Math.round(EX.i / EX.n * 100)}%;background:var(--c)"></i><i></i></div></div>
+    <p class="note" style="margin:14px 0 4px"></p><p style="font:600 18px/1.5 Inter,sans-serif;margin:0 0 16px" data-q></p>
+    <div class="opts" style="display:flex;flex-direction:column;gap:10px"></div><div data-why></div>
+    <div class="row" style="margin:18px 0 30px"><button class="btn" data-prev ${EX.i ? "" : "disabled"}>Back</button><button class="btn" data-flag>${EX.flag[EX.i] ? "Flagged" : "Flag for review"}</button><span style="flex:1"></span><button class="btn pri" data-next>${EX.i === EX.n - 1 ? "Finish" : "Next"}</button></div>
+    <button class="btn" data-quit style="margin-bottom:30px">Save and exit</button>`;
+  v.querySelector(".cfoot span").textContent = title + " · " + (EX.i + 1) + " of " + EX.n;
+  v.querySelector(".note").textContent = q.domain + " · " + q.approach; v.querySelector("[data-q]").textContent = q.q;
+  const chapterMode = EX.chapter != null; // chapter tests show the explanation straight away; mocks only at the end, like the real exam
+  q.o.forEach((o, j) => { const b = document.createElement("button"); b.className = "btn"; b.style.cssText = "height:auto;min-height:52px;padding:12px 16px;justify-content:flex-start;text-align:left;font-weight:600";
+    b.textContent = String.fromCharCode(65 + j) + ". " + o;
+    if (ans === j){ b.style.background = "var(--c)"; b.style.color = "#fff"; }
+    if (chapterMode && ans != null){ if (j === q.a){ b.style.background = "#0C8A6E"; b.style.color = "#fff"; } else if (j === ans){ b.style.background = "#d23a3a"; b.style.color = "#fff"; } }
+    b.onclick = () => { if (chapterMode && ans != null) return; EX.a[EX.i] = j; if (EX.n !== 10) saveCourse(); renderExam(); };
+    v.querySelector(".opts").append(b); });
+  if (chapterMode && ans != null){ const w = document.createElement("div"); w.className = "coach"; w.innerHTML = `<b>${ans === q.a ? "Correct" : "Not quite. The best answer is " + String.fromCharCode(65 + q.a)}</b><span></span>`; w.querySelector("span").textContent = q.why; v.querySelector("[data-why]").append(w); }
+  v.querySelector("[data-prev]").onclick = () => { EX.i--; renderExam(); };
+  v.querySelector("[data-flag]").onclick = () => { EX.flag[EX.i] = !EX.flag[EX.i]; renderExam(); };
+  v.querySelector("[data-next]").onclick = () => { if (EX.i === EX.n - 1) return finishExam(); EX.i++; if (EX.n !== 10) saveCourse(); renderExam(); window.scrollTo({top:0}); fillExam(); };
+  v.querySelector("[data-quit]").onclick = () => { if (EX.n !== 10) saveCourse(); go("course"); };
+  const tm = v.querySelector("[data-tm]"); const up = () => { const left = EX.mins * 60 - Math.floor((Date.now() - EX.t0) / 1000); tm.textContent = left <= 0 ? "Time's up" : Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"); tm.style.color = left < 300 ? "#d23a3a" : ""; }; up(); exTick = setInterval(up, 1000);
+  if (tts || canSpeak()){ /* reading questions aloud follows the test voice setting */ if (testVoice) speakLines([q.q, ...q.o.map((o, j) => String.fromCharCode(65 + j) + ". " + o)]); }
+}
+function finishExam(){
+  clearInterval(exTick); stopSpeak();
+  const unanswered = EX.qs.filter((q, j) => EX.a[j] == null).length; if (unanswered && !confirmInline()) return;
+  const qs = EX.qs.slice(0, EX.n); const right = qs.filter((q, j) => EX.a[j] === q.a).length; const score = Math.round(right / Math.max(1, qs.length) * 100);
+  const byD = {}; qs.forEach((q, j) => { byD[q.domain] = byD[q.domain] || [0, 0]; byD[q.domain][1]++; if (EX.a[j] === q.a) byD[q.domain][0]++; });
+  EX.done = true; EX.score = score; EX.right = right;
+  if (EX.chapter != null) course.tests[EX.chapter] = {score, at:Date.now()}; else course.mock = EX; saveCourse();
+  const v = $("#vExam"); v.innerHTML = `<div class="hello"><h1>${EX.chapter != null ? "Chapter test done" : "Mock exam done"}</h1></div>
+    <div class="result"><div class="sc">${score}<small>%</small></div><p style="margin:8px 0 0;font-weight:600">${right} of ${qs.length} correct. ${score >= 75 ? "Strong. You're in good shape for this." : score >= 60 ? "Close. Review the misses below and retake." : "Keep going: rewatch the lessons for your weakest area, then retake."}</p></div>
+    <div class="sec">By domain</div><div data-dom></div><div class="sec">Review your answers</div><div data-rev></div>
+    <div class="row" style="margin:16px 0 30px"><button class="btn pri" data-back>Back to the course</button></div>
+    <p class="note">PMI doesn't publish a pass mark. Many candidates aim for 70 to 75% or more on good practice exams before booking.</p>`;
+  Object.entries(byD).forEach(([d, [r, t]]) => { const p = Math.round(r / t * 100); const row = document.createElement("div"); row.style.margin = "0 0 12px";
+    row.innerHTML = `<div class="cfoot" style="margin:0 0 6px;color:var(--ink)"><b></b><span class="sp"></span><span>${p}% (${r}/${t})</span></div><div style="height:10px;border-radius:9px;background:var(--line)"><div style="height:100%;width:${p}%;border-radius:9px;background:#2D4BD8"></div></div>`;
+    row.querySelector("b").textContent = d; v.querySelector("[data-dom]").append(row); });
+  qs.forEach((q, j) => { if (EX.a[j] === q.a) return; const d = document.createElement("div"); d.className = "mis"; d.style.marginBottom = "8px";
+    d.innerHTML = `<div class="t" style="font-size:15px"></div><div class="f" data-y></div><div class="f" data-c style="color:#0C8A6E;font-weight:700"></div><div class="f" data-w></div>`;
+    d.querySelector(".t").textContent = q.q; d.querySelector("[data-y]").textContent = "Your answer: " + (EX.a[j] == null ? "none" : q.o[EX.a[j]]);
+    d.querySelector("[data-c]").textContent = "Best answer: " + q.o[q.a]; d.querySelector("[data-w]").textContent = q.why; v.querySelector("[data-rev]").append(d); });
+  v.querySelector("[data-back]").onclick = () => { EX = null; go("course"); }; window.scrollTo({top:0});
+}
+function confirmInline(){ const n = EX.qs.filter((q, j) => EX.a[j] == null).length; if (EX._sure) return true; EX._sure = true; toast(n + " question" + (n > 1 ? "s are" : " is") + " unanswered. Tap Finish again to submit anyway."); return false; }
+
 /* ---------- Watch: TikTok-style narrated video feed ---------- */
 const W = {ids:[], cur:-1, gen:0, src:null, paused:false, scripts:ls.get("vscripts", {}), obs:null, more:null, counted:new Set(), raf:0, nat:false};
 const VSTYLE = "You are the narrator of a short, gripping vertical video, like the very best storytellers on TikTok, YouTube and documentary podcasts. Read the user's text exactly as written, word for word. Speak with real energy and warmth: hook the listener in the first line, vary your pace, lean into the drama, pause a beat before the twist, and finish with conviction. Sound like a confident, charismatic man talking to a friend, never flat, never robotic. Never speak these instructions.";
@@ -1990,6 +2182,17 @@ async function wScript(i){
   wScript.p = wScript.p || {};
   const base = wBase(i);
   if (!sample) return base;
+  if (i.lesson) return wScript.p[i.id] = sample(`You are a brilliant, warm PMP exam coach making a 60 to 90 second vertical video lesson.
+Lesson (${i.lesson.chapter}, day ${i.lesson.day} of a 30-day PMP course): "${i.title}". Key points: ${i.lesson.points || i.title}.
+The learner is an engineer at an HVAC and contracting company in Saudi Arabia, studying for the 2026 PMP exam.
+- Open with a hook in one short sentence.
+- Teach the concept clearly and correctly, in your own words, with one short realistic story from a construction or HVAC project.
+- Give any key definitions, formulas or steps exactly right.
+- End with "Exam tip:" and one sharp tip on how this shows up in PMP questions.
+150 to 210 words. Plain spoken English, short sentences, no lists, no emoji, no stage directions. Do not quote any book.
+Return only the voiceover text.`, {})
+    .then(r => { const t = (r.text || "").replace(/[*#_`]/g, "").replace(/\s+/g, " ").trim(); const out = t.split(/\s+/).length > 60 ? t : base; W.scripts[i.id] = out; ls.set("vscripts", W.scripts); return out; })
+    .catch(() => base);
   return wScript.p[i.id] = sample(`Turn this idea into the voiceover for a 45 to 60 second vertical video (TikTok or Reels style) for an adult man who wants to grow.
 - First sentence: a hook that stops the scroll (a surprising fact, a bold claim or a question).
 - Then tell the story vividly in short spoken sentences, build to the twist.
@@ -2046,9 +2249,33 @@ function wSlide(i){
   s.querySelector(".wcap").textContent = i.hook || teaser(i);
   return s;
 }
+function wQuizSlide(c){
+  const s = document.createElement("div"); s.className = "wslide wquiz"; s.dataset.quiz = c; s.style.setProperty("--c", "#2D4BD8");
+  s.innerHTML = `<div class="wbg"><div class="lay show" style="background:radial-gradient(circle at 70% 20%,#5B45C2,transparent 55%),linear-gradient(160deg,#16205a,#0b0f2a)"></div></div>
+   <div class="wtop"><span class="wcat">PMP quick check · ${esc(PMP[c].t)}</span></div><div class="wqz"><p class="note" style="color:#fff;opacity:.85">Loading a PMP-style question… <span class="dots"><i></i><i></i><i></i></span></p></div>`;
+  return s;
+}
+let pmpQ = ls.get("pmpQ", {});
+async function wQuizShow(s){
+  if (s.dataset.ready) return; s.dataset.ready = "1"; const c = +s.dataset.quiz; const box = s.querySelector(".wqz");
+  pmpQ[c] = pmpQ[c] || []; let q = pmpQ[c].find(x => !x.seen);
+  if (!q && sample){ try { const got = await genQs(4, {chapter:c, avoid:pmpQ[c].map(x => x.q.slice(0, 80))}); pmpQ[c].push(...got); pmpQ[c] = pmpQ[c].slice(-40); ls.set("pmpQ", pmpQ); q = pmpQ[c].find(x => !x.seen); } catch(e){} }
+  if (!q){ box.innerHTML = '<p class="note" style="color:#fff">Quick check unavailable right now. Swipe up to keep going.</p>'; return; }
+  q.seen = true; ls.set("pmpQ", pmpQ);
+  box.innerHTML = `<p class="wqq"></p><div class="wqo"></div><div class="wqw"></div><p class="wqs">Swipe up to keep going</p>`;
+  box.querySelector(".wqq").textContent = q.q;
+  q.o.forEach((o, j) => { const b = document.createElement("button"); b.textContent = String.fromCharCode(65 + j) + ". " + o;
+    b.onclick = e => { e.stopPropagation(); if (box.dataset.done) return; box.dataset.done = "1";
+      [...box.querySelectorAll(".wqo button")].forEach((x, k) => x.classList.add(k === q.a ? "ok" : k === j ? "no" : "dim"));
+      const w = box.querySelector(".wqw"); w.textContent = (j === q.a ? "Correct! " : "Not quite. ") + q.why;
+      const sc = ls.get("pmpQuick", {r:0, n:0}); sc.n++; if (j === q.a) sc.r++; ls.set("pmpQuick", sc); };
+    box.querySelector(".wqo").append(b); });
+}
 function wFill(n){
   const f = $("#wfeed");
-  for (let k = 0; k < n; k++){ const i = wPick(); if (!i) break; W.ids.push(i.id); const s = wSlide(i); f.append(s); W.obs.observe(s); }
+  for (let k = 0; k < n; k++){
+    if (W.queue && W.queue.length){ const id = W.queue.shift(); const s = id.startsWith("quiz:") ? wQuizSlide(+id.slice(5)) : (byId.get(id) ? wSlide(byId.get(id)) : null); if (!s) continue; if (!s.dataset.quiz) W.ids.push(id); f.append(s); W.obs.observe(s); continue; }
+    const i = wPick(); if (!i) break; W.ids.push(i.id); const s = wSlide(i); f.append(s); W.obs.observe(s); }
   if (W.more) W.more.observe(f.lastElementChild);
 }
 function wStop(){
@@ -2065,7 +2292,9 @@ function wCaption(s, sents, k, frac){
   for (let j = 0; j < ws.length; j++) ws[j].className = j < upto ? "said" : j === upto ? "now" : "";
 }
 async function wPlay(idx){
-  const s = $("#wfeed").children[idx]; if (!s) return; const i = byId.get(s.dataset.id); if (!i) return;
+  const s = $("#wfeed").children[idx]; if (!s) return;
+  if (s.dataset.quiz != null){ wStop(); W.cur = idx; wQuizShow(s); return; }
+  const i = byId.get(s.dataset.id); if (!i) return;
   wStop(); const g = W.gen; W.cur = idx; s.classList.add("playing"); s.classList.remove("ended");
   const vb = s.querySelector(".wvb"); const cap = s.querySelector(".wcap");
   const bar = s.querySelector(".wbar i"); bar.style.width = "0";
@@ -2144,11 +2373,18 @@ function openWatch(){
 function watchFrom(i, list){
   // every idea opens as its video; the list it came from plays next, then the endless feed
   if (!W.obs){ document.body.classList.add("watching"); W.obs = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting && tab === "watch"){ const idx = [...$("#wfeed").children].indexOf(en.target); if (idx !== W.cur) wPlay(idx); } }), {threshold:.7}); W.more = new IntersectionObserver(es => { if (es[0].isIntersecting){ W.more.disconnect(); wFill(4); } }, {threshold:.1}); }
-  const f = $("#wfeed"); const at = W.cur >= 0 ? W.cur + 1 : f.children.length;
-  const queue = [i, ...(list || []).slice((list || []).indexOf(i.id) + 1, (list || []).indexOf(i.id) + 6).map(id => byId.get(id)).filter(Boolean)];
+  const f = $("#wfeed");
+  if (i.lesson){ wStop(); [...f.children].forEach(x => W.obs.unobserve(x)); f.textContent = ""; W.ids = []; W.cur = -1; W.queue = []; }
+  const at = W.cur >= 0 ? W.cur + 1 : f.children.length;
+  let queue = [i, ...(list || []).slice((list || []).indexOf(i.id) + 1, (list || []).indexOf(i.id) + 6).map(id => byId.get(id)).filter(Boolean)];
+  if (i.lesson){ // course mode: the rest of the course follows in order, with a quick check after every day, so he can binge as far as he likes
+    const k0 = PMP_LESSONS.findIndex(L => L.id === i.id); const seq = [];
+    PMP_LESSONS.slice(k0).forEach((L, n) => { if (n && lessonDone(L.id) && L.day < courseDay()) return; seq.push(L.id); const last = !PMP_LESSONS[PMP_LESSONS.indexOf(L) + 1] || PMP_LESSONS[PMP_LESSONS.indexOf(L) + 1].day !== L.day; if (last) seq.push("quiz:" + L.c); });
+    queue = [i]; W.queue = seq.slice(1);
+  }
   let ref = f.children[at] || null; let first = null;
   queue.forEach(x => { const sl = wSlide(x); W.ids.splice([...f.children].indexOf(ref) < 0 ? W.ids.length : [...f.children].indexOf(ref), 0, x.id); f.insertBefore(sl, ref); W.obs.observe(sl); if (!first) first = sl; });
-  if (f.children.length < at + queue.length + 2) wFill(3);
+  if (i.lesson) wFill(3); else if (f.children.length < at + queue.length + 2) wFill(3);
   wStop(); W.cur = -1; go("watch");
   requestAnimationFrame(() => { first.scrollIntoView({block:"start"}); });
 }
