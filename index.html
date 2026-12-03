@@ -1992,50 +1992,53 @@ function toonFrame(b, lt, gt, hex){
 }
 
 /* ---------- Course: PMP in 30 days (videos + PMP-style tests) ---------- */
-// Syllabus written for Mind Stash from the PMP Examination Content Outline (2026) and the PMBOK Guide's principles and performance domains. Concepts only, in our own words.
+// Syllabus written for Mind Stash to cover the PMBOK Guide 8th edition structure (6 principles, 7 performance domains: governance, scope, schedule, finance, stakeholders, resources, risk; 5 focus areas) plus agile/hybrid and the 2026 PMP Examination Content Outline. Concepts only, in our own words.
 const PMP = [
  {t:"Foundations", cat:"biz", days:[
-  ["What a project really is — temporary, unique, creates value; project vs operations","Projects, programs, portfolios and the PMO — how they connect to strategy","The value delivery system — outputs, outcomes, benefits and value"],
-  ["Life cycles: predictive, adaptive (agile) and hybrid — when to pick each","Tailoring — fit the approach to the project, the team and the organization","The PMP mindset — how PMI expects a project leader to think in exam scenarios"]]},
- {t:"Principles of project leadership", cat:"phil", days:[
-  ["Stewardship — being diligent, respectful and caring","Building a collaborative team environment","Engaging stakeholders early and often"],
-  ["Focusing on value, not just deliverables","Systems thinking — seeing how parts interact","Showing leadership behaviours at every level"],
-  ["Building quality into processes and deliverables","Navigating complexity","Optimizing risk responses, adaptability and resilience, and enabling change"]]},
- {t:"People: leading the team", cat:"ppl", days:[
-  ["Servant leadership — remove impediments, shield, empower","Team charter and ground rules","Stages of team development (forming to adjourning)"],
-  ["Conflict: sources and the five resolution techniques — when each fits","Emotional intelligence for project leaders","Motivation theories in practice (Maslow, Herzberg, McGregor, expectancy)"],
-  ["Negotiation and win-win outcomes","Decision making: consensus, fist of five, delegation","Coaching, mentoring and developing team members"],
-  ["Virtual and distributed teams","Responsibility assignment (RACI) and roles","Psychological safety and handling under-performance"]]},
- {t:"Stakeholders and communication", cat:"ppl", days:[
-  ["Identifying stakeholders and the stakeholder register","Power/interest grid and other prioritization models","Engagement levels: unaware to leading — closing the gap"],
-  ["Communication planning and the channels formula n(n-1)/2","Push, pull and interactive communication; information radiators","Managing expectations and escalation the PMI way"]]},
- {t:"Starting and planning: scope", cat:"grow", days:[
-  ["Business case, benefits management plan and the project charter","Collecting requirements and the traceability matrix","Scope statement, WBS, WBS dictionary and scope baseline"],
-  ["Product backlog, user stories and acceptance criteria","Definition of done, MVP and incremental delivery","Validate scope vs control quality; preventing scope creep"],
-  ["Planning integration — the project management plan","Kickoff and onboarding","Assumptions, constraints and the issue log"]]},
+  ["What a project really is — temporary, unique, creates value; project vs operations","Projects, programs, portfolios and strategy — how they connect","The value delivery system — outputs, outcomes, benefits and value"],
+  ["Life cycles and development approaches: predictive, adaptive (agile) and hybrid","Tailoring — fit the approach to the project, the team and the organization","The PMP mindset — how PMI expects a project leader to think in exam scenarios"]]},
+ {t:"The six principles", cat:"phil", days:[
+  ["Adopt a holistic view — systems thinking, seeing how every part interacts","Focus on value — outcomes and benefits, not just deliverables","Embed quality — build quality into processes and deliverables from the start"],
+  ["Be an accountable leader — stewardship, integrity, ethics and leading at every level","Integrate sustainability — environmental, social and economic impact of project decisions","Build an empowered culture — trust, psychological safety and self-organizing teams"]]},
+ {t:"Focus areas and processes", cat:"grow", days:[
+  ["The five focus areas and the 40 non-prescriptive processes — how they fit with principles and domains","Initiating — validating the business case, the charter, identifying stakeholders, authorizing work","Planning — choosing the approach, estimates, plans, baselines and iterative planning"],
+  ["Executing — leading the team, doing the work, managing quality, knowledge and procurements","Monitoring and controlling — tracking performance, variances, change control and corrective action","Closing — acceptance, transition to operations, lessons learned and confirming value"]]},
+ {t:"Governance", cat:"phil", days:[
+  ["Project governance — sponsors, steering committees, phase gates and decision rights","Organizational structures — functional, weak/balanced/strong matrix, projectized — and the PM's authority","PMOs — supportive, controlling and directive — and value delivery offices"],
+  ["Integrated change control and the change control board","Compliance, regulations, audits and quality standards","Escalation paths, the issue log and resolving issues at the right level"]]},
+ {t:"Scope", cat:"grow", days:[
+  ["Business case, benefits management plan and collecting requirements with a traceability matrix","Scope statement, WBS, WBS dictionary and the scope baseline","Product backlog, user stories and acceptance criteria"],
+  ["Definition of done, minimum viable product and incremental delivery","Validate scope vs control quality; scope creep vs gold plating","Assumptions, constraints and handling requirement changes"]]},
  {t:"Schedule", cat:"mind", days:[
   ["Activities, sequencing and dependency types (FS, SS, FF, SF; leads and lags)","Critical path, total float and free float — worked example","Estimating durations: analogous, parametric, three-point and PERT"],
-  ["Compressing the schedule: crashing vs fast tracking","Rolling wave planning, milestones and the schedule baseline","Agile timing: iterations, velocity, burndown and burnup charts"]]},
- {t:"Cost and earned value", cat:"neg", days:[
-  ["Estimating costs, cost baseline, contingency vs management reserve","Earned value basics: PV, EV, AC, CV, SV, CPI, SPI","Forecasting: EAC, ETC, VAC and TCPI — which formula when"]]},
- {t:"Quality and risk", cat:"res", days:[
-  ["Quality planning, cost of quality and continuous improvement","Quality tools: control charts, Pareto, fishbone, root cause analysis","Risk identification: register, risk breakdown structure, triggers"],
+  ["Compressing the schedule: crashing vs fast tracking","Rolling wave planning, milestones and the schedule baseline","Agile timing: iterations, release plans, velocity, burndown and burnup charts"]]},
+ {t:"Finance", cat:"neg", days:[
+  ["Estimating costs — analogous, parametric, bottom-up — and the cost baseline","Contingency vs management reserve and funding limits","Earned value basics: PV, EV, AC, CV, SV, CPI, SPI"],
+  ["Forecasting: EAC, ETC, VAC and TCPI — which formula when","Project selection: NPV, IRR, ROI, payback period, benefit-cost ratio and opportunity cost","Tracking benefits and business value after delivery"]]},
+ {t:"Stakeholders and communication", cat:"ppl", days:[
+  ["Identifying stakeholders and the stakeholder register","Power/interest grid, salience model and prioritizing stakeholders","Engagement levels: unaware, resistant, neutral, supportive, leading — closing the gap"],
+  ["Communication planning and the channels formula n(n-1)/2","Push, pull and interactive communication; information radiators","Managing expectations, feedback and the PMI way to escalate"]]},
+ {t:"Resources: the team, materials and procurement", cat:"ppl", days:[
+  ["Servant leadership — remove impediments, shield, empower","Team charter and ground rules","Stages of team development (forming to adjourning)"],
+  ["Conflict: sources and the five resolution techniques — when each fits","Emotional intelligence for project leaders","Motivation theories in practice (Maslow, Herzberg, McGregor, expectancy)"],
+  ["Negotiation and win-win outcomes","Decision making: consensus, fist of five, delegation","Coaching, mentoring and situational leadership"],
+  ["Virtual and distributed teams; RACI and roles","Physical resources: acquiring, just-in-time, resource leveling vs resource smoothing","Psychological safety and handling under-performance"],
+  ["Make-or-buy and procurement planning","Contract types: fixed price, cost-reimbursable, time and materials — who carries the risk","Bidding, source selection, claims, disputes and agile contracts"]]},
+ {t:"Risk and quality", cat:"res", days:[
+  ["Quality planning, cost of quality and continuous improvement","Quality tools: control charts, Pareto, fishbone and root cause analysis","Risk identification: register, risk breakdown structure, triggers"],
   ["Qualitative and quantitative risk analysis, probability-impact, EMV and decision trees","Responses to threats: avoid, transfer, mitigate, accept, escalate","Responses to opportunities: exploit, share, enhance, accept, escalate"],
-  ["Contingency, fallback, residual and secondary risks","Risk in agile: spikes, short iterations, frequent feedback","Monitoring risks and risk reviews"]]},
+  ["Contingency, fallback, residual and secondary risks; risk appetite and thresholds","Uncertainty: ambiguity, complexity and volatility — and how to respond","Risk in agile: spikes, short iterations and frequent feedback; risk reviews"]]},
  {t:"Agile and hybrid delivery", cat:"grow", days:[
-  ["Agile Manifesto values and principles","Scrum: roles, events and artifacts","Kanban: flow, WIP limits, lead and cycle time"],
+  ["Agile Manifesto values and principles","Scrum: roles, events and artifacts","Kanban: flow, WIP limits, lead and cycle time, cumulative flow diagram"],
   ["Estimating in agile: story points, planning poker, relative sizing","Prioritization: MoSCoW, value vs effort, Kano","Retrospectives and continuous improvement"],
-  ["XP practices and quality in agile","Scaling agile and hybrid models","Servant leader vs scrum master vs product owner in exam scenarios"]]},
- {t:"Procurement, change and closing", cat:"biz", days:[
-  ["Make-or-buy and procurement planning","Contract types: fixed price, cost-reimbursable, time and materials — who carries risk","Bidding, source selection, claims and disputes"],
-  ["Integrated change control and the change control board","Lessons learned, knowledge management and the lessons learned register","Closing a phase or project; transitioning to operations"]]},
- {t:"Business environment", cat:"phil", days:[
-  ["Governance, compliance and regulatory requirements","Benefits realization and measuring business value","Organizational change management and culture"],
-  ["Sustainability and environmental, social and governance factors in projects","AI and new technology in project work — uses, risks and judgment","PMI Code of Ethics: responsibility, respect, fairness, honesty"]]},
+  ["XP practices and quality in agile","Scaling agile and building hybrid models","Measuring performance: KPIs, OKRs, dashboards and information radiators"]]},
+ {t:"Business environment and new topics", cat:"phil", days:[
+  ["Strategic alignment and responding to changes in the business environment","Organizational change management and culture","Sustainability and ESG in project decisions"],
+  ["AI in project work — uses, risks, data, bias and human judgment","PMI Code of Ethics: responsibility, respect, fairness, honesty","Knowledge management and the lessons learned register"]]},
  {t:"Exam readiness", cat:"mind", days:[
-  ["How PMP questions are built — reading the scenario, spotting the real question","Common traps: escalate too early, skip analysis, ignore the team","Time strategy for 180 questions in 240 minutes"],
-  ["Full review: People","Full review: Process","Full review: Business Environment"]]}
+  ["How PMP questions are built — reading the scenario, spotting the real question","Common traps and the PMP mindset in ten rules","Time strategy for 180 questions in 240 minutes"]]}
 ];
+if (!ls.get("pmpV2", false)){ ls.set("pmpV2", true); try { const sc = ls.get("vscripts", {}); Object.keys(sc).forEach(k => { if (k.startsWith("pmp-")) delete sc[k]; }); ls.set("vscripts", sc); const bd = ls.get("vboards", {}); Object.keys(bd).forEach(k => { if (k.startsWith("pmp-")) delete bd[k]; }); ls.set("vboards", bd); ls.set("pmpQ", {}); const c0 = ls.get("course", null); if (c0){ c0.tests = {}; ls.set("course", c0); } } catch(e){} }
 const DOMAINS = {People:33, Process:41, "Business Environment":26};
 let course = ls.get("course", {start:"", tests:{}, mock:null});
 function saveCourse(){ ls.set("course", course); }
@@ -2063,7 +2066,7 @@ function courseCard(){
 }
 function renderCourse(){
   const v = $("#vCourse"); const d = courseDay(); const done = PMP_LESSONS.filter(L => lessonDone(L.id)).length;
-  v.innerHTML = `<div class="hello"><h1>PMP in 30 days</h1><p>About 90 one-minute cartoon lessons, roughly 2 hours of video in total. Scroll it like TikTok: watch 3 a day, or binge as many as you like in one go. A quick PMP question pops up after every day's lessons, a full test after each chapter, and a mock exam at the end. Built on the 2026 PMP exam: People 33%, Process 41%, Business Environment 26%, with about 40% predictive and 60% agile or hybrid scenarios.</p></div>
+  v.innerHTML = `<div class="hello"><h1>PMP in 30 days</h1><p>90 one-minute cartoon lessons, roughly 2 hours of video in total. Scroll it like TikTok: watch 3 a day, or binge as many as you like in one go. A quick PMP question pops up after every day's lessons, a full test after each chapter, and a mock exam at the end. It covers the PMBOK Guide 8th edition structure (the six principles, the seven performance domains: governance, scope, schedule, finance, stakeholders, resources and risk, and the five focus areas) plus agile and hybrid delivery. It's matched to the 2026 PMP exam: People 33%, Process 41%, Business Environment 26%, with about 40% predictive and 60% agile or hybrid scenarios.</p></div>
    <div class="stats"><div class="st"><b>${Math.min(d, PMP_DAYS)}</b><span>day of ${PMP_DAYS}</span></div><div class="st"><b>${done}</b><span>lessons watched</span></div><div class="st"><b>${Object.keys(course.tests).length}</b><span>chapter tests</span></div></div>
    <button class="btn pri" id="cGo" style="--c:#0C8A6E;width:100%;justify-content:center;margin-top:14px;height:52px">${d > PMP_DAYS ? "Review any lesson below" : done ? "Watch Day " + d + "'s lessons" : "Start Day 1"}</button>
    <div class="pgrid" style="margin-top:12px"><button data-mock="60" style="--c:#2D4BD8"><span class="d"></span><b>Quick mock exam</b><span>60 questions · 80 minutes</span></button><button data-mock="180" style="--c:#D2306A"><span class="d"></span><b>Full mock exam</b><span>180 questions · 240 minutes, like the real one</span></button></div>
@@ -2089,7 +2092,7 @@ async function genQs(n, opt){
   const chap = opt.chapter != null ? PMP[opt.chapter] : null;
   const topics = chap ? chap.days.flat().join("; ") : PMP.map(c => c.t).join("; ");
   const mix = opt.domains || "People about 33%, Process about 41%, Business Environment about 26%";
-  const r = await sample(`You are a senior PMP exam item writer. Write ${n} NEW practice questions in the style of the 2026 PMP exam (aligned with the PMBOK Guide's principles and performance domains and the 2026 Examination Content Outline).
+  const r = await sample(`You are a senior PMP exam item writer. Write ${n} NEW practice questions in the style of the 2026 PMP exam (aligned with the PMBOK Guide 8th edition: six principles — holistic view, value, quality, accountable leadership, sustainability, empowered culture; seven performance domains — governance, scope, schedule, finance, stakeholders, resources, risk; five focus areas — initiating, planning, executing, monitoring and controlling, closing — and the 2026 Examination Content Outline).
 ${chap ? "Topic: chapter \"" + chap.t + "\": " + topics + "." : "Cover the whole syllabus: " + topics + ". Domain mix: " + mix + ". About 40% predictive and 60% agile or hybrid scenarios."}
 Rules:
 - Scenario-based (2 to 4 sentences, a project manager in a realistic situation), then a clear question like "What should the project manager do FIRST/NEXT?" or "What is the BEST response?". Include a few calculation questions (EVM, critical path, float, PERT, communication channels) where they fit.
