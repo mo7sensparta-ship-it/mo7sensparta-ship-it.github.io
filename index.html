@@ -151,8 +151,8 @@ textarea{width:100%;min-height:84px;border-radius:14px;border:1px solid var(--li
 .act.pri{background:var(--c);color:#fff;flex:1;max-width:260px;justify-content:center}
 .act[aria-pressed=true] path{fill:currentColor}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs .in{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
-.tab{height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:700;color:var(--mute);position:relative}
+nav.tabs .in{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
+.tab{height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;font-weight:700;color:var(--mute);position:relative}
 .tab svg{width:23px;height:23px}
 .tab[aria-current=page]{color:var(--ink)}
 .tab .n{position:absolute;top:8px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:var(--ppl);color:#fff;font-size:11px;display:none;place-items:center;padding:0 5px}
@@ -184,6 +184,23 @@ nav.tabs .in{max-width:600px;margin:0 auto;display:grid;grid-template-columns:re
 .live .cap .you{align-self:flex-end;background:#ffffff1a;padding:10px 14px;border-radius:16px;max-width:88%}
 .live .cap .him{align-self:flex-start;max-width:94%;opacity:.95}
 .live .end{height:56px;padding:0 34px;border-radius:99px;background:#D2306A;color:#fff;font-weight:800;font-size:16px}
+.msgs.rp{padding-bottom:210px}
+.rptools{display:flex;gap:8px;padding-bottom:8px}.rptools .btn{flex:1;justify-content:center;height:40px;font-size:13.5px}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pgrid button{text-align:left;padding:14px;border-radius:18px;background:var(--soft);border:1px solid var(--line);display:flex;flex-direction:column;gap:4px;min-height:96px}
+.pgrid b{font:800 15.5px/1.25 Archivo,sans-serif}.pgrid span{font-size:13px;color:var(--mute);line-height:1.4}
+.pgrid .d{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.pgrid.big2{margin-top:16px}
+.pgrid.big2 button{min-height:138px;border:0;color:#fff;background:var(--c);padding:16px;justify-content:flex-end;position:relative;overflow:hidden;box-shadow:0 12px 26px -12px var(--c)}
+.pgrid.big2 button svg{position:absolute;right:12px;top:12px;width:40px;height:40px;opacity:.9}
+.pgrid.big2 b{font-size:19px}.pgrid.big2 span{color:#fff;opacity:.88}
+.result{border-radius:22px;padding:18px;background:var(--card);border:1px solid var(--line);margin-top:4px}
+.result .sc{font:900 48px/1 Archivo,sans-serif;color:var(--c,var(--ink))}.result .sc small{font-size:18px;color:var(--mute)}
+.result h4{margin:14px 0 6px;font:800 14px Archivo,sans-serif;color:var(--mute)}.result ul{margin:0;padding-left:18px}.result li{margin-bottom:4px}
+.result .bl{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--soft);font-weight:600}
+.past{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--soft);margin-bottom:8px;font-size:14.5px}
+.past b{font:900 20px Archivo,sans-serif;min-width:34px}
+.hday{margin:10px 0 -4px;font:800 15px/1.2 Archivo,sans-serif;color:var(--mute)}
 .livebtn{width:100%;margin-top:12px;height:56px;border-radius:18px;background:linear-gradient(90deg,#2D4BD8,#0A84B8);color:#fff;font:800 16px Archivo,sans-serif;display:flex;align-items:center;justify-content:center;gap:10px}
 .livebtn svg{width:22px;height:22px}
 html.snap{scroll-snap-type:y mandatory}
@@ -380,16 +397,27 @@ nav.tabs .in{padding:6px}
   <section id="vToday"></section>
   <section id="vFeed" hidden><div class="list" id="feed"></div><div id="sentinel" style="height:40px"></div></section>
   <section id="vTalk" hidden>
-    <div class="hello" style="padding-bottom:0"><h1>Talk to me</h1><p id="talkP"></p>
-    <button class="livebtn" id="liveBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 11v2"/></svg>Start a live voice conversation</button>
+    <div class="hello" style="padding-bottom:0"><h1>Talk to me</h1>
+    <div class="pgrid big2" id="talkPick">
+      <button id="liveBtn" style="--c:#D2306A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 11v2"/></svg><b>Live voice conversation</b><span>Talk it through out loud with your coach</span></button>
+      <button id="rpBtn" style="--c:#2D4BD8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="8" cy="8" r="3.5"/><circle cx="16.5" cy="10" r="3"/><path d="M2.5 20c0-3.5 2.5-6 5.5-6s5.5 2.5 5.5 6M13 20c.3-3 1.8-5 3.5-5s3.5 2 3.5 5"/></svg><b>Role-play practice</b><span>Rehearse a hard conversation and get scored</span></button>
+    </div>
+    <button class="btn" id="rpBack" hidden style="margin-top:14px">Back to Talk</button>
+    <p id="talkP" style="margin-top:16px"></p>
     <label class="toggle" id="speakRow" hidden><input type="checkbox" id="autoSpeak"> Read my typed answers out loud</label></div>
     <div class="msgs" id="msgs"></div>
   </section>
   <section id="vMissions" hidden></section>
+  <section id="vTests" hidden></section>
+  <section id="vHistory" hidden><div class="hello"><h1>History</h1><p>Everything you've opened or scrolled past. Tap one to jump back in.</p></div>
+    <div class="seg" role="group" aria-label="Show"><button data-h="read" aria-pressed="true">Opened</button><button data-h="all" aria-pressed="false">All seen</button></div>
+    <input class="search" id="hsearch" type="search" placeholder="Search your history"><div class="list" id="histList"></div></section>
   <section id="vSaved" hidden><input class="search" id="search" type="search" placeholder="Search your saved ideas"><div class="list" id="savedList"></div></section>
 </main>
 
-<div class="compose" id="compose" hidden><div class="wrap">
+<div class="compose" id="compose" hidden><div class="wrap rptools" id="rpTools" hidden>
+  <button class="btn" id="rpHint">Hint</button><button class="btn" id="rpScore" style="background:var(--ink);color:var(--bg)">End and score me</button><button class="btn" id="rpQuit">Quit</button>
+</div><div class="wrap">
   <button class="round mic" id="mic" aria-label="Speak your question" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
   <textarea id="ask" rows="1" placeholder="Ask anything…" aria-label="Your question"></textarea>
   <button class="round send" id="send" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
@@ -400,6 +428,7 @@ nav.tabs .in{padding:6px}
   <button class="tab" data-t="talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></svg>Talk</button>
   <button class="tab" data-t="missions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>Missions<span class="n" id="misN"></span></button>
   <button class="tab" data-t="saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>Saved</button>
+  <button class="tab" data-t="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4"/><path d="M12 7.5V12l3 2"/></svg>History</button>
 </div></nav>
 
 <article class="reader" id="reader" aria-hidden="true">
@@ -446,6 +475,9 @@ nav.tabs .in{padding:6px}
   <select id="voiceSel" style="width:100%;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:0 12px;font-size:16px;margin:8px 0 6px"></select>
   <label style="display:flex;gap:10px;align-items:center;margin:10px 0 4px;font-size:15px"><input type="checkbox" id="liveFast" style="width:22px;height:22px"> Faster replies in voice conversations (uses the phone's voice instead of the natural British one)</label>
   <button class="btn" id="voiceTest" style="margin:8px 0 18px">Test the voice</button>
+  <b style="display:block">I speak to the app in</b>
+  <p class="note" style="margin-top:4px">Pick the one that matches how you talk, so the app hears you more accurately.</p>
+  <div class="seg" id="langSeg"><button data-l="en-US">English (US)</button><button data-l="en-GB">English (UK)</button><button data-l="ar-SA">العربية</button></div>
   <b style="display:block">Reading voice speed</b>
   <div class="seg" id="rateSeg"><button data-r="0.85">Slow</button><button data-r="1">Normal</button><button data-r="1.2">Fast</button></div>
   <b style="display:block">What I remember about you</b>
@@ -567,7 +599,7 @@ const SV = {
 };
 
 let pool = [], byId = new Map();
-let state = Object.assign({seen:{}, lastGen:"", reads:{d:"",n:0}, days:[], today:{d:"",id:""}, likes:[], dislikes:[], react:{}}, ls.get("state", {}));
+let state = Object.assign({seen:{}, opened:{}, prog:{}, lastGen:"", reads:{d:"",n:0}, days:[], today:{d:"",id:""}, likes:[], dislikes:[], react:{}}, ls.get("state", {}));
 let saved = new Map(Object.entries(ls.get("saved", {})));
 let missions = new Map(Object.entries(ls.get("missions", {})));
 let scenes = ls.get("scenes", {});
@@ -600,8 +632,10 @@ function moveOf(i){
 document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => go(b.dataset.t)));
 function go(t){
   tab = t;
-  document.querySelectorAll(".tab").forEach(b => { if (b.dataset.t === t) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
+  const tt = t === "tests" ? "today" : t;
+  document.querySelectorAll(".tab").forEach(b => { if (b.dataset.t === tt) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
   $("#vToday").hidden = t !== "today"; $("#vFeed").hidden = t !== "feed"; $("#vMissions").hidden = t !== "missions"; $("#vSaved").hidden = t !== "saved";
+  $("#vHistory").hidden = t !== "history"; $("#vTests").hidden = t !== "tests";
   $("#vTalk").hidden = t !== "talk"; $("#compose").hidden = t !== "talk";
   if (t === "talk") renderChat();
   $("#chips").hidden = t !== "feed";
@@ -611,6 +645,7 @@ function go(t){
   if (t === "feed" && !feedList.length) fill(8);
   if (t === "missions") renderMissions();
   if (t === "saved") renderSaved();
+  if (t === "history") renderHistory();
 }
 
 /* ---------- chips & feed ---------- */
@@ -698,10 +733,12 @@ function renderToday(){
    <div class="stats"><div class="st s1"><b>${streak()}</b><span>day streak</span></div><div class="st s2"><b>${total}</b><span>ideas read</span></div><div class="st s3"><b>${done}</b><span>missions done</span></div></div>
    <div class="week" aria-label="Last 7 days">${wk.map((x,n) => `<div><i class="${x?"on":""}"></i><small>${wkL[n]}</small></div>`).join("")}</div></div>
   <button class="talkcard" id="talkCard"><span class="miniorb"></span><div><b>Something on your mind?</b><span>Talk it through out loud. Someone talked down to you, a hard conversation, a bad day…</span></div></button>
+  <div id="resume"></div>
   <div id="checks"></div>
   <div class="sec">Today's idea<small>Your daily pick</small></div>
   <div class="list" id="todayList" style="padding-top:0"></div>
   <div class="sec">Talks for you<small>Matched to what you read</small></div><div class="tstrip" id="talkStrip"></div>
+  <div id="testsBox"></div>
   <div class="sec">Up next</div><div class="list" id="nextList" style="padding-top:0"></div>
   <button class="btn" id="moreBtn" style="width:100%;justify-content:center;margin-bottom:24px">Explore all ideas</button>`;
   if (t) $("#todayList").append(card(t, {big:true, label:"Today · " + CATS[t.cat].full}));
@@ -714,6 +751,13 @@ function renderToday(){
     if (!ts.children.length){ ts.previousElementSibling.hidden = true; ts.hidden = true; } }
   $("#moreBtn").onclick = () => go("feed");
   $("#talkCard").onclick = () => go("talk");
+  const lastId = Object.entries(state.opened).sort((a,b) => b[1]-a[1]).map(x => x[0]).find(id => byId.has(id));
+  const lp = lastId && state.prog[lastId];
+  if (lastId && (!lp || lp.p < .92) && Date.now() - state.opened[lastId] < 3*864e5){
+    const li2 = byId.get(lastId); $("#resume").innerHTML = '<div class="sec">Continue reading</div>';
+    const c = card(li2, {label: CATS[li2.cat].full + (lp ? " · " + Math.round(lp.p*100) + "% read" : "")}); const w = document.createElement("div"); w.className = "list"; w.style.paddingTop = "0"; w.append(c); $("#resume").append(w);
+  }
+  $("#testsBox").append(testsCard());
   due.slice(0,2).forEach(m => $("#checks").append(checkCard(m)));
   if (due.length){ const s = document.createElement("div"); s.className = "sec"; s.textContent = "Follow-up"; $("#checks").prepend(s); }
 }
@@ -986,13 +1030,24 @@ function openReader(i){
   }
   if (i.question){ const box = document.createElement("div"); box.className = "box"; box.innerHTML = `<h4>${SV.q}Sit with this</h4><p></p>`; box.querySelector("p").textContent = i.question; root.append(box); }
   videosBox(i, root);
+  const more = document.createElement("div"); more.className = "row"; more.style.cssText = "justify-content:center;margin-top:1.4em";
+  more.innerHTML = `<button class="btn" data-a="quiz">${SV.q}Quiz me on this</button><button class="btn" data-a="deep">More like this</button>`;
+  more.querySelector('[data-a="quiz"]').onclick = () => { chatCtx = i; closeReader(); talkMode = "coach"; go("talk"); sendChat("Quiz me on this idea: 3 questions, one at a time, then tell me how I did."); };
+  more.querySelector('[data-a="deep"]').onclick = async e => { const b = e.currentTarget; if (!sample){ openSettings(); toast("Add your free AI key first"); return; }
+    b.disabled = true; b.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>Writing';
+    if (!state.likes.includes(i.title)){ state.likes.push(i.title); saveState(); }
+    const n = await generate(i.cat, true); b.disabled = false; b.textContent = "More like this";
+    if (n){ const f = pool.filter(x => x.gen).slice(-n); readerList = [i.id, ...f.map(x => x.id)]; openReader(f[0]); } else toast("Couldn't write new ones right now. Try again in a minute."); };
+  root.append(more);
   const rx = document.createElement("div"); rx.className = "react";
   rx.innerHTML = `<p>Did this one land?</p><div class="row"><button class="btn" data-v="love">Changed my thinking</button><button class="btn" data-v="ok">Useful</button><button class="btn" data-v="no">Not for me</button></div>`;
   rx.querySelectorAll("button").forEach(b => { b.setAttribute("aria-pressed", state.react[i.id] === b.dataset.v); b.onclick = () => react(i, b.dataset.v, rx); });
   root.append(rx);
   const s = saved.has(i.id); $("#rsave").setAttribute("aria-pressed", s); $("#rsave span").textContent = s ? "Saved" : "Save";
   r.classList.add("open"); r.setAttribute("aria-hidden","false"); $("#rbar").classList.add("on"); r.scrollTop = 0; $("#progbar").style.width = "0";
+  const pv = state.prog[i.id]; if (pv && pv.p < .92 && pv.y > 200) setTimeout(() => { if (current === i){ r.scrollTop = pv.y; toast("Picked up where you left off"); } }, 120);
   document.body.style.overflow = "hidden";
+  state.opened[i.id] = Date.now();
   markSeen(i.id); countRead();
 }
 function react(i, v, rx){
@@ -1003,8 +1058,10 @@ function react(i, v, rx){
   rx.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v));
   toast(v === "no" ? "Got it. I'll steer away from ideas like this." : v === "love" ? "Noted. You'll get more like this." : "Thanks. Noted.");
 }
-$("#reader").addEventListener("scroll", e => { const r = e.target; const p = r.scrollTop / Math.max(1, r.scrollHeight - r.clientHeight); $("#progbar").style.width = Math.min(100, p*100) + "%"; }, {passive:true});
-function closeReader(){ stopSpeak(); $("#reader").classList.remove("open"); $("#reader").setAttribute("aria-hidden","true"); $("#rbar").classList.remove("on"); document.body.style.overflow = ""; current = null; if (tab === "today") renderToday(); }
+$("#reader").addEventListener("scroll", e => { const r = e.target; const p = r.scrollTop / Math.max(1, r.scrollHeight - r.clientHeight); $("#progbar").style.width = Math.min(100, p*100) + "%";
+  if (current){ state.prog[current.id] = {p:Math.max(p, (state.prog[current.id]||{}).p||0), y:r.scrollTop}; clearTimeout(progT); progT = setTimeout(saveState, 800); } }, {passive:true});
+let progT = null;
+function closeReader(){ stopSpeak(); $("#reader").classList.remove("open"); $("#reader").setAttribute("aria-hidden","true"); $("#rbar").classList.remove("on"); document.body.style.overflow = ""; current = null; if (tab === "today") renderToday(); if (tab === "history") renderHistory(); }
 $("#rclose").addEventListener("click", closeReader);
 document.addEventListener("visibilitychange", () => { if (document.hidden) updateMemory(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape"){ closeReader(); $("#sheet").classList.remove("on"); } if (current && e.key === "ArrowRight") nextIdea(); });
@@ -1029,6 +1086,8 @@ function countRead(){
 /* ---------- persistence ---------- */
 let saveT = null, writing = false, dirty = false;
 function saveState(){
+  const pids = Object.keys(state.prog); if (pids.length > 300) pids.filter(k => !state.opened[k]).forEach(k => delete state.prog[k]);
+  const oids = Object.keys(state.opened); if (oids.length > 1500) oids.sort((a,b)=>state.opened[a]-state.opened[b]).slice(0, oids.length-1500).forEach(k => delete state.opened[k]);
   const ids = Object.keys(state.seen); if (ids.length > 1500) ids.sort((a,b)=>state.seen[a]-state.seen[b]).slice(0, ids.length-1500).forEach(k => delete state.seen[k]);
   ls.set("state", state); dirty = true; clearTimeout(saveT); saveT = setTimeout(flush, 4000);
 }
@@ -1053,6 +1112,7 @@ async function generate(cat, force){
 
 Write 3 NEW ideas. ${cat ? `All 3 must be category "${cat}".` : `One idea for each of these themes: ${picks.join("; ")}. Pick the best category for each.`}
 Categories: neg = negotiation, persuasion, influence, elicitation (FBI/intelligence-style); ppl = people, relationships, marriage, rapport, body language, communication, difficult people; mind = psychology, cognitive biases, habits, focus, health, fitness, sleep, food; grow = self-mastery, learning, discipline, confidence, purpose; res = resilience, emotions, disappointment, anger, criticism, failure, staying calm; phil = philosophy, history, great thinkers, wisdom; biz = work, leadership, colleagues, careers, money.
+${profileText() ? `His personality and EQ results, so tailor ideas to his growth areas: ${profileText()}.` : ""}
 ${state.likes.length ? `He loved these, so go deeper in this spirit: ${state.likes.slice(-12).join("; ")}.` : ""}
 ${state.dislikes.length ? `He did not like these, so avoid their style or topic: ${state.dislikes.slice(-12).join("; ")}.` : ""}
 
@@ -1170,6 +1230,7 @@ How to talk:
 - When giving advice, end with one concrete thing to try.
 - Plain text only: short paragraphs, list lines starting with "• ". No markdown symbols like # or **, no emoji.
 - If he asks you to quiz him or role-play (for example a rude colleague or a negotiation), do it one turn at a time and stay in character until he stops.
+- He often speaks instead of typing, so his messages may contain speech-to-text mistakes (wrong similar-sounding words, missing punctuation, repeated words, Arabic names or words spelled oddly, a mix of Arabic and English). Silently work out the most likely thing he meant and answer that; only ask if it is truly unclear.
 - If he describes a crisis, thoughts of harming himself or others, or abuse, respond with care and encourage him to reach out to someone he trusts or to professional help.`;
 const STARTERS = ["Someone talked down to me today. How do I handle it next time?","How do I put someone in their place without losing my cool?","I'm disappointed and can't shake it off. Help me.","How can I make my wife feel more loved this week?","Role-play a rude colleague so I can practise.","Quiz me on what I've been reading.","Give me one idea that will blow my mind.","How do I stop overthinking at night?"];
 function bubble(m, k){
@@ -1188,20 +1249,24 @@ function addCtx(i){ const c = document.createElement("div"); c.className = "ctx"
 function talkIntro(){
   $("#talkP").textContent = sample ? "Talk to me about anything: people, life, love, work or yourself. Ask me to explain, go deeper, quiz you or role-play a hard conversation." : "Ask anything. To talk right here in the app, add your free AI key in Settings (takes 30 seconds). Until then, your question opens in the Claude app.";
   $("#speakRow").hidden = !sample || !canSpeak();
-  $("#liveBtn").hidden = !sample || !SR;
+  $("#talkP").textContent = talkMode === "rp" ? "" : sample ? "Or type below. Ask me anything, ask me to explain, go deeper or quiz you." : $("#talkP").textContent;
 }
 function renderChat(){
   talkIntro();
+  $("#talkPick").hidden = talkMode === "rp"; $("#rpBack").hidden = talkMode !== "rp"; $("#talkP").hidden = talkMode === "rp"; $("#speakRow").hidden = !sample || !canSpeak();
+  $("#msgs").classList.toggle("rp", talkMode === "rp" && !!rp); $("#rpTools").hidden = !(talkMode === "rp" && rp);
+  $("#ask").placeholder = talkMode === "rp" ? (rp ? "Your reply…" : "Pick a scene above") : "Ask anything…";
+  if (talkMode === "rp") return renderRp();
   const el = $("#msgs"); el.textContent = "";
   if (!sample){ const k = document.createElement("button"); k.className = "talkcard"; k.style.marginTop = "6px"; k.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg><div><b>Talk inside the app</b><span>Add your free key once. Tap here.</span></div>'; k.onclick = openSettings; el.append(k); }
   if (sample && chat.length) chat.forEach(m => el.append(bubble(m)));
   if (!chat.length || !sample){ const s = document.createElement("div"); s.className = "starters"; STARTERS.forEach(q => { const b = document.createElement("button"); b.textContent = q; b.onclick = () => sendChat(q); s.append(b); }); el.append(s); }
   if (sample && chat.length){ const c = document.createElement("button"); c.className = "btn"; c.style.alignSelf = "center"; c.textContent = "Start a new conversation"; c.onclick = () => { chat = []; ls.set("chat", chat); chatCtx = null; renderChat(); }; el.append(c); }
   if (chatCtx) addCtx(chatCtx);
-  setTimeout(() => window.scrollTo({top:document.body.scrollHeight}), 50);
 }
 async function sendChat(text){
   text = (text || "").trim(); if (!text || chatBusy) return;
+  if (talkMode === "rp"){ if (rp && sample) return sendRp(text); talkMode = "coach"; }
   if (!sample){
     let q = "Be my personal growth coach (I'm using my Mind Stash app). Give me practical, specific advice with real examples (never invented), the exact words to say where that helps, and one thing to try.\n\n";
     if (chatCtx) q += `I'm reading this idea: "${chatCtx.title}". ${teaser(chatCtx).slice(0, 400)}\n\n`;
@@ -1215,7 +1280,7 @@ async function sendChat(text){
   const ai = document.createElement("div"); ai.className = "msg ai"; ai.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>'; $("#msgs").append(ai);
   window.scrollTo({top:document.body.scrollHeight, behavior:"smooth"});
   const recent = pool.filter(i => state.seen[i.id]).sort((a,b) => state.seen[b.id]-state.seen[a.id]).slice(0,12).map(i => i.title).join("; ");
-  let intro = COACH + memCtx() + (recent ? `\nIdeas he has read recently in the app (useful for quizzes and links): ${recent}.` : "");
+  let intro = COACH + memCtx() + (profileText() ? `\nHis test results (tailor advice to them quietly): ${profileText()}.` : "") + (recent ? `\nIdeas he has read recently in the app (useful for quizzes and links): ${recent}.` : "");
   if (chatCtx) intro += `\nHe opened this conversation from this idea in the app, "${chatCtx.title}":\n${chatCtx.body.slice(0, 3000)}`;
   const msgs = [{role:"user", content:intro + "\n\nReply with: Ready."}, {role:"assistant", content:"Ready."}, ...chat.slice(-20)];
   try {
@@ -1243,6 +1308,377 @@ $("#mic").addEventListener("click", () => {
   dictBase = $("#ask").value;
   dict.start().catch(e => { if (e && e.code === "not_granted"){ $("#mic").hidden = true; toast("Microphone is off for this page. Type, or use your keyboard's mic."); } else if (e && e.code !== "stopped") toast("Couldn't start listening. Try again."); });
 });
+
+/* ---------- history ---------- */
+let histMode = (state.opened && Object.keys(state.opened).length) ? "read" : "all";
+function dayLabel(ts){
+  const d = new Date(ts), k = dkey(d), y = new Date(); y.setDate(y.getDate()-1);
+  if (k === dkey()) return "Today"; if (k === dkey(y)) return "Yesterday";
+  return d.toLocaleDateString(undefined, {weekday:"long", day:"numeric", month:"long"});
+}
+function renderHistory(){
+  document.querySelectorAll("#vHistory .seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.h === histMode));
+  const q = $("#hsearch").value.trim().toLowerCase(); const el = $("#histList"); el.textContent = "";
+  const src = histMode === "read" ? state.opened : Object.assign({}, state.seen, state.opened);
+  const rows = Object.entries(src).filter(([id]) => byId.has(id)).sort((a,b) => b[1] - a[1])
+    .map(([id, ts]) => [byId.get(id), ts]).filter(([i]) => !q || (i.title+" "+(i.body||"")).toLowerCase().includes(q)).slice(0, 200);
+  if (!rows.length){ el.innerHTML = `<div class="empty"><b>${q ? "No matches" : "Nothing here yet"}</b>${q ? "Try another word." : histMode === "read" ? "Ideas you open will show up here, newest first." : "Ideas you see will show up here."}</div>`; return; }
+  let last = "";
+  rows.forEach(([i, ts]) => {
+    const dl = dayLabel(ts);
+    if (dl !== last){ const h = document.createElement("div"); h.className = "hday"; h.textContent = dl; el.append(h); last = dl; }
+    const t = new Date(ts).toLocaleTimeString(undefined, {hour:"numeric", minute:"2-digit"});
+    el.append(card(i, {label: CATS[i.cat].full + " · " + t}));
+  });
+}
+document.querySelectorAll("#vHistory .seg button").forEach(b => b.addEventListener("click", () => { histMode = b.dataset.h; renderHistory(); }));
+$("#hsearch").addEventListener("input", renderHistory);
+
+/* ---------- tests: personality, EQ, reasoning ---------- */
+const LIK = ["Strongly disagree","Disagree","Neutral","Agree","Strongly agree"];
+const BIG5 = {
+  E:{n:"Extraversion",lo:"Reserved, recharges alone, thinks before speaking",hi:"Outgoing, energised by people, quick to speak up"},
+  A:{n:"Agreeableness",lo:"Direct, sceptical, tough-minded",hi:"Warm, trusting, cooperative"},
+  C:{n:"Conscientiousness",lo:"Flexible, spontaneous, can drift",hi:"Organised, reliable, disciplined"},
+  S:{n:"Emotional stability",lo:"Feels stress and moods strongly",hi:"Calm, steady, bounces back fast"},
+  O:{n:"Openness",lo:"Practical, prefers the familiar",hi:"Curious, imaginative, loves ideas"}
+};
+// IPIP Big-Five Factor Markers, 50 items (Goldberg, 1992; public domain, ipip.ori.org). k = +1 keyed, -1 reverse keyed. S is scored as emotional stability.
+const IPIP = [
+ ["E",1,"Am the life of the party."],["A",-1,"Feel little concern for others."],["C",1,"Am always prepared."],["S",-1,"Get stressed out easily."],["O",1,"Have a rich vocabulary."],
+ ["E",-1,"Don't talk a lot."],["A",1,"Am interested in people."],["C",-1,"Leave my belongings around."],["S",1,"Am relaxed most of the time."],["O",-1,"Have difficulty understanding abstract ideas."],
+ ["E",1,"Feel comfortable around people."],["A",-1,"Insult people."],["C",1,"Pay attention to details."],["S",-1,"Worry about things."],["O",1,"Have a vivid imagination."],
+ ["E",-1,"Keep in the background."],["A",1,"Sympathize with others' feelings."],["C",-1,"Make a mess of things."],["S",1,"Seldom feel blue."],["O",-1,"Am not interested in abstract ideas."],
+ ["E",1,"Start conversations."],["A",-1,"Am not interested in other people's problems."],["C",1,"Get chores done right away."],["S",-1,"Am easily disturbed."],["O",1,"Have excellent ideas."],
+ ["E",-1,"Have little to say."],["A",1,"Have a soft heart."],["C",-1,"Often forget to put things back in their proper place."],["S",-1,"Get upset easily."],["O",-1,"Do not have a good imagination."],
+ ["E",1,"Talk to a lot of different people at parties."],["A",-1,"Am not really interested in others."],["C",1,"Like order."],["S",-1,"Change my mood a lot."],["O",1,"Am quick to understand things."],
+ ["E",-1,"Don't like to draw attention to myself."],["A",1,"Take time out for others."],["C",-1,"Shirk my duties."],["S",-1,"Have frequent mood swings."],["O",1,"Use difficult words."],
+ ["E",1,"Don't mind being the center of attention."],["A",1,"Feel others' emotions."],["C",1,"Follow a schedule."],["S",-1,"Get irritated easily."],["O",1,"Spend time reflecting on things."],
+ ["E",-1,"Am quiet around strangers."],["A",1,"Make people feel at ease."],["C",1,"Am exacting in my work."],["S",-1,"Often feel blue."],["O",1,"Am full of ideas."]
+];
+const EQD = {
+  aw:{n:"Self-awareness",tip:"Name your feeling in one word three times a day. Labelling an emotion is the first step to steering it."},
+  rg:{n:"Self-control",tip:"Use a 6-second pause before replying when you feel heat rising: breathe out slowly, then answer the question, not the tone."},
+  mo:{n:"Inner drive",tip:"Each morning write one thing you'll do today that your future self will thank you for, and do it first."},
+  em:{n:"Empathy",tip:"In your next three conversations, before giving your view, say back what the other person feels: 'Sounds like you're frustrated that…'"},
+  so:{n:"Social skill",tip:"Practise one repair a week: an apology, a thank-you, or clearing the air with someone, said face to face."}
+};
+const EQS = [
+ ["aw",1,"I can usually name exactly what I'm feeling, not just 'good' or 'bad'."],["rg",-1,"When I'm angry, I say things I later regret."],["mo",1,"I keep going on hard goals even when nobody is watching or praising me."],["em",1,"I can tell how someone feels before they say it."],["so",1,"I can calm a tense conversation between other people."],
+ ["aw",-1,"My mood sometimes changes and I don't know why."],["rg",1,"I can stay calm when someone criticises me in front of others."],["mo",-1,"After a setback, I lose motivation for days."],["em",-1,"People sometimes tell me I don't listen."],["so",-1,"I avoid difficult conversations as long as I can."],
+ ["aw",1,"I know which situations and people tend to trigger me."],["rg",1,"I can put off something I want now for something better later."],["mo",1,"I see problems as something to solve rather than something to complain about."],["em",1,"I try to understand why someone acts badly before I judge them."],["so",1,"I find it easy to build rapport with new people."],
+ ["aw",-1,"I'm often surprised by how others say I came across."],["rg",-1,"Small annoyances can ruin my whole day."],["mo",-1,"I often start things and don't finish them."],["em",-1,"Other people's problems mostly bore me."],["so",1,"I can say no to people without damaging the relationship."]
+];
+// Situational items: options scored 0 (poor) to 3 (best), based on standard emotional-intelligence principles (labelling, reappraisal, repair).
+const EQSJ = [
+ ["rg","Your boss criticises your work harshly in a meeting. What do you do first?",[["Defend yourself right away in front of everyone",0],["Say nothing and stew about it all day",1],["Note the points calmly, then ask to discuss it one-to-one later",3],["Agree with everything to end it quickly",1]]],
+ ["em","A friend tells you he lost his job. What's the best first response?",[["Tell him about a time it happened to you",1],["Give him five job leads straight away",1],["Say 'That's rough. How are you holding up?' and listen",3],["Tell him it's probably for the best",0]]],
+ ["so","Two colleagues are arguing and the whole team is tense. You…",[["Stay out of it; it's not your business",1],["Take the side of the one you like more",0],["Talk to each privately, hear them out, then suggest they talk together",3],["Make a joke to change the subject",1]]],
+ ["aw","You snap at your wife after a stressful day. Later you…",[["Act like nothing happened",0],["Tell her she shouldn't have been so sensitive",0],["Apologise and tell her what was really bothering you",3],["Buy her a gift without mentioning it",1]]],
+ ["mo","You fail an important exam or project. What's the most helpful next step?",[["Decide you're just not good at it",0],["Blame the circumstances",0],["Take a day off, then list what you'd do differently and try again",3],["Immediately retry without changing anything",1]]]
+];
+// Reasoning check: each [area, question, options, index of correct answer]
+const IQA = {v:"Verbal",n:"Numerical",l:"Logical",p:"Pattern and spatial"};
+const IQQ = [
+ ["v","Which word is closest in meaning to 'ephemeral'?",["Lasting","Fleeting","Heavenly","Essential"],1],
+ ["n","What comes next: 2, 6, 12, 20, 30, …?",["40","42","44","36"],1],
+ ["l","If it rains, the match is cancelled. The match was not cancelled. What follows?",["It rained","It did not rain","It may have rained","The match was moved"],1],
+ ["p","What comes next: J, F, M, A, M, J, …?",["J","A","S","N"],0],
+ ["v","Book is to reading as fork is to…",["Drawing","Writing","Eating","Stirring"],2],
+ ["n","A shirt costs 80 riyals after a 20% discount. What was the original price?",["96","100","104","120"],1],
+ ["l","Some doctors are musicians. All musicians are creative. Which must be true?",["All doctors are creative","Some doctors are creative","No doctors are creative","All creative people are doctors"],1],
+ ["p","If you turn the lowercase letter 'b' upside down (rotate it 180°), it looks like…",["d","p","q","b"],2],
+ ["v","Which word is the opposite of 'frugal'?",["Thrifty","Wasteful","Careful","Poor"],1],
+ ["n","3 workers build a wall in 12 days. At the same rate, how many days for 9 workers?",["3","4","6","36"],1],
+ ["l","Ali is taller than Omar. Omar is taller than Saad. Saad is taller than Faisal. Who is the second shortest?",["Ali","Omar","Saad","Faisal"],2],
+ ["p","What comes next: A, C, F, J, O, …?",["T","U","V","S"],1],
+ ["v","Which word does not belong?",["Candid","Frank","Blunt","Sly"],3],
+ ["n","The average of 5 numbers is 20. Four of them are 10, 15, 25 and 30. What is the fifth?",["15","20","25","30"],1],
+ ["l","All bloops are razzies. All razzies are lazzies. Are all bloops definitely lazzies?",["Yes","No","Only some","Can't tell"],0],
+ ["p","A cube is painted red, then cut into 27 equal small cubes. How many small cubes have exactly two red faces?",["8","6","12","24"],2],
+ ["v","'Obfuscate' most nearly means…",["Clarify","Confuse","Delay","Accuse"],1],
+ ["n","A car goes 150 km in 1.5 hours. At the same speed, how far does it go in 40 minutes?",["About 60 km","About 67 km","About 75 km","100 km"],1],
+ ["l","Monday is to Wednesday as Friday is to…",["Saturday","Sunday","Monday","Thursday"],1],
+ ["p","What comes next: 2, 3, 5, 7, 11, 13, …?",["15","16","17","19"],2]
+];
+const TESTS = {
+  big5:{t:"Personality profile",sub:"Big Five · 50 statements · about 8 minutes",cat:"phil",intro:"Rate how well each statement describes you as you generally are now, not as you wish to be. Be honest; there are no right answers. This uses the IPIP Big-Five Factor Markers, a public-domain research questionnaire by Lewis Goldberg."},
+  eq:{t:"Emotional intelligence",sub:"25 questions · about 6 minutes",cat:"ppl",intro:"20 statements about how you usually act, then 5 real-life situations. Answer how you actually behave, not how you'd like to. Built on the five-part model of emotional intelligence popularised by Daniel Goleman."},
+  iq:{t:"Reasoning check",sub:"20 puzzles · 4 kinds of smart · timed",cat:"grow",intro:"Verbal, numerical, logical and pattern puzzles. Work alone, no calculator, as fast and carefully as you can. The timer is shown but you won't be cut off."}
+};
+let tests = ls.get("tests", {}), tRun = null;
+function saveTests(){ ls.set("tests", tests); if (prof) prof.collection("chat").doc("tests").set(tests).catch(()=>{}); }
+function profileText(){
+  const out = [];
+  if (tests.big5) out.push("Big Five (0-100): " + Object.keys(BIG5).map(k => BIG5[k].n + " " + tests.big5.s[k]).join(", "));
+  if (tests.eq) out.push("EQ " + tests.eq.total + "/100; " + Object.keys(EQD).map(k => EQD[k].n + " " + tests.eq.s[k]).join(", "));
+  if (tests.iq) out.push("Reasoning " + tests.iq.total + "% correct; " + Object.keys(IQA).map(k => IQA[k] + " " + tests.iq.s[k] + "%").join(", "));
+  return out.join(". ");
+}
+function testsCard(){
+  const w = document.createElement("div");
+  w.innerHTML = '<div class="sec">Know yourself<small>3 tests</small></div><div class="pgrid" id="testList"></div>';
+  Object.entries(TESTS).forEach(([k, t]) => { const b = document.createElement("button"); b.style.setProperty("--c", C(t.cat));
+    b.innerHTML = '<span class="d"></span><b></b><span></span>'; b.querySelector("b").textContent = t.t;
+    b.querySelectorAll("span")[1].textContent = tests[k] ? "Done " + dayLabel(tests[k].at).toLowerCase() + " · see results" : t.sub;
+    b.onclick = () => tests[k] ? showResult(k) : startTest(k); w.querySelector("#testList").append(b); });
+  return w;
+}
+function startTest(k){
+  const items = k === "big5" ? IPIP.map(x => ({type:"lik", d:x[0], key:x[1], q:x[2]}))
+    : k === "eq" ? [...EQS.map(x => ({type:"lik", d:x[0], key:x[1], q:x[2]})), ...EQSJ.map(x => ({type:"mc", d:x[0], q:x[1], o:x[2].map(a => a[0]), pts:x[2].map(a => a[1])}))]
+    : IQQ.map(x => ({type:"mc", d:x[0], q:x[1], o:x[2], ans:x[3]}));
+  tRun = {k, items, a:[], i:-1, t0:0}; go("tests"); renderTest();
+}
+let tTick = null;
+function renderTest(){
+  const v = $("#vTests"); clearInterval(tTick); const T = TESTS[tRun.k]; v.style.setProperty("--c", C(T.cat));
+  if (tRun.i < 0){
+    v.innerHTML = `<div class="hello"><h1></h1><p data-i></p></div><p class="note">${esc(T.sub)}</p><label class="toggle"><input type="checkbox" data-tv ${testVoice ? "checked" : ""}> Read the questions to me out loud${SR ? ", and let me answer by voice" : ""}</label><div class="row" style="margin-top:8px"><button class="btn pri" data-go>Start</button><button class="btn" data-back>Not now</button></div>`;
+    v.querySelector("h1").textContent = T.t; v.querySelector("[data-i]").textContent = T.intro;
+    v.querySelector("[data-tv]").onchange = e => { testVoice = e.target.checked; ls.set("testVoice", testVoice); };
+    v.querySelector("[data-go]").onclick = () => { tRun.i = 0; tRun.t0 = Date.now(); renderTest(); };
+    v.querySelector("[data-back]").onclick = () => go("today"); return;
+  }
+  const it = tRun.items[tRun.i], n = tRun.items.length;
+  v.innerHTML = `<div class="hello" style="padding-top:18px"><div class="cfoot" style="margin:0"><span></span><span class="sp"></span><span data-tm></span></div>
+    <div class="week" style="margin-top:8px"><i class="on" style="flex:none;width:${Math.round(tRun.i/n*100)}%;background:var(--c)"></i><i></i></div></div>
+    <p style="font:800 22px/1.35 Archivo,sans-serif;margin:18px 0" data-q></p><div class="opts" style="display:flex;flex-direction:column;gap:10px"></div>
+    <div class="row" style="margin-top:18px"><button class="btn" data-prev ${tRun.i ? "" : "disabled"}>Back</button><span class="sp" style="flex:1"></span><button class="btn" data-quit>Quit</button></div>
+    <div class="row" style="margin-top:10px"><button class="btn" data-voice aria-pressed="${testVoice}">${testVoice ? "Voice on: reading questions" : "Read questions to me"}</button>${SR ? '<button class="btn" data-mic>Answer by voice</button>' : ""}</div>`;
+  v.querySelector(".cfoot span").textContent = TESTS[tRun.k].t + " · " + (tRun.i+1) + " of " + n;
+  v.querySelector("[data-q]").textContent = it.type === "lik" && tRun.k === "big5" ? "I… " + it.q.charAt(0).toLowerCase() + it.q.slice(1) : it.q;
+  const opts = it.type === "lik" ? LIK : it.o;
+  opts.forEach((o, j) => { const b = document.createElement("button"); b.className = "btn"; b.style.cssText = "height:auto;min-height:52px;padding:12px 16px;justify-content:flex-start;text-align:left";
+    b.textContent = o; if (tRun.a[tRun.i] === j){ b.style.background = "var(--c)"; b.style.color = "#fff"; }
+    b.onclick = () => { tRun.a[tRun.i] = j; if (tRun.i < n-1){ tRun.i++; renderTest(); window.scrollTo({top:0}); } else finishTest(); };
+    v.querySelector(".opts").append(b); });
+  v.querySelector("[data-prev]").onclick = () => { tRun.i--; renderTest(); };
+  v.querySelector("[data-voice]").onclick = () => { testVoice = !testVoice; ls.set("testVoice", testVoice); if (!testVoice) stopSpeak(); renderTest(); };
+  const mb = v.querySelector("[data-mic]"); if (mb) mb.onclick = () => testListen();
+  if (testVoice) testSpeak(it, opts);
+  v.querySelector("[data-quit]").onclick = () => { tRun = null; stopSpeak(); go("today"); };
+  if (tRun.k === "iq"){ const tm = v.querySelector("[data-tm]"); const up = () => { const s = Math.floor((Date.now()-tRun.t0)/1000); tm.textContent = Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); }; up(); tTick = setInterval(up, 1000); }
+}
+function finishTest(){
+  clearInterval(tTick); stopSpeak(); const k = tRun.k, it = tRun.items, a = tRun.a; const s = {}, cnt = {};
+  if (k === "iq"){
+    it.forEach((x, j) => { cnt[x.d] = (cnt[x.d]||0) + 1; s[x.d] = (s[x.d]||0) + (a[j] === x.ans ? 1 : 0); });
+    const right = it.filter((x, j) => a[j] === x.ans).length;
+    Object.keys(s).forEach(d => s[d] = Math.round(s[d]/cnt[d]*100));
+    tests.iq = {s, total:Math.round(right/it.length*100), right, n:it.length, secs:Math.round((Date.now()-tRun.t0)/1000), wrong:it.map((x, j) => a[j] === x.ans ? null : j).filter(x => x !== null), at:Date.now()};
+  } else {
+    const raw = {}, max = {};
+    it.forEach((x, j) => { const v = a[j];
+      if (x.type === "lik"){ const sc = x.key > 0 ? v : 4 - v; raw[x.d] = (raw[x.d]||0) + sc; max[x.d] = (max[x.d]||0) + 4; }
+      else { raw[x.d] = (raw[x.d]||0) + x.pts[v]; max[x.d] = (max[x.d]||0) + 3; } });
+    Object.keys(raw).forEach(d => s[d] = Math.round(raw[d]/max[d]*100));
+    tests[k] = {s, at:Date.now()};
+    if (k === "eq"){ const R = Object.values(raw).reduce((x, y) => x + y, 0), M = Object.values(max).reduce((x, y) => x + y, 0); tests.eq.total = Math.round(R/M*100); }
+  }
+  tRun = null; saveTests(); showResult(k, true);
+}
+function band(v){ return v >= 70 ? "High" : v >= 40 ? "Middle" : "Low"; }
+function showResult(k, fresh){
+  go("tests"); const v = $("#vTests"); const T = TESTS[k], R = tests[k]; v.style.setProperty("--c", C(T.cat));
+  const dims = k === "big5" ? BIG5 : k === "eq" ? EQD : Object.fromEntries(Object.entries(IQA).map(([a, b]) => [a, {n:b}]));
+  const head = k === "eq" ? `<div class="result" style="margin-top:14px"><div class="sc">${R.total}<small>/100 EQ index</small></div><p class="note" style="margin:6px 0 0">${band(R.total)} range on this scale</p></div>`
+    : k === "iq" ? `<div class="result" style="margin-top:14px"><div class="sc">${R.right}<small>/${R.n} correct</small></div><p class="note" style="margin:6px 0 0">Time ${Math.floor(R.secs/60)} min ${R.secs%60} s</p></div>` : "";
+  v.innerHTML = `<div class="hello"><h1></h1><p>${esc(dayLabel(R.at))}</p></div>${head}<div class="sec">Your profile</div><div data-bars></div>
+    <div class="sec">What this means for you</div><div class="coach" data-plan><b>Your coach</b><span></span></div>
+    ${k === "iq" && R.wrong.length ? '<div class="sec">Puzzles you missed</div><div data-wrong></div>' : ""}
+    <p class="note" style="margin-top:18px" data-disc></p>
+    <div class="row" style="margin:14px 0 30px"><button class="btn pri" data-again>Retake</button><button class="btn" data-talk>Talk to coach about it</button><button class="btn" data-home>Done</button></div>`;
+  v.querySelector("h1").textContent = T.t;
+  const bars = v.querySelector("[data-bars]");
+  Object.entries(dims).forEach(([d, D]) => { const val = R.s[d] ?? 0; const r = document.createElement("div"); r.style.margin = "0 0 14px";
+    r.innerHTML = `<div class="cfoot" style="margin:0 0 6px;color:var(--ink)"><b></b><span class="sp"></span><span>${val} · ${band(val)}</span></div><div style="height:10px;border-radius:9px;background:var(--line)"><div style="height:100%;width:${val}%;border-radius:9px;background:var(--c)"></div></div><div class="note" style="margin-top:4px" data-d></div>`;
+    r.querySelector("b").textContent = D.n; r.querySelector("[data-d]").textContent = D.lo ? (val >= 55 ? D.hi : val <= 45 ? D.lo : "Balanced between: " + D.lo.toLowerCase() + " / " + D.hi.toLowerCase()) : D.tip && val < 70 ? D.tip : "";
+    bars.append(r); });
+  if (k === "iq" && R.wrong.length){ const w = v.querySelector("[data-wrong]"); R.wrong.forEach(j => { const q = IQQ[j]; const d = document.createElement("div"); d.className = "mis"; d.style.marginBottom = "8px";
+    d.innerHTML = '<div class="t" style="font-size:15px"></div><div class="f"></div>'; d.querySelector(".t").textContent = q[1]; d.querySelector(".f").textContent = "Answer: " + q[2][q[3]]; w.append(d); }); }
+  v.querySelector("[data-disc]").textContent = k === "iq"
+    ? "This is a 20-puzzle reasoning check for self-insight, not an IQ test. A real IQ score needs a standardised test, like the WAIS, given by a qualified psychologist."
+    : k === "big5" ? "Scores are on a 0 to 100 scale from your own answers, not compared with a population sample. The Big Five is the best-researched model of personality, but this is a self-report snapshot, not a diagnosis."
+    : "A self-report and situation check for self-insight, not a clinically validated EQ test. For a formal assessment, tools like the MSCEIT or EQ-i 2.0 are given by trained professionals.";
+  const span = v.querySelector("[data-plan] span");
+  const fallback = () => { const low = Object.entries(R.s).sort((a, b) => a[1] - b[1])[0]; return k === "eq" ? "Your biggest growth area is " + EQD[low[0]].n.toLowerCase() + ". " + EQD[low[0]].tip : k === "iq" ? "Your strongest area is " + IQA[Object.entries(R.s).sort((a, b) => b[1] - a[1])[0][0]] + ". Train your weakest, " + IQA[low[0]] + ", with a few puzzles a day." : "Your profile is your starting point, not your limit. Talk to the coach about it for a plan."; };
+  if (R.plan) span.textContent = R.plan;
+  else if (sample){ span.textContent = "Reading your results…";
+    sample(`You are a warm, sharp psychologist-coach. Write a personal action plan for an adult man from these ${T.t} results. ${k === "big5" ? "Big Five, 0-100 scale, from the IPIP-50: " : ""}${JSON.stringify(R.s)}${k === "eq" ? " (EQ index " + R.total + "/100; domains: aw self-awareness, rg self-control, mo inner drive, em empathy, so social skill)" : ""}${k === "iq" ? " (percent correct by area: v verbal, n numerical, l logical, p pattern/spatial; " + R.right + "/" + R.n + " in " + R.secs + " seconds)" : ""}.
+Other results he has: ${profileText() || "none yet"}.
+Write plain text, 150 to 220 words: 1) what kind of person or thinker this suggests, in 2 sentences, strengths first; 2) his top 2 growth areas and why they matter at work, at home and with people; 3) three specific daily practices with exact actions. Be honest and specific, no flattery, no diagnosis, no IQ number. No markdown headings, no emoji; list lines start with "• ".`, {modelTier:"default"})
+      .then(r => { R.plan = (r.text || "").trim().slice(0, 2500) || fallback(); span.textContent = R.plan; saveTests(); })
+      .catch(() => { span.textContent = fallback(); });
+  } else span.textContent = fallback();
+  v.querySelector("[data-again]").onclick = () => startTest(k);
+  v.querySelector("[data-home]").onclick = () => go("today");
+  v.querySelector("[data-talk]").onclick = () => { talkMode = "coach"; go("talk"); sendChat("I just got my " + T.t + " results. Help me understand them and what to work on first."); };
+  window.scrollTo({top:0});
+}
+
+/* ---------- role-play ---------- */
+const SCEN = [
+  {id:"condesc",cat:"res",t:"The condescending colleague",who:"Khalid, a senior colleague who talks down to you in front of others",setup:"A team meeting. You just shared an idea and he smirks and explains it back to you as if you were a junior.",goal:"Hold your ground calmly and earn respect without a fight."},
+  {id:"boss",cat:"biz",t:"The boss who dumps work",who:"Your manager, friendly but always piling extra work on you at the last minute",setup:"It's 4pm on Thursday. He drops a big report on your desk 'for tomorrow morning'.",goal:"Protect your time while keeping the relationship good."},
+  {id:"raise",cat:"neg",t:"Ask for a raise",who:"Your director, careful with budget and a tough negotiator",setup:"You asked for 15 minutes to discuss your pay. She's busy and a little guarded.",goal:"Get a raise or a clear path to one."},
+  {id:"client",cat:"neg",t:"The angry client",who:"An important client who is furious that a project is late",setup:"He calls you, voice raised, threatening to take his business elsewhere.",goal:"Calm him down and keep the client without giving everything away."},
+  {id:"wife",cat:"ppl",t:"Your wife is upset",who:"Your wife, who feels you've been distant and on your phone too much lately",setup:"You come home and she's quiet. When you ask what's wrong she says 'Nothing.'",goal:"Get her to open up and feel heard, not defended against."},
+  {id:"no",cat:"ppl",t:"Say no to a friend",who:"An old friend who keeps asking to borrow money and hasn't paid back the last loan",setup:"He calls asking for another 5,000 riyals, 'just until next month'.",goal:"Say no clearly while keeping the friendship."},
+  {id:"insult",cat:"res",t:"The public insult",who:"A relative at a family gathering who makes jokes at your expense",setup:"Everyone's at dinner. He laughs and says loudly that you've 'gotten soft' and 'never finish anything'.",goal:"Respond with calm confidence; don't get angry, don't shrink."},
+  {id:"interview",cat:"grow",t:"The tough interview",who:"A sharp interviewer for a job you really want",setup:"She opens with: 'Tell me why I shouldn't hire someone with more experience than you.'",goal:"Come across confident, specific and memorable."},
+  {id:"mistake",cat:"biz",t:"Admit a big mistake",who:"Your manager, who hasn't heard yet that your error cost the company money",setup:"You walk into his office to tell him before he hears it from someone else.",goal:"Own it with integrity and come out more trusted."},
+  {id:"car",cat:"neg",t:"Haggle for a car",who:"A smooth, experienced used-car salesman",setup:"You like a car listed at 68,000 riyals. Your budget is 58,000.",goal:"Get the best price you can."}
+];
+const DIFF = {easy:"Easy: be fairly reasonable and give him openings.", real:"Realistic: behave like a real person would, with some resistance.", tough:"Tough: be difficult, push back hard, use pressure tactics, interrupt, and only soften if he handles you really well."};
+let talkMode = "coach", rp = ls.get("rp", null), rpLog = ls.get("rplog", []), rpDiff = ls.get("rpdiff", "real");
+function rpSave(){ ls.set("rp", rp); ls.set("rplog", rpLog.slice(-50)); if (prof) prof.collection("chat").doc("rp").set({rp, log:rpLog.slice(-50)}).catch(()=>{}); }
+
+function rpPrompt(){
+  const sc = rp.sc;
+  return `We are doing a role-play so the user can practise a hard real-life conversation. You play: ${sc.who}. Scene: ${sc.setup} His goal: ${sc.goal}
+Difficulty: ${DIFF[rp.diff] || DIFF.real}
+Rules: stay fully in character the whole time. Reply only with what your character says out loud, 1 to 3 sentences, natural spoken English. You may add one short action in *asterisks*. React realistically to exactly what he says: if he is calm, clear and respectful, slowly soften; if he is weak, rude or defensive, push harder. Never coach him, never break character, never mention this is a role-play. His lines may be spoken through speech-to-text and contain mistakes; react to what he most likely meant. He often speaks instead of typing, so his messages may contain speech-to-text mistakes (wrong similar-sounding words, missing punctuation, repeated words, Arabic names spelled oddly). Silently work out the most likely thing he meant and react to that; only ask if it is truly unclear.`;
+}
+function rpMsgs(){ return [{role:"user", content:rpPrompt() + "\n\nStart the scene now with your character's first line."}, ...rp.msgs]; }
+function transcript(){ return rp.msgs.map(m => (m.role === "user" ? "HIM: " : "CHARACTER: ") + m.content).join("\n"); }
+function renderRp(){
+  const el = $("#msgs"); el.textContent = "";
+  if (!sample){ el.innerHTML = '<div class="ctx">Add your free AI key in Settings to start role-play.</div>'; }
+  if (!rp){
+    const h = document.createElement("div");
+    h.innerHTML = `<div class="sec" style="margin-top:0">Practise a hard conversation</div><p class="note" style="margin:0 0 12px">I play the other person. You answer like you would in real life. Ask for a hint any time, then get scored.</p>
+      <div class="seg" style="margin:0 0 14px" id="diffSeg"><button data-d="easy">Easy</button><button data-d="real">Realistic</button><button data-d="tough">Tough</button></div>
+      <button class="btn pri" style="--c:var(--ppl);width:100%;justify-content:center;margin-bottom:12px" id="surprise">Surprise me with a brand-new scene</button>
+      <div class="pgrid" id="scenList"></div>
+      <div class="sec">Your own scene</div><textarea id="customSc" placeholder="Describe who I should play and what's happening. E.g. My neighbour keeps parking in my spot and gets aggressive when I mention it."></textarea>
+      <button class="btn pri" style="--c:var(--ink);width:100%;justify-content:center" id="customGo">Start my scene</button>`;
+    el.append(h);
+    h.querySelectorAll("#diffSeg button").forEach(b => { b.setAttribute("aria-pressed", b.dataset.d === rpDiff); b.onclick = () => { rpDiff = b.dataset.d; ls.set("rpdiff", rpDiff); h.querySelectorAll("#diffSeg button").forEach(x => x.setAttribute("aria-pressed", x === b)); }; });
+    const list = h.querySelector("#scenList");
+    SCEN.forEach(sc => { const b = document.createElement("button"); b.style.setProperty("--c", C(sc.cat)); b.innerHTML = '<span class="d"></span><b></b><span></span>';
+      b.querySelector("b").textContent = sc.t; b.querySelectorAll("span")[1].textContent = sc.goal; b.onclick = () => startRp(sc); list.append(b); });
+    h.querySelector("#surprise").onclick = async e => { const b = e.currentTarget; if (!sample){ openSettings(); toast("Add your free AI key first"); return; }
+      b.disabled = true; b.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>Inventing a scene';
+      const theme = TOPICS[Math.floor(Math.random()*TOPICS.length)]; const done = rpLog.slice(-20).map(x => x.t).join("; ");
+      try { const r = await sample(`Invent ONE fresh, realistic role-play scene for a Saudi-based adult man practising a hard conversation about: ${theme}. It can be at work, at home, with family, friends, strangers or officials. Make it specific and a little surprising. Avoid these past scenes: ${done || "none"}.
+Return ONLY JSON: {"t":"title, 2 to 6 words","who":"who Claude plays, with a name and personality","setup":"the situation and the character's opening move, 1 to 2 sentences","goal":"what he should try to achieve","cat":"one of neg, ppl, res, biz, grow, mind, phil"}`, {modelTier:"default"});
+        const t = r.text || ""; const o = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}")+1)); const S = (v, m) => String(v || "").slice(0, m);
+        if (!o.who || !o.setup) throw 0;
+        startRp({id:"g"+Date.now(), cat:CATS[o.cat] ? o.cat : "ppl", t:S(o.t,70) || "Surprise scene", who:S(o.who,300), setup:S(o.setup,500), goal:S(o.goal,300) || "Handle it with calm and self-respect."});
+      } catch(err){ b.disabled = false; b.textContent = "Surprise me with a brand-new scene"; toast("Couldn't invent one right now. Try again."); } };
+    h.querySelector("#customGo").onclick = () => { const v = h.querySelector("#customSc").value.trim(); if (!v){ toast("Describe the scene first"); return; }
+      startRp({id:"custom", cat:"grow", t:v.slice(0, 60) + (v.length > 60 ? "…" : ""), who:"the other person in this situation: " + v, setup:v, goal:"Handle it calmly, clearly and with self-respect."}); };
+    if (rpLog.length){
+      const p = document.createElement("div"); p.innerHTML = '<div class="sec">Your past practice</div>';
+      rpLog.slice().reverse().slice(0, 12).forEach(x => { const d = document.createElement("div"); d.className = "past"; d.innerHTML = "<b></b><span></span>"; d.querySelector("b").textContent = x.score; d.querySelector("span").textContent = x.t + " · " + dayLabel(x.at); p.append(d); });
+      el.append(p);
+    }
+    return;
+  }
+  const c = document.createElement("div"); c.className = "ctx"; c.textContent = "Role-play: " + rp.sc.t + " · " + ({easy:"Easy",real:"Realistic",tough:"Tough"}[rp.diff] || ""); el.append(c);
+  const g = document.createElement("div"); g.className = "ctx"; g.style.fontWeight = "600"; g.textContent = "Goal: " + rp.sc.goal; el.append(g);
+  rp.msgs.forEach(m => el.append(bubble(m)));
+  if (rp.result) el.append(resultCard(rp.result));
+}
+async function startRp(sc){
+  if (!sample){ openSettings(); toast("Add your free AI key first"); return; }
+  rp = {sc, diff:rpDiff, msgs:[], at:Date.now()}; renderChat();
+  const ai = document.createElement("div"); ai.className = "msg ai"; ai.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>'; $("#msgs").append(ai);
+  chatBusy = true;
+  try { const r = await sample(rpMsgs(), {modelTier:"default", cache:false, onText:({text}) => { ai.textContent = text; }});
+    rp.msgs.push({role:"assistant", content:(r.text || "").trim() || "So? I'm waiting."}); rpSave();
+    if ($("#autoSpeak").checked) speakLines([rp.msgs[0].content]);
+  } catch(e){ rp = null; toast("Couldn't start the scene. Try again."); }
+  finally { chatBusy = false; renderChat(); setTimeout(() => window.scrollTo({top:document.body.scrollHeight, behavior:"smooth"}), 50); }
+}
+async function sendRp(text){
+  if (rp.result){ toast("This scene is scored. Start a new one."); return; }
+  chatBusy = true; $("#ask").value = ""; autoGrow();
+  rp.msgs.push({role:"user", content:text}); renderChat();
+  const ai = document.createElement("div"); ai.className = "msg ai"; ai.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>'; $("#msgs").append(ai);
+  window.scrollTo({top:document.body.scrollHeight, behavior:"smooth"});
+  try { const r = await sample(rpMsgs().slice(-30), {modelTier:"default", cache:false, onText:({text}) => { ai.textContent = text; }});
+    const out = (r.text || "").trim() || "…"; rp.msgs.push({role:"assistant", content:out}); rpSave();
+    if ($("#autoSpeak").checked) speakLines([out]);
+  } catch(e){ rp.msgs.pop(); toast(e && e.code === "rate_limited" ? "Short break needed. Try again in a minute." : "Something went wrong. Try again."); }
+  finally { chatBusy = false; renderChat(); setTimeout(() => window.scrollTo({top:document.body.scrollHeight, behavior:"smooth"}), 50); }
+}
+$("#rpHint").addEventListener("click", async () => {
+  if (!rp || chatBusy || rp.result) return; const b = $("#rpHint"); b.disabled = true; b.textContent = "Thinking…";
+  try { const r = await sample(`You are a sharp communication coach watching a practice role-play. Scene: ${rp.sc.setup} His goal: ${rp.sc.goal}\nTranscript so far:\n${transcript()}\n\nWhisper him ONE strong line he could say next, in quotes, then one short sentence on why it works (name the technique if there is one, e.g. labelling, calibrated question, broken record). Plain text, max 50 words.`, {modelTier:"quick"});
+    const d = document.createElement("div"); d.className = "coach"; d.innerHTML = "<b>Coach hint</b><span></span>"; d.querySelector("span").textContent = (r.text || "").trim(); $("#msgs").append(d);
+    window.scrollTo({top:document.body.scrollHeight, behavior:"smooth"});
+  } catch(e){ toast("No hint right now. Try again."); }
+  finally { b.disabled = false; b.textContent = "Hint"; }
+});
+function resultCard(x){
+  const d = document.createElement("div"); d.className = "result"; d.style.setProperty("--c", C(rp ? rp.sc.cat : "grow"));
+  d.innerHTML = `<div class="sc"></div><p style="margin:8px 0 0;font-weight:600" data-s></p><h4>What worked</h4><ul data-w></ul><h4>Try next time</h4><ul data-t></ul><div class="bl" data-b></div>
+   <div class="row" style="margin-top:14px"><button class="btn pri" data-again>Try again</button><button class="btn" data-new>New scene</button></div>`;
+  d.querySelector(".sc").innerHTML = esc(String(x.score)) + "<small>/10</small>";
+  d.querySelector("[data-s]").textContent = x.summary || "";
+  (x.worked||[]).forEach(t => { const l = document.createElement("li"); l.textContent = t; d.querySelector("[data-w]").append(l); });
+  (x.tryNext||[]).forEach(t => { const l = document.createElement("li"); l.textContent = t; d.querySelector("[data-t]").append(l); });
+  if (x.best) d.querySelector("[data-b]").textContent = "A line to steal: " + x.best; else d.querySelector("[data-b]").hidden = true;
+  d.querySelector("[data-again]").onclick = () => { const sc = rp.sc; rpDiff = rp.diff; startRp(sc); };
+  d.querySelector("[data-new]").onclick = () => { rp = null; rpSave(); renderChat(); window.scrollTo({top:0}); };
+  return d;
+}
+$("#rpScore").addEventListener("click", async () => {
+  if (!rp || chatBusy || rp.result) return;
+  if (rp.msgs.filter(m => m.role === "user").length < 2){ toast("Say a bit more first, at least two replies"); return; }
+  chatBusy = true; const b = $("#rpScore"); b.textContent = "Scoring…";
+  try { const r = await sample(`You are an expert communication coach (negotiation, FBI-style tactical empathy, assertiveness, emotional intelligence). Score this practice role-play honestly. Scene: ${rp.sc.setup} His goal: ${rp.sc.goal} Difficulty: ${rp.diff}.\nTranscript:\n${transcript()}\n\nReturn ONLY JSON: {"score": integer 1-10, "summary": "one honest sentence", "worked": ["2 specific things he did well, quoting him briefly"], "tryNext": ["2 specific improvements"], "best": "one better line he could have used at the key moment"}`, {modelTier:"default"});
+    const t = r.text || ""; const o = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}")+1));
+    const S = (v, m) => String(v || "").slice(0, m);
+    rp.result = {score:Math.max(1, Math.min(10, parseInt(o.score) || 5)), summary:S(o.summary,300), worked:(o.worked||[]).slice(0,3).map(x => S(x,300)), tryNext:(o.tryNext||[]).slice(0,3).map(x => S(x,300)), best:S(o.best,300)};
+    rpLog.push({t:rp.sc.t, score:rp.result.score, at:Date.now()}); rpSave();
+    if ($("#autoSpeak").checked) speakLines([`You scored ${rp.result.score} out of 10.`, rp.result.summary]);
+  } catch(e){ toast("Couldn't score it right now. Try again."); }
+  finally { chatBusy = false; b.textContent = "End and score me"; renderChat(); setTimeout(() => window.scrollTo({top:document.body.scrollHeight, behavior:"smooth"}), 50); }
+});
+$("#rpQuit").addEventListener("click", () => { rp = null; rpSave(); renderChat(); window.scrollTo({top:0}); });
+
+/* ---------- tests by voice ---------- */
+let testVoice = ls.get("testVoice", false), testRec = null;
+function testSpeak(it, opts){
+  if (!testVoice || !canSpeak()) return;
+  const q = $("#vTests [data-q]").textContent; const idx = tRun.i; let fired = false;
+  const lines = it.type === "lik" ? [q, "Answer from 1, strongly disagree, to 5, strongly agree."] : [q, ...opts.map((o, j) => (j+1) + ". " + o + ".")];
+  const done = () => { if (fired) return; fired = true; if (SR && testVoice && tab === "tests" && tRun && tRun.i === idx) testListen(true); };
+  Promise.resolve(speakLines(lines, null, done)).then(() => { if (tts) done(); }).catch(()=>{});
+}
+function testListen(auto){
+  if (!SR || !tRun) return; if (testRec){ try { testRec.abort(); } catch(e){} testRec = null; }
+  const b = $("#vTests [data-mic]"); if (b) b.textContent = "Listening…";
+  const rec = new SR(); testRec = rec; rec.lang = listenLang(); rec.interimResults = false; rec.continuous = false; rec.maxAlternatives = 5;
+  rec.onresult = e => { const alts = [...e.results[0]].map(a => a.transcript); let j = -1; for (const a of alts){ j = matchAnswer(a); if (j >= 0) break; }
+    if (j < 0){ toast("Didn't catch that. Say the number of your answer."); return; }
+    const btn = $("#vTests .opts").children[j]; if (btn) btn.click(); };
+  rec.onend = () => { testRec = null; const b2 = $("#vTests [data-mic]"); if (b2) b2.textContent = "Answer by voice"; };
+  try { rec.start(); } catch(e){ rec.onend(); }
+}
+const NUMW = {one:1,first:1,won:1,two:2,second:2,to:2,too:2,three:3,third:3,tree:3,four:4,fourth:4,for:4,five:5,fifth:5};
+function matchAnswer(text){
+  if (!tRun || tRun.i < 0) return -1; const it = tRun.items[tRun.i]; const t = " " + text.toLowerCase().replace(/[^a-z0-9 ]/g, " ") + " ";
+  if (it.type === "lik"){
+    if (/strongly disagree|totally disagree/.test(t)) return 0; if (/strongly agree|totally agree|completely agree/.test(t)) return 4;
+    if (/disagree|not really| no /.test(t)) return 1; if (/neutral|not sure|sometimes|in between|neither/.test(t)) return 2; if (/agree| yes /.test(t)) return 3;
+  }
+  const opts = it.type === "lik" ? LIK : it.o;
+  const hit = opts.findIndex(o => t.includes(" " + o.toLowerCase().replace(/[^a-z0-9 ]/g, " ").trim() + " ")); if (hit >= 0) return hit;
+  const m = t.match(/ ([1-5]) /) || t.match(/ (one|first|won|two|second|to|too|three|third|tree|four|fourth|for|five|fifth) /);
+  if (m){ const n = (NUMW[m[1]] || +m[1]) - 1; if (n >= 0 && n < opts.length) return n; }
+  return -1;
+}
+
+$("#rpBtn").addEventListener("click", () => { talkMode = "rp"; renderChat(); window.scrollTo({top:0}); });
+$("#rpBack").addEventListener("click", () => { talkMode = "coach"; renderChat(); window.scrollTo({top:0}); });
+function listenLang(){ return ls.get("srLang", "en-US"); }
+function applyLang(l){ ls.set("srLang", l); document.querySelectorAll("#langSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.l === l)); }
+applyLang(listenLang());
+$("#langSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (b){ applyLang(b.dataset.l); toast("Got it. I'll listen for " + b.textContent + "."); } });
 
 /* ---------- misc ---------- */
 let tT; function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tT); tT = setTimeout(() => t.classList.remove("on"), 2600); }
@@ -1498,7 +1934,7 @@ function closeLive(){ if (gl.on) glStop(); setTimeout(updateMemory, 800); live.o
 function liveListen(){
   if (!live.on) return;
   let heard = "", interim = null;
-  const rec = new SR(); live.rec = rec; rec.lang = "en-GB"; rec.interimResults = true; rec.continuous = false;
+  const rec = new SR(); live.rec = rec; rec.lang = listenLang(); rec.interimResults = true; rec.continuous = false;
   liveSet("listening", "Listening…", "Go ahead, I'm all ears.");
   rec.onresult = e => { let fin = "", part = ""; for (let k = e.resultIndex; k < e.results.length; k++){ const r = e.results[k]; if (r.isFinal) fin += r[0].transcript; else part += r[0].transcript; }
     if (fin) heard = (heard + " " + fin).trim();
@@ -1511,7 +1947,7 @@ async function liveAsk(text){
   liveSet("thinking", "Thinking…", "Tap the circle to cut in.");
   chat.push({role:"user", content:text});
   const recent = pool.filter(i => state.seen[i.id]).sort((a,b) => state.seen[b.id]-state.seen[a.id]).slice(0,12).map(i => i.title).join("; ");
-  let intro = COACH + LIVE_RULES + memCtx() + (recent ? `\nIdeas he has read recently in the app: ${recent}.` : "");
+  let intro = COACH + LIVE_RULES + memCtx() + (profileText() ? `\nHis test results (tailor advice to them quietly): ${profileText()}.` : "") + (recent ? `\nIdeas he has read recently in the app: ${recent}.` : "");
   if (chatCtx) intro += `\nHe started this conversation from this idea in the app, "${chatCtx.title}":\n${chatCtx.body.slice(0, 3000)}`;
   const msgs = [{role:"user", content:intro + "\n\nReply with: Ready."}, {role:"assistant", content:"Ready."}, ...chat.slice(-20)];
   const cap = liveCap("him", ""); let spokenUpTo = 0, full = ""; live.q = 0; live.streamDone = false;
@@ -1655,7 +2091,7 @@ if (SR){
   dict = {
     active: () => listening,
     start: () => new Promise((res, rej) => {
-      rec = new SR(); rec.lang = "en-US"; rec.interimResults = true; rec.continuous = false;
+      rec = new SR(); rec.lang = listenLang(); rec.interimResults = true; rec.continuous = false;
       rec.onstart = () => { listening = true; $("#mic").classList.add("on"); res(); };
       rec.onresult = e => { let fin = "", part = ""; for (let k = e.resultIndex; k < e.results.length; k++){ const r = e.results[k]; if (r.isFinal) fin += r[0].transcript; else part += r[0].transcript; }
         if (fin){ dictBase = (dictBase + " " + fin).trim(); $("#ask").value = dictBase; } else $("#ask").value = (dictBase + " " + part).trim(); autoGrow(); };
