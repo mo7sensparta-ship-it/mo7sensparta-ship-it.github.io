@@ -928,7 +928,6 @@ function videosBox(i, root){
   alt.onclick = () => explainOther(i, alt.querySelector("b")); d.append(alt);
   const more = document.createElement("div"); more.className = "ymore"; more.textContent = "More on YouTube"; d.append(more);
   const qs = [[i.title + " explained", "Explained simply"]];
-  namesIn(i).slice(0, 1).forEach(n => qs.push([n + " " + i.title, n + " on this"]));
   qs.forEach(([q, label]) => { const a = document.createElement("a"); a.target = "_blank"; a.rel = "noopener"; a.href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(q); a.innerHTML = "<i>" + YT + "</i><span></span>"; a.querySelector("span").textContent = label; d.append(a); });
   root.append(d);
 }
