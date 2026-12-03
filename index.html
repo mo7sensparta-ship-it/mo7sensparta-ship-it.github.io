@@ -2555,7 +2555,7 @@ function stackSample(){
   return async (input, opts = {}) => {
     const msgs = typeof input === "string" ? [{role:"user", content:input}] : input;
     // fast replies (live voice) go to the fastest engines first; everything else to the smartest first
-    const order = opts.fast ? ["groq","cerebras","gemini","openrouter"] : ["gemini","groq","openrouter","cerebras"];
+    const order = opts.fast ? ["groq","gemini","openrouter","cerebras"] : ["gemini","groq","openrouter","cerebras"]; // Cerebras always last: it may bill once a card is added
     let last = null;
     for (const id of order){
       if (id === "gemini"){ if (!gem || ((ls.get("provCool", {}).gemini || 0) > Date.now())) continue;
