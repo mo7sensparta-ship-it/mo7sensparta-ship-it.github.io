@@ -1575,6 +1575,28 @@ function keyUI(){ const k = ls.get("aiKey", ""); $("#aiKey").value = k ? "••
 function openSettings(){ renderMemory(); $("#sheet").classList.add("on"); }
 $("#memClear").addEventListener("click", () => { ls.set("memory", []); ls.set("memSig", ""); renderMemory(); toast("Done. I've forgotten everything."); });
 $("#setBtn").addEventListener("click", openSettings);
+/* ---------- Phone back button: close what's open, then go to Today, never kick him out by surprise ---------- */
+(function(){
+  let exitArmed = false;
+  const arm = () => { try { history.pushState({ms:"app"}, ""); } catch(e){} };
+  try { history.replaceState({ms:"root"}, ""); } catch(e){}
+  arm();
+  function closeTop(){
+    if ($("#filmOv").classList.contains("on")){ closeFilm(); return true; }
+    if ($("#tv").classList.contains("on")){ closeTalk(); return true; }
+    if ($("#live").classList.contains("on")){ closeLive(); return true; }
+    if ($("#sheet").classList.contains("on")){ $("#sheet").classList.remove("on"); return true; }
+    if ($("#reader").classList.contains("open")){ closeReader(); return true; }
+    if (tab !== "today"){ go("today"); window.scrollTo(0, 0); return true; }
+    return false;
+  }
+  window.addEventListener("popstate", () => {
+    if (closeTop()){ exitArmed = false; arm(); return; }
+    if (exitArmed){ history.back(); return; }
+    exitArmed = true; toast("Press back again to close Mind Stash"); arm(); setTimeout(() => exitArmed = false, 2500);
+  });
+})();
+
 $("#aiKey").addEventListener("focus", e => { if (e.target.value.startsWith("••")) e.target.value = ""; });
 $("#keySave").addEventListener("click", async () => {
   const v = $("#aiKey").value.trim();
