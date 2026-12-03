@@ -887,7 +887,7 @@ function renderToday(){
     const li2 = byId.get(lastId); $("#resume").innerHTML = '<div class="sec">Continue reading</div>';
     const c = card(li2, {label: CATS[li2.cat].full + (lp ? " · " + Math.round(lp.p*100) + "% read" : "")}); const w = document.createElement("div"); w.className = "list"; w.style.paddingTop = "0"; w.append(c); $("#resume").append(w);
   }
-  $("#testsBox").append(courseCard()); $("#testsBox").append(testsCard());
+  $("#testsBox").append(courseCard("pmp")); $("#testsBox").append(courseCard("mba")); $("#testsBox").append(testsCard());
   due.slice(0,2).forEach(m => $("#checks").append(checkCard(m)));
   if (due.length){ const s = document.createElement("div"); s.className = "sec"; s.textContent = "Follow-up"; $("#checks").prepend(s); }
 }
@@ -2039,41 +2039,172 @@ const PMP = [
   ["How PMP questions are built — reading the scenario, spotting the real question","Common traps and the PMP mindset in ten rules","Time strategy for 180 questions in 240 minutes"]]}
 ];
 if (!ls.get("pmpV2", false)){ ls.set("pmpV2", true); try { const sc = ls.get("vscripts", {}); Object.keys(sc).forEach(k => { if (k.startsWith("pmp-")) delete sc[k]; }); ls.set("vscripts", sc); const bd = ls.get("vboards", {}); Object.keys(bd).forEach(k => { if (k.startsWith("pmp-")) delete bd[k]; }); ls.set("vboards", bd); ls.set("pmpQ", {}); const c0 = ls.get("course", null); if (c0){ c0.tests = {}; ls.set("course", c0); } } catch(e){} }
-const DOMAINS = {People:33, Process:41, "Business Environment":26};
+const MBA = [
+ {t:"Accounting and finance essentials", cat:"biz", days:[
+  ["How companies create and capture value — revenue, costs, margins and profit","Reading the income statement like an investor","The balance sheet — assets, liabilities, equity and what they reveal"],
+  ["The cash flow statement — why profitable companies go bust","Key ratios: margins, ROE, ROIC, asset turnover, liquidity and leverage","Working capital and the cash conversion cycle in contracting"],
+  ["Cost behaviour: fixed vs variable, contribution margin and break-even","Activity-based costing and true project profitability","Budgeting, variance analysis and management accounting"],
+  ["Time value of money, NPV and IRR","Cost of capital and WACC — the hurdle every project must clear","Valuation basics: DCF, multiples and what drives company value"]]},
+ {t:"Economics and markets", cat:"mind", days:[
+  ["Supply, demand and elasticity — pricing power explained","Market structures: competition, oligopoly and monopoly","Macroeconomics for managers: interest rates, inflation, oil and government spending"],
+  ["Customers and markets: segmentation, targeting and positioning","Value propositions and willingness to pay","Unit economics: lifetime value, acquisition cost and payback"]]},
+ {t:"What strategy really is", cat:"phil", days:[
+  ["Strategy vs operational effectiveness — why being efficient is not a strategy","Mission, vision, values and objectives that actually guide choices","The strategy cascade: where to play and how to win"],
+  ["Analysing the environment: PESTEL and megatrends","SWOT done properly — from lists to strategic choices","Scenario planning — preparing for several possible futures"]]},
+ {t:"Competitive strategy", cat:"neg", days:[
+  ["Porter's five forces — why some industries make more money","Applying the five forces to the Saudi construction and MEP industry","Generic strategies: cost leadership, differentiation and focus"],
+  ["Trade-offs, fit and why being stuck in the middle is dangerous","The value chain and activity systems that are hard to copy","Resource-based view and the VRIO test"],
+  ["Core competencies and dynamic capabilities","Competitive dynamics, first-mover advantage and fast followers","Game theory for managers: prisoner's dilemma, signalling and commitment"],
+  ["Pricing strategy, bidding strategy and avoiding price wars","Case day: how a mid-size contractor builds a defensible position","Case day: analysing a competitor's strategy in one page"]]},
+ {t:"Growth, innovation and disruption", cat:"grow", days:[
+  ["Ansoff matrix — four ways to grow","Blue ocean strategy and value innovation","Disruptive innovation — how incumbents get beaten from below"],
+  ["Platforms, ecosystems and network effects","Business model canvas and business model innovation","Digital strategy and AI as a source of advantage"],
+  ["Innovation portfolios: core, adjacent and transformational","Lean startup: experiments, MVPs and pivots inside established firms","Case day: choosing the next growth move for a services company"]]},
+ {t:"Corporate strategy", cat:"biz", days:[
+  ["Corporate vs business-level strategy; parenting advantage","Diversification — related vs unrelated — and the BCG and GE-McKinsey matrices","Vertical integration and outsourcing decisions"],
+  ["Mergers and acquisitions: why most destroy value and how some create it","Due diligence and post-merger integration","Strategic alliances, joint ventures and partnering with international firms"],
+  ["International strategy: CAGE distance and global vs local","Entering new markets: exporting, licensing, JV, acquisition or greenfield","Case day: should a contractor expand to a new GCC country?"]]},
+ {t:"Leading the organization", cat:"ppl", days:[
+  ["Organization design: structure follows strategy","Culture as a strategic asset — and how to change it","Leadership styles and leading leaders"],
+  ["Decision making under uncertainty: biases and better processes","Negotiation strategy: BATNA, ZOPA and creating value","Influence without authority and managing up"]]},
+ {t:"Executing strategy", cat:"ppl", days:[
+  ["Why strategies fail in execution","Balanced scorecard and strategy maps","OKRs and cascading goals"],
+  ["Portfolio management: turning strategy into the right projects","Leading change — Kotter's eight steps and handling resistance","Governance, boards and stakeholder strategy"],
+  ["Sustainability and ESG as strategy, not compliance","Strategy in the Gulf context — diversification, giga-projects and Vision 2030 opportunities","Case day: writing a one-page strategy for your own company"]]},
+ {t:"Operations strategy and process analysis", cat:"mind", days:[
+  ["Operations strategy: cost, quality, speed, flexibility — and the trade-offs","Process flow: capacity, bottlenecks and throughput","Little's Law: inventory, flow rate and flow time"],
+  ["Utilization, variability and why queues explode near 100%","Process design: make-to-stock, make-to-order, project, job shop and line","Service operations: capacity, waiting lines and customer experience"],
+  ["Process mapping and swimlanes","Theory of constraints and the five focusing steps","Case day: finding the bottleneck in an installation crew"]]},
+ {t:"Lean", cat:"res", days:[
+  ["The Toyota Production System and lean thinking","The eight wastes (TIMWOODS) on a construction site","Value stream mapping"],
+  ["Just-in-time, pull systems and kanban","5S, standard work and visual management","Kaizen, gemba walks and continuous improvement culture"],
+  ["Lean construction: last planner system and pull planning","Takt time, takt planning and line of balance","Lean metrics: lead time, first-pass yield, OEE and PPC"]]},
+ {t:"Quality and Six Sigma", cat:"res", days:[
+  ["Total quality management and the cost of quality","Six Sigma and DMAIC","Statistical process control and control charts"],
+  ["Process capability: Cp and Cpk","Root cause tools: 5 whys, fishbone, Pareto, FMEA","ISO 9001 and quality management systems"]]},
+ {t:"Supply chain and inventory", cat:"biz", days:[
+  ["Supply chain strategy: efficient vs responsive","The bullwhip effect and how to tame it","Inventory types, costs and the EOQ model"],
+  ["Safety stock and service levels","ABC analysis and inventory policies","Strategic sourcing, supplier relationships and the Kraljic matrix"],
+  ["Logistics, distribution and total landed cost","Supply chain risk and resilience","Procurement contracts and supplier performance management"]]},
+ {t:"Planning, control and analytics", cat:"mind", days:[
+  ["Demand forecasting methods and forecast error","Sales and operations planning (S&OP)","Capacity planning: lead, lag and match strategies"],
+  ["Scheduling and dispatching rules","Data-driven decisions: descriptive, predictive and prescriptive analytics","Operations KPIs and dashboards that drive action"]]},
+ {t:"Modern operations and integration", cat:"grow", days:[
+  ["Digital operations and Industry 4.0: IoT, digital twins, automation","AI in operations: forecasting, predictive maintenance, quality","Sustainable operations and the circular economy"],
+  ["Operational excellence programs that stick","Operations in project-based companies (contracting, MEP, HVAC)","Integration: aligning strategy, operations and projects into one system"],
+  ["Capstone: diagnose your company's strategy","Capstone: design an operations improvement plan","Capstone: present it to the board — the story, the numbers, the ask"]]}
+];
+function lessonsFlat(cid, data){ const out = []; let day = 0; data.forEach((ch, c) => ch.days.forEach(d => { day++; d.forEach((l, k) => out.push({cid, c, day, k, id:`${cid}-${day}-${k}`, raw:l})); })); return out; }
+const COURSES = {
+  pmp:{key:"pmp", data:PMP, store:"course", title:"PMP in 30 days", short:"PMP", plan:30, mins:1.5, color:"#0C8A6E", grad:"linear-gradient(120deg,#0C8A6E,#2D4BD8)",
+    domains:{People:33, Process:41, "Business Environment":26}, mocks:[[60, 80, "Quick mock exam", "60 questions · 80 minutes"], [180, 240, "Full mock exam", "180 questions · 240 minutes, like the real one"]],
+    intro:"90 one-minute cartoon lessons, roughly 2 hours of video in total. Scroll it like TikTok: follow the 30-day plan below, or binge ahead. A quick PMP question pops up after every day's lessons, a full test after each chapter, and mock exams at the end. It covers the PMBOK Guide 8th edition structure (the six principles, the seven performance domains: governance, scope, schedule, finance, stakeholders, resources and risk, and the five focus areas) plus agile and hybrid delivery, matched to the 2026 PMP exam: People 33%, Process 41%, Business Environment 26%, with about 40% predictive and 60% agile or hybrid scenarios.",
+    note:"An independent study course written for Mind Stash, not affiliated with PMI. PMP and PMBOK are marks of the Project Management Institute. Practice questions are AI-generated: use them for practice, and check anything important against PMI's own materials.",
+    pass:"PMI doesn't publish a pass mark. Many candidates aim for 70 to 75% or more on good practice exams before booking.",
+    learner:"an engineer and project manager at an HVAC and contracting company in Saudi Arabia, studying for the 2026 PMP exam",
+    words:"150 to 210", role:"PMP exam coach", ending:'"Exam tip:" and one sharp tip on how this shows up in PMP questions',
+    style:"in the style of the 2026 PMP exam (aligned with the PMBOK Guide 8th edition: six principles — holistic view, value, quality, accountable leadership, sustainability, empowered culture; seven performance domains — governance, scope, schedule, finance, stakeholders, resources, risk; five focus areas — initiating, planning, executing, monitoring and controlling, closing — and the 2026 Examination Content Outline)",
+    rules:"Scenario-based (2 to 4 sentences, a project manager in a realistic situation), then a clear question like \"What should the project manager do FIRST/NEXT?\" or \"What is the BEST response?\". Include a few calculation questions (EVM, critical path, float, PERT, communication channels) where they fit. Exactly 4 options; one is clearly best by PMI's mindset (servant leadership, collaborate before escalating, analyze before acting, follow the process, value focus, ethics).",
+    mix:"Domain mix: People about 33%, Process about 41%, Business Environment about 26%. About 40% predictive and 60% agile or hybrid scenarios.",
+    domainField:'"domain":"People|Process|Business Environment","approach":"predictive|agile|hybrid"', defDomain:"Process"},
+  mba:{key:"mba", data:MBA, store:"course_mba", title:"MBA: Strategy & Operations", short:"MBA", plan:45, mins:2.5, color:"#5B45C2", grad:"linear-gradient(120deg,#5B45C2,#D2306A)",
+    domains:{Strategy:45, Operations:40, Foundations:15}, mocks:[[50, 75, "Final exam", "50 case questions · 75 minutes"]],
+    intro:"An MBA-level concentration in strategy and operations: 117 deeper video lessons of about 2 to 3 minutes, built the way a good business school runs the concentration. It starts with the core you need (accounting, finance, economics, markets), goes deep into competitive and corporate strategy, leadership and execution, then operations: process analysis, lean, Six Sigma, supply chain, planning and analytics. Case days and a capstone make you apply it to a contracting, MEP or HVAC company. Follow the 45-day plan below: a case question after every day, a test after each chapter, a final exam at the end.",
+    note:"An independent study course written for Mind Stash. It gives you the knowledge of an MBA concentration, not the degree itself. Questions are AI-generated: use them for practice and check anything important against a good textbook.",
+    pass:"Aim for 75% or more before moving on: it means you can apply the ideas, not just recall them.",
+    learner:"a project manager at an HVAC and contracting company in Saudi Arabia, studying an MBA-level concentration in strategy and operations instead of a paid MBA",
+    words:"230 to 320", role:"top business school MBA professor", ending:'"Use it at work:" and one concrete way to apply this tomorrow in a contracting or HVAC company',
+    style:"in the style of a top business school MBA final exam in strategy and operations management",
+    rules:"Short business cases (2 to 4 sentences, often a contracting, construction, manufacturing or service company), then a clear question asking for the best analysis, decision or calculation. Include some calculation questions (break-even, NPV, WACC, ratios, Little's Law, bottlenecks, utilization, EOQ, safety stock, Cpk) where they fit. Exactly 4 options; one clearly best by established theory (Porter, RBV/VRIO, corporate strategy, lean, Six Sigma, supply chain management).",
+    mix:"Mix: about 45% strategy, 40% operations, 15% accounting, finance and economics foundations.",
+    domainField:'"domain":"Strategy|Operations|Foundations","approach":"concept|calculation|case"', defDomain:"Operations"}
+};
+let CK = "pmp";
+const CD = () => COURSES[CK].data; const CR = () => COURSES[CK];
+Object.values(COURSES).forEach(co => { co.lessons = lessonsFlat(co.key, co.data); co.days = co.lessons[co.lessons.length - 1].day; });
+const CL = () => CR().lessons; const CN = () => CR().days;
 let course = ls.get("course", {start:"", tests:{}, mock:null});
-function saveCourse(){ ls.set("course", course); }
-function lessonsFlat(){ const out = []; let day = 0; PMP.forEach((ch, c) => ch.days.forEach(d => { day++; d.forEach((l, k) => out.push({c, day, k, id:`pmp-${day}-${k}`, raw:l})); })); return out; }
-const PMP_LESSONS = lessonsFlat(); const PMP_DAYS = PMP_LESSONS[PMP_LESSONS.length - 1].day;
-setTimeout(() => PMP_LESSONS.forEach(L => lessonIdea(L)), 0);
+function useCourse(k){ if (!COURSES[k]) return; CK = k; course = ls.get(COURSES[k].store, {start:"", tests:{}, mock:null}); }
+function saveCourse(){ ls.set(CR().store, course); }
+setTimeout(() => Object.values(COURSES).forEach(co => co.lessons.forEach(L => lessonIdea(L))), 0);
+/* study plan and progress dashboard */
+function dayN(a, b){ return Math.floor((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5); }
+function addDays(k, n){ const d = new Date(k + "T12:00:00"); d.setDate(d.getDate() + n); return dkey(d); }
+function planInfo(){
+  const co = CR(), total = CL().length, done = CL().filter(L => lessonDone(L.id)).length;
+  const start = course.start || dkey(); const plan = co.plan, studyDays = plan - 2; // last 2 days: review and final exam
+  const day = Math.max(1, dayN(start, dkey()) + 1);
+  const target = Math.min(total, Math.floor(total * Math.min(day - 1, studyDays) / studyDays)); // what should be finished before today
+  const left = total - done, daysLeft = Math.max(1, studyDays - day + 1);
+  const perDay = left ? Math.ceil(left / daysLeft) : 0;
+  const mins = Math.round(perDay * co.mins + (perDay ? 5 : 0)); // videos + a quick check and a test now and then
+  const pace = done / Math.max(1, day); const finish = left ? (pace > 0 ? addDays(dkey(), Math.ceil(left / pace)) : "") : dkey();
+  const tests = Object.values(course.tests || {}); const tAvg = tests.length ? Math.round(tests.reduce((a, t) => a + t.score, 0) / tests.length) : null;
+  const qk = ls.get("quick_" + co.key, {r:0, n:0});
+  let weak = null; Object.entries(course.tests || {}).forEach(([c, t]) => { if (!weak || t.score < weak.score) weak = {c:+c, score:t.score}; });
+  return {co, total, done, start, plan, studyDays, day, target, left, perDay, mins, finish, tAvg, qk, weak, end:addDays(start, plan - 1)};
+}
+function dashHTML(){
+  const P = planInfo(); const diff = P.done - P.target; const pct = Math.round(P.done / P.total * 100);
+  const status = !P.done && !course.start ? "Not started yet. Tap Start and your plan begins today." : diff >= 0 ? (diff ? `You're ${diff} lesson${diff > 1 ? "s" : ""} ahead of plan. Brilliant.` : "You're exactly on plan.") : `You're ${-diff} lesson${diff < -1 ? "s" : ""} behind. Catch up with ${P.perDay} a day.`;
+  const fmt = k => new Date(k + "T12:00:00").toLocaleDateString(undefined, {day:"numeric", month:"short"});
+  return `<div class="sec">Your dashboard<small>${P.plan}-day plan</small></div>
+   <div class="result" style="--c:${P.co.color}"><div class="sc">${pct}<small>% complete</small></div>
+    <div style="height:12px;border-radius:9px;background:var(--line);margin:10px 0 4px;position:relative"><div style="height:100%;width:${pct}%;border-radius:9px;background:${P.co.color}"></div><i style="position:absolute;top:-4px;bottom:-4px;width:3px;border-radius:2px;background:var(--ink);left:${Math.min(100, Math.round(P.target / P.total * 100))}%"></i></div>
+    <p class="note" style="margin:4px 0 0">The dark line shows where the plan says you should be at the start of today.</p>
+    <p style="margin:10px 0 0;font-weight:700">${esc(status)}</p></div>
+   <div class="stats"><div class="st"><b>${Math.min(P.day, P.plan)}</b><span>day of ${P.plan}</span></div><div class="st"><b>${P.done}/${P.total}</b><span>lessons done</span></div><div class="st"><b>${P.mins}</b><span>min a day needed</span></div></div>
+   <div class="stats"><div class="st"><b>${P.tAvg == null ? "–" : P.tAvg + "%"}</b><span>chapter test average</span></div><div class="st"><b>${P.qk.n ? Math.round(P.qk.r / P.qk.n * 100) + "%" : "–"}</b><span>quick checks right</span></div><div class="st"><b>${P.finish ? fmt(P.finish) : "–"}</b><span>finish at this pace</span></div></div>
+   ${P.weak && P.weak.score < 75 ? `<p class="note" style="margin-top:10px">Weakest chapter so far: <b>${esc(CD()[P.weak.c].t)}</b> (${P.weak.score}%). Rewatch it and retake the test.</p>` : ""}
+   <div class="sec">Today's plan<small>${fmt(dkey())}</small></div>
+   <div class="mis" style="--c:${P.co.color}"><div class="t">${P.left ? `Watch ${P.perDay} lesson${P.perDay > 1 ? "s" : ""} (about ${P.mins} minutes)` : "All lessons done: take the final exam"}</div><div class="f" id="todayPlan"></div></div>
+   <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;padding:8px 0">Full study schedule (${fmt(P.start)} to ${fmt(P.end)})</summary><div id="planList"></div></details>`;
+}
+function fillPlan(){
+  const P = planInfo(); const rest = CL().filter(L => !lessonDone(L.id));
+  const tp = $("#todayPlan"); if (tp) tp.textContent = rest.slice(0, P.perDay).map(L => lessonIdea(L).title).join(" · ") || "Nice work, you're done with the lessons.";
+  const pl = $("#planList"); if (!pl) return; pl.textContent = "";
+  const per = Math.ceil(P.total / P.studyDays);
+  for (let d = 1; d <= P.plan; d++){
+    const date = addDays(P.start, d - 1); const row = document.createElement("div"); row.className = "past"; row.style.alignItems = "flex-start";
+    let txt; if (d > P.studyDays) txt = d === P.plan ? "Final exam" : "Review weak chapters and retake their tests";
+    else { const chunk = CL().slice((d - 1) * per, d * per); txt = chunk.length ? chunk.map(L => (lessonDone(L.id) ? "✓ " : "") + lessonIdea(L).title).join(" · ") : "Catch-up and review"; }
+    row.innerHTML = `<b style="min-width:58px;font-size:14px"></b><span></span>`; row.querySelector("b").textContent = new Date(date + "T12:00:00").toLocaleDateString(undefined, {day:"numeric", month:"short"}); row.querySelector("span").textContent = "Day " + d + ": " + txt;
+    if (date === dkey()) row.style.outline = "2px solid " + P.co.color;
+    pl.append(row); }
+}
+
 function lessonIdea(L){
   if (byId.has(L.id)) return byId.get(L.id);
-  const [title, pts] = L.raw.split(" — "); const ch = PMP[L.c];
-  const i = {id:L.id, cat:ch.cat, icon:"clipboard", title, hook:"PMP Day " + L.day + " · " + ch.t + ". " + (pts ? title + ": " + pts + "." : title + "."), lesson:{chapter:ch.t, points:pts || "", day:L.day}, body:title + ". " + (pts || "")};
+  const [title, pts] = L.raw.split(" — "); const co = COURSES[L.cid]; const ch = co.data[L.c];
+  const i = {id:L.id, cat:ch.cat, icon:L.cid === "mba" ? "crane" : "clipboard", title, hook:co.short + " · " + ch.t + ". " + (pts ? title + ": " + pts + "." : title + "."), lesson:{cid:L.cid, chapter:ch.t, points:pts || "", day:L.day, course:co.title, learner:co.learner, words:co.words, role:co.role, ending:co.ending}, body:title + ". " + (pts || "")};
   byId.set(i.id, i); return i;
 }
-function dayLessons(d){ return PMP_LESSONS.filter(L => L.day === d).map(lessonIdea); }
+function dayLessons(d){ return CL().filter(L => L.day === d).map(lessonIdea); }
 function lessonDone(id){ return !!state.opened[id]; }
 function courseDay(){ // the first day with an unwatched lesson
-  for (let d = 1; d <= PMP_DAYS; d++) if (dayLessons(d).some(i => !lessonDone(i.id))) return d; return PMP_DAYS + 1; }
-function chapterDone(c){ return PMP_LESSONS.filter(L => L.c === c).every(L => lessonDone(L.id)); }
-function courseCard(){
-  const d = courseDay(); const done = PMP_LESSONS.filter(L => lessonDone(L.id)).length;
-  const b = document.createElement("button"); b.className = "talkcard"; b.style.cssText = "background:linear-gradient(120deg,#0C8A6E,#2D4BD8);color:#fff";
-  b.innerHTML = `<span class="miniorb" style="background:#fff3;display:grid;place-items:center;font:900 15px Archivo,sans-serif;color:#fff">PMP</span><div><b></b><span style="color:#fff;opacity:.88"></span></div>`;
-  b.querySelector("b").textContent = d > PMP_DAYS ? "PMP course complete: take the mock exam" : done ? "PMP in 30 days · Day " + d : "Start PMP in 30 days";
-  b.querySelector("div span").textContent = done ? `${done} of ${PMP_LESSONS.length} video lessons done. Tap to continue.` : "Short cartoon lessons, chapter tests and a full mock exam.";
-  b.onclick = () => go("course"); return b;
+  for (let d = 1; d <= CN(); d++) if (dayLessons(d).some(i => !lessonDone(i.id))) return d; return CN() + 1; }
+function chapterDone(c){ return CL().filter(L => L.c === c).every(L => lessonDone(L.id)); }
+function courseCard(k){
+  useCourse(k); const co = CR(); const done = CL().filter(L => lessonDone(L.id)).length; const P = planInfo();
+  const b = document.createElement("button"); b.className = "talkcard"; b.style.cssText = "background:" + co.grad + ";color:#fff";
+  b.innerHTML = `<span class="miniorb" style="background:#fff3;display:grid;place-items:center;font:900 15px Archivo,sans-serif;color:#fff">${co.short}</span><div><b></b><span style="color:#fff;opacity:.88"></span></div>`;
+  b.querySelector("b").textContent = !P.left ? co.title + ": done, take the exam" : done ? co.title + " · " + Math.round(done / P.total * 100) + "%" : "Start " + co.title;
+  b.querySelector("div span").textContent = done ? `Today: ${P.perDay} lesson${P.perDay > 1 ? "s" : ""}, about ${P.mins} min. ${P.done >= P.target ? "On plan." : (P.target - P.done) + " behind plan."}` : `${co.plan}-day plan, about ${P.mins} minutes a day. Short cartoon lessons, tests and a final exam.`;
+  b.onclick = () => { useCourse(k); go("course"); }; return b;
 }
 function renderCourse(){
-  const v = $("#vCourse"); const d = courseDay(); const done = PMP_LESSONS.filter(L => lessonDone(L.id)).length;
-  v.innerHTML = `<div class="hello"><h1>PMP in 30 days</h1><p>90 one-minute cartoon lessons, roughly 2 hours of video in total. Scroll it like TikTok: watch 3 a day, or binge as many as you like in one go. A quick PMP question pops up after every day's lessons, a full test after each chapter, and a mock exam at the end. It covers the PMBOK Guide 8th edition structure (the six principles, the seven performance domains: governance, scope, schedule, finance, stakeholders, resources and risk, and the five focus areas) plus agile and hybrid delivery. It's matched to the 2026 PMP exam: People 33%, Process 41%, Business Environment 26%, with about 40% predictive and 60% agile or hybrid scenarios.</p></div>
-   <div class="stats"><div class="st"><b>${Math.min(d, PMP_DAYS)}</b><span>day of ${PMP_DAYS}</span></div><div class="st"><b>${done}</b><span>lessons watched</span></div><div class="st"><b>${Object.keys(course.tests).length}</b><span>chapter tests</span></div></div>
-   <button class="btn pri" id="cGo" style="--c:#0C8A6E;width:100%;justify-content:center;margin-top:14px;height:52px">${d > PMP_DAYS ? "Review any lesson below" : done ? "Watch Day " + d + "'s lessons" : "Start Day 1"}</button>
-   <div class="pgrid" style="margin-top:12px"><button data-mock="60" style="--c:#2D4BD8"><span class="d"></span><b>Quick mock exam</b><span>60 questions · 80 minutes</span></button><button data-mock="180" style="--c:#D2306A"><span class="d"></span><b>Full mock exam</b><span>180 questions · 240 minutes, like the real one</span></button></div>
+  const v = $("#vCourse"); const d = courseDay(); const done = CL().filter(L => lessonDone(L.id)).length;
+  const co = CR();
+  v.innerHTML = `<div class="hello"><h1>${esc(co.title)}</h1><p>${esc(co.intro)}</p><p hidden>90 one-minute cartoon lessons, roughly 2 hours of video in total. Scroll it like TikTok: watch 3 a day, or binge as many as you like in one go. A quick PMP question pops up after every day's lessons, a full test after each chapter, and a mock exam at the end. It covers the PMBOK Guide 8th edition structure (the six principles, the seven performance domains: governance, scope, schedule, finance, stakeholders, resources and risk, and the five focus areas) plus agile and hybrid delivery. It's matched to the 2026 PMP exam: People 33%, Process 41%, Business Environment 26%, with about 40% predictive and 60% agile or hybrid scenarios.</p></div>
+   ${dashHTML()}
+   <button class="btn pri" id="cGo" style="--c:${co.color};width:100%;justify-content:center;margin-top:14px;height:52px">${d > CN() ? "Review any lesson below" : done ? "Continue: watch today's lessons" : "Start the course"}</button>
+   <div class="pgrid" style="margin-top:12px">${co.mocks.map(([n, m, t, d2], k) => `<button data-mock="${n}" style="--c:${["#2D4BD8","#D2306A"][k % 2]}"><span class="d"></span><b>${t}</b><span>${d2}</span></button>`).join("")}</div>
    ${course.mock && course.mock.done ? `<p class="note" style="margin-top:8px">Last mock: ${course.mock.score}% (${course.mock.right}/${course.mock.n}).</p>` : course.mock && !course.mock.done ? `<p class="note" style="margin-top:8px">You have a mock exam in progress (${course.mock.a.filter(x => x != null).length}/${course.mock.n}). Tap it to continue.</p>` : ""}
    <div id="cChapters"></div>
-   <p class="note" style="margin:18px 0 30px">An independent study course written for Mind Stash, not affiliated with PMI. PMP and PMBOK are marks of the Project Management Institute. Practice questions are AI-generated: use them for practice, and check anything important against PMI's own materials.</p>`;
-  v.querySelector("#cGo").onclick = () => { const ls2 = dayLessons(Math.min(d, PMP_DAYS)); const first = ls2.find(i => !lessonDone(i.id)) || ls2[0]; watchFrom(first, ls2.map(i => i.id)); };
+   <p class="note" style="margin:18px 0 30px">${esc(co.note)}</p>`;
+  fillPlan();
+  v.querySelector("#cGo").onclick = () => { if (!course.start){ course.start = dkey(); saveCourse(); } const ls2 = dayLessons(Math.min(d, CN())); const first = ls2.find(i => !lessonDone(i.id)) || ls2[0]; watchFrom(first, ls2.map(i => i.id)); };
   v.querySelectorAll("[data-mock]").forEach(b => b.onclick = () => startExam(+b.dataset.mock));
   const box = v.querySelector("#cChapters"); let day = 0;
   PMP.forEach((ch, c) => {
@@ -2089,28 +2220,26 @@ function renderCourse(){
 }
 /* questions */
 async function genQs(n, opt){
-  const chap = opt.chapter != null ? PMP[opt.chapter] : null;
-  const topics = chap ? chap.days.flat().join("; ") : PMP.map(c => c.t).join("; ");
-  const mix = opt.domains || "People about 33%, Process about 41%, Business Environment about 26%";
-  const r = await sample(`You are a senior PMP exam item writer. Write ${n} NEW practice questions in the style of the 2026 PMP exam (aligned with the PMBOK Guide 8th edition: six principles — holistic view, value, quality, accountable leadership, sustainability, empowered culture; seven performance domains — governance, scope, schedule, finance, stakeholders, resources, risk; five focus areas — initiating, planning, executing, monitoring and controlling, closing — and the 2026 Examination Content Outline).
-${chap ? "Topic: chapter \"" + chap.t + "\": " + topics + "." : "Cover the whole syllabus: " + topics + ". Domain mix: " + mix + ". About 40% predictive and 60% agile or hybrid scenarios."}
+  const co = CR(); const chap = opt.chapter != null ? CD()[opt.chapter] : null;
+  const topics = chap ? chap.days.flat().join("; ") : CD().map(c => c.t).join("; ");
+  const r = await sample(`You are a senior exam item writer. Write ${n} NEW practice questions ${co.style}.
+${chap ? "Topic: chapter \"" + chap.t + "\": " + topics + "." : "Cover the whole syllabus: " + topics + ". " + co.mix}
 Rules:
-- Scenario-based (2 to 4 sentences, a project manager in a realistic situation), then a clear question like "What should the project manager do FIRST/NEXT?" or "What is the BEST response?". Include a few calculation questions (EVM, critical path, float, PERT, communication channels) where they fit.
-- Exactly 4 options; one is clearly best by PMI's mindset (servant leadership, collaborate before escalating, analyze before acting, follow the process, value focus, ethics). The distractors must be plausible.
-- No trick wording, no "all of the above". Double-check the answer key and any arithmetic.
+- ${co.rules}
+- The distractors must be plausible. No trick wording, no "all of the above". Double-check the answer key and any arithmetic.
 - Never copy text from any book; write original questions.
 ${opt.avoid ? "Do not repeat these: " + opt.avoid.slice(-60).join(" | ") : ""}
-Return ONLY a JSON array: [{"q":"...","o":["A","B","C","D"],"a":0,"why":"2 to 3 sentences explaining why the answer is right and the key trap","domain":"People|Process|Business Environment","approach":"predictive|agile|hybrid"}]`, {});
+Return ONLY a JSON array: [{"q":"...","o":["A","B","C","D"],"a":0,"why":"2 to 3 sentences explaining why the answer is right and the key trap",${co.domainField}}]`, {});
   const t = r.text || ""; const arr = JSON.parse(t.slice(t.indexOf("["), t.lastIndexOf("]") + 1));
   const S = (v, m) => String(v || "").slice(0, m);
   return arr.filter(x => x && x.q && Array.isArray(x.o) && x.o.length === 4 && +x.a >= 0 && +x.a < 4)
-    .map(x => ({q:S(x.q, 900), o:x.o.map(o => S(o, 300)), a:+x.a, why:S(x.why, 700), domain:DOMAINS[x.domain] ? x.domain : "Process", approach:S(x.approach, 12)}));
+    .map(x => ({q:S(x.q, 900), o:x.o.map(o => S(o, 300)), a:+x.a, why:S(x.why, 700), domain:co.domains[x.domain] ? x.domain : co.defDomain, approach:S(x.approach, 12)}));
 }
 let EX = null;
 async function startExam(n, chapter){
   if (!sample){ openSettings(); toast("Add your free AI key first"); return; }
-  if (n !== 10 && course.mock && !course.mock.done && course.mock.n === n){ EX = course.mock; }
-  else EX = {n, chapter: chapter == null ? null : chapter, qs:[], a:[], flag:[], i:0, t0:Date.now(), mins: n === 180 ? 240 : n === 60 ? 80 : 15, done:false};
+  if (n !== 10 && course.mock && !course.mock.done && course.mock.n === n && (course.mock.cid || "pmp") === CK){ EX = course.mock; }
+  else { const mk = CR().mocks.find(m => m[0] === n); EX = {n, cid:CK, chapter: chapter == null ? null : chapter, qs:[], a:[], flag:[], i:0, t0:Date.now(), mins: mk ? mk[1] : 15, done:false}; }
   if (n !== 10) course.mock = EX; saveCourse(); go("exam"); renderExam(); fillExam();
 }
 async function fillExam(){
@@ -2124,7 +2253,8 @@ async function fillExam(){
 let exTick = null;
 function renderExam(){
   const v = $("#vExam"); clearInterval(exTick); if (!EX) return go("course");
-  const title = EX.chapter != null ? "Chapter test: " + PMP[EX.chapter].t : EX.n === 180 ? "Full PMP mock exam" : "Quick PMP mock exam";
+  if (EX.cid && EX.cid !== CK) useCourse(EX.cid); const mk = CR().mocks.find(m => m[0] === EX.n);
+  const title = EX.chapter != null ? "Chapter test: " + CD()[EX.chapter].t : CR().short + " · " + (mk ? mk[2] : "Exam");
   if (EX.i >= EX.qs.length){
     v.innerHTML = `<div class="hello"><h1></h1><p>Writing your questions… <span class="dots"><i></i><i></i><i></i></span></p></div>`; v.querySelector("h1").textContent = title; fillExam(); return; }
   const q = EX.qs[EX.i]; const ans = EX.a[EX.i];
@@ -2159,11 +2289,11 @@ function finishExam(){
   const byD = {}; qs.forEach((q, j) => { byD[q.domain] = byD[q.domain] || [0, 0]; byD[q.domain][1]++; if (EX.a[j] === q.a) byD[q.domain][0]++; });
   EX.done = true; EX.score = score; EX.right = right;
   if (EX.chapter != null) course.tests[EX.chapter] = {score, at:Date.now()}; else course.mock = EX; saveCourse();
-  const v = $("#vExam"); v.innerHTML = `<div class="hello"><h1>${EX.chapter != null ? "Chapter test done" : "Mock exam done"}</h1></div>
+  const v = $("#vExam"); v.innerHTML = `<div class="hello"><h1>${EX.chapter != null ? "Chapter test done" : "Exam done"}</h1></div>
     <div class="result"><div class="sc">${score}<small>%</small></div><p style="margin:8px 0 0;font-weight:600">${right} of ${qs.length} correct. ${score >= 75 ? "Strong. You're in good shape for this." : score >= 60 ? "Close. Review the misses below and retake." : "Keep going: rewatch the lessons for your weakest area, then retake."}</p></div>
     <div class="sec">By domain</div><div data-dom></div><div class="sec">Review your answers</div><div data-rev></div>
     <div class="row" style="margin:16px 0 30px"><button class="btn pri" data-back>Back to the course</button></div>
-    <p class="note">PMI doesn't publish a pass mark. Many candidates aim for 70 to 75% or more on good practice exams before booking.</p>`;
+    <p class="note">${esc(CR().pass)}</p>`;
   Object.entries(byD).forEach(([d, [r, t]]) => { const p = Math.round(r / t * 100); const row = document.createElement("div"); row.style.margin = "0 0 12px";
     row.innerHTML = `<div class="cfoot" style="margin:0 0 6px;color:var(--ink)"><b></b><span class="sp"></span><span>${p}% (${r}/${t})</span></div><div style="height:10px;border-radius:9px;background:var(--line)"><div style="height:100%;width:${p}%;border-radius:9px;background:#2D4BD8"></div></div>`;
     row.querySelector("b").textContent = d; v.querySelector("[data-dom]").append(row); });
@@ -2185,14 +2315,14 @@ async function wScript(i){
   wScript.p = wScript.p || {};
   const base = wBase(i);
   if (!sample) return base;
-  if (i.lesson) return wScript.p[i.id] = sample(`You are a brilliant, warm PMP exam coach making a 60 to 90 second vertical video lesson.
-Lesson (${i.lesson.chapter}, day ${i.lesson.day} of a 30-day PMP course): "${i.title}". Key points: ${i.lesson.points || i.title}.
-The learner is an engineer at an HVAC and contracting company in Saudi Arabia, studying for the 2026 PMP exam.
+  if (i.lesson) return wScript.p[i.id] = sample(`You are a brilliant, warm ${i.lesson.role || "PMP exam coach"} making a short vertical video lesson.
+Lesson (chapter "${i.lesson.chapter}" of the course "${i.lesson.course || "PMP in 30 days"}"): "${i.title}". Key points: ${i.lesson.points || i.title}.
+The learner is ${i.lesson.learner || "an engineer at an HVAC and contracting company in Saudi Arabia, studying for the 2026 PMP exam"}.
 - Open with a hook in one short sentence.
 - Teach the concept clearly and correctly, in your own words, with one short realistic story from a construction or HVAC project.
 - Give any key definitions, formulas or steps exactly right.
-- End with "Exam tip:" and one sharp tip on how this shows up in PMP questions.
-150 to 210 words. Plain spoken English, short sentences, no lists, no emoji, no stage directions. Do not quote any book.
+- End with ${i.lesson.ending || '"Exam tip:" and one sharp tip on how this shows up in PMP questions'}.
+${i.lesson.words || "150 to 210"} words. Plain spoken English, short sentences, no lists, no emoji, no stage directions. Do not quote any book.
 Return only the voiceover text.`, {})
     .then(r => { const t = (r.text || "").replace(/[*#_`]/g, "").replace(/\s+/g, " ").trim(); const out = t.split(/\s+/).length > 60 ? t : base; W.scripts[i.id] = out; ls.set("vscripts", W.scripts); return out; })
     .catch(() => base);
@@ -2252,17 +2382,18 @@ function wSlide(i){
   s.querySelector(".wcap").textContent = i.hook || teaser(i);
   return s;
 }
-function wQuizSlide(c){
-  const s = document.createElement("div"); s.className = "wslide wquiz"; s.dataset.quiz = c; s.style.setProperty("--c", "#2D4BD8");
+function wQuizSlide(key){
+  const [cid, cs] = String(key).includes(":") ? String(key).split(":") : ["pmp", key]; const c = +cs; const co = COURSES[cid];
+  const s = document.createElement("div"); s.className = "wslide wquiz"; s.dataset.quiz = cid + ":" + c; s.style.setProperty("--c", "#2D4BD8");
   s.innerHTML = `<div class="wbg"><div class="lay show" style="background:radial-gradient(circle at 70% 20%,#5B45C2,transparent 55%),linear-gradient(160deg,#16205a,#0b0f2a)"></div></div>
-   <div class="wtop"><span class="wcat">PMP quick check · ${esc(PMP[c].t)}</span></div><div class="wqz"><p class="note" style="color:#fff;opacity:.85">Loading a PMP-style question… <span class="dots"><i></i><i></i><i></i></span></p></div>`;
+   <div class="wtop"><span class="wcat">${co.short} quick check · ${esc(co.data[c].t)}</span></div><div class="wqz"><p class="note" style="color:#fff;opacity:.85">Loading a PMP-style question… <span class="dots"><i></i><i></i><i></i></span></p></div>`;
   return s;
 }
 let pmpQ = ls.get("pmpQ", {});
 async function wQuizShow(s){
-  if (s.dataset.ready) return; s.dataset.ready = "1"; const c = +s.dataset.quiz; const box = s.querySelector(".wqz");
-  pmpQ[c] = pmpQ[c] || []; let q = pmpQ[c].find(x => !x.seen);
-  if (!q && sample){ try { const got = await genQs(4, {chapter:c, avoid:pmpQ[c].map(x => x.q.slice(0, 80))}); pmpQ[c].push(...got); pmpQ[c] = pmpQ[c].slice(-40); ls.set("pmpQ", pmpQ); q = pmpQ[c].find(x => !x.seen); } catch(e){} }
+  if (s.dataset.ready) return; s.dataset.ready = "1"; const [cid, cs] = s.dataset.quiz.split(":"); const c = +cs; const qk = cid + ":" + c; const box = s.querySelector(".wqz");
+  pmpQ[qk] = pmpQ[qk] || []; let q = pmpQ[qk].find(x => !x.seen);
+  if (!q && sample){ try { useCourse(cid); const got = await genQs(4, {chapter:c, avoid:pmpQ[qk].map(x => x.q.slice(0, 80))}); pmpQ[qk].push(...got); pmpQ[qk] = pmpQ[qk].slice(-40); ls.set("pmpQ", pmpQ); q = pmpQ[qk].find(x => !x.seen); } catch(e){} }
   if (!q){ box.innerHTML = '<p class="note" style="color:#fff">Quick check unavailable right now. Swipe up to keep going.</p>'; return; }
   q.seen = true; ls.set("pmpQ", pmpQ);
   box.innerHTML = `<p class="wqq"></p><div class="wqo"></div><div class="wqw"></div><p class="wqs">Swipe up to keep going</p>`;
@@ -2271,13 +2402,13 @@ async function wQuizShow(s){
     b.onclick = e => { e.stopPropagation(); if (box.dataset.done) return; box.dataset.done = "1";
       [...box.querySelectorAll(".wqo button")].forEach((x, k) => x.classList.add(k === q.a ? "ok" : k === j ? "no" : "dim"));
       const w = box.querySelector(".wqw"); w.textContent = (j === q.a ? "Correct! " : "Not quite. ") + q.why;
-      const sc = ls.get("pmpQuick", {r:0, n:0}); sc.n++; if (j === q.a) sc.r++; ls.set("pmpQuick", sc); };
+      const sc = ls.get("quick_" + cid, {r:0, n:0}); sc.n++; if (j === q.a) sc.r++; ls.set("quick_" + cid, sc); };
     box.querySelector(".wqo").append(b); });
 }
 function wFill(n){
   const f = $("#wfeed");
   for (let k = 0; k < n; k++){
-    if (W.queue && W.queue.length){ const id = W.queue.shift(); const s = id.startsWith("quiz:") ? wQuizSlide(+id.slice(5)) : (byId.get(id) ? wSlide(byId.get(id)) : null); if (!s) continue; if (!s.dataset.quiz) W.ids.push(id); f.append(s); W.obs.observe(s); continue; }
+    if (W.queue && W.queue.length){ const id = W.queue.shift(); const s = id.startsWith("quiz:") ? wQuizSlide(id.slice(5)) : (byId.get(id) ? wSlide(byId.get(id)) : null); if (!s) continue; if (!s.dataset.quiz) W.ids.push(id); f.append(s); W.obs.observe(s); continue; }
     const i = wPick(); if (!i) break; W.ids.push(i.id); const s = wSlide(i); f.append(s); W.obs.observe(s); }
   if (W.more) W.more.observe(f.lastElementChild);
 }
@@ -2381,8 +2512,9 @@ function watchFrom(i, list){
   const at = W.cur >= 0 ? W.cur + 1 : f.children.length;
   let queue = [i, ...(list || []).slice((list || []).indexOf(i.id) + 1, (list || []).indexOf(i.id) + 6).map(id => byId.get(id)).filter(Boolean)];
   if (i.lesson){ // course mode: the rest of the course follows in order, with a quick check after every day, so he can binge as far as he likes
-    const k0 = PMP_LESSONS.findIndex(L => L.id === i.id); const seq = [];
-    PMP_LESSONS.slice(k0).forEach((L, n) => { if (n && lessonDone(L.id) && L.day < courseDay()) return; seq.push(L.id); const last = !PMP_LESSONS[PMP_LESSONS.indexOf(L) + 1] || PMP_LESSONS[PMP_LESSONS.indexOf(L) + 1].day !== L.day; if (last) seq.push("quiz:" + L.c); });
+    useCourse(i.lesson.cid || "pmp"); if (!course.start){ course.start = dkey(); saveCourse(); }
+    const k0 = CL().findIndex(L => L.id === i.id); const seq = [];
+    CL().slice(k0).forEach((L, n) => { if (n && lessonDone(L.id) && L.day < courseDay()) return; seq.push(L.id); const last = !CL()[CL().indexOf(L) + 1] || CL()[CL().indexOf(L) + 1].day !== L.day; if (last) seq.push("quiz:" + L.cid + ":" + L.c); });
     queue = [i]; W.queue = seq.slice(1);
   }
   let ref = f.children[at] || null; let first = null;
