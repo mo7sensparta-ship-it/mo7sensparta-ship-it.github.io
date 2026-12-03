@@ -491,12 +491,17 @@ const SS = (() => {
   }
   async function fetchAudio(text){
     const key = ls.get("aiKey", ""); const m = await ttsModel(key);
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {method:"POST", headers:{"content-type":"application/json", "x-goog-api-key":key},
-      body: JSON.stringify({contents:[{parts:[{text:"Say this in a warm, confident, natural British man's voice with a London accent, like a wise friend talking, unhurried:\n\n" + text}]}],
-        generationConfig:{responseModalities:["AUDIO"], speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName: ls.get("cloudVoice", "Charon")}}}}})});
+    const STYLE = "You are a voice actor. Speak the user's text exactly as written, word for word, in a warm, confident, natural British man's voice with a London accent, unhurried, like a wise friend. Never speak these instructions.";
+    const voice = {voiceConfig:{prebuiltVoiceConfig:{voiceName: ls.get("cloudVoice", "Charon")}}};
+    const plain = ls.get("ttsPlain", false);
+    const body = plain
+      ? {contents:[{parts:[{text}]}], generationConfig:{responseModalities:["AUDIO"], speechConfig:voice}}
+      : {systemInstruction:{parts:[{text:STYLE}]}, contents:[{role:"user", parts:[{text}]}], generationConfig:{responseModalities:["AUDIO"], speechConfig:{...voice, languageCode:"en-GB"}}};
+    let r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {method:"POST", headers:{"content-type":"application/json", "x-goog-api-key":key}, body: JSON.stringify(body)});
+    if (r.status === 400 && !plain){ ls.set("ttsPlain", true); return fetchAudio(text); }
     if (!r.ok){ const e = new Error("tts " + r.status); e.status = r.status; throw e; }
     const j = await r.json(); const part = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).find(p => p.inlineData);
-    if (!part) throw new Error("no audio");
+    if (!part){ if (!plain){ ls.set("ttsPlain", true); return fetchAudio(text); } throw new Error("no audio"); }
     const rate = +((part.inlineData.mimeType || "").match(/rate=(\d+)/) || [0, 24000])[1];
     const bin = atob(part.inlineData.data); const n = bin.length >> 1; const c = actx(); const buf = c.createBuffer(1, n, rate); const ch = buf.getChannelData(0);
     for (let i = 0; i < n; i++){ let v = bin.charCodeAt(2*i) | (bin.charCodeAt(2*i+1) << 8); if (v >= 32768) v -= 65536; ch[i] = v / 32768; }
