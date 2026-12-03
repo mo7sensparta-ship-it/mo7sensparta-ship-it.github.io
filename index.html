@@ -1208,14 +1208,17 @@ function liveCap(cls, text){ const d = document.createElement("div"); d.classNam
 
 /* ---------- Real-time voice (Gemini Live: listens and talks in one live stream) ---------- */
 const gl = {on:false, ws:null, mic:null, inCtx:null, outCtx:null, proc:null, nextT:0, srcs:[], speakingUntil:0, cap:null, heard:"", said:"", model:null};
-function glWanted(){ return !!ls.get("aiKey", "") && !ls.get("glOff", false) && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && !!window.WebSocket && Date.now() > (ls.get("glFailUntil", 0)); }
+function glWanted(){ return !!ls.get("aiKey", "") && !ls.get("glOff", false) && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && !!window.WebSocket && Date.now() > (ls.get("glFail2", 0)); }
 async function glModel(key){
-  const saved = ls.get("glModel", ""); if (saved) return saved;
+  const saved = ls.get("glModel2", ""); if (saved) return saved;
   try { const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=300", {headers:{"x-goog-api-key":key}}); const j = await r.json();
     const m = (j.models || []).filter(x => (x.supportedGenerationMethods || []).includes("bidiGenerateContent")).map(x => x.name.replace("models/", ""));
-    const pick = m.filter(n => /native-audio/.test(n)).sort().reverse()[0] || m.filter(n => /live/.test(n)).sort().reverse()[0] || m[0];
+    const ok = m.filter(n => /^gemini-/.test(n) && !/translate|transcribe|robotics|thinking|extended/.test(n));
+    const ver = n => parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1]);
+    const rank = n => (/native-audio/.test(n) ? 0 : 1000) + ver(n) * 10 - (/preview/.test(n) ? 3 : 0);
+    const pick = ok.sort((a, b) => rank(b) - rank(a))[0] || m[0];
     if (pick) return pick; } catch(e){}
-  return "gemini-2.5-flash-native-audio-preview-09-2025";
+  return "gemini-2.5-flash-native-audio-latest";
 }
 function b64FromInt16(i16){ const u8 = new Uint8Array(i16.buffer); let s = ""; for (let k = 0; k < u8.length; k += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000)); return btoa(s); }
 function glPlay(b64, rate){
@@ -1243,7 +1246,7 @@ async function glStart(greet){
   const AC = window.AudioContext || window.webkitAudioContext;
   gl.outCtx = new AC(); try { await gl.outCtx.resume(); } catch(e){}
   let ok = false;
-  const fail = (why) => { if (!gl.on) return; glStop(); if (!ok){ ls.set("glFailUntil", Date.now() + 30 * 60000); live.on = true; liveCap("him", ""); if (greet) openLive.fallback(greet); else liveListen(); } else { liveSet("idle", "Connection dropped", "Tap the circle to reconnect."); } };
+  const fail = (why) => { if (!gl.on) return; glStop(); if (!ok){ ls.set("glFail2", Date.now() + 2 * 60000); live.on = true; liveCap("him", ""); if (greet) openLive.fallback(greet); else liveListen(); } else { liveSet("idle", "Connection dropped", "Tap the circle to reconnect."); } };
   try { gl.mic = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1}}); }
   catch(e){ gl.on = false; liveSet("idle", "Microphone blocked", "Allow the microphone for this app, then try again."); return; }
   const model = await glModel(key); gl.model = model;
@@ -1256,12 +1259,12 @@ async function glStart(greet){
   const timer = setTimeout(() => { if (!ok) fail("timeout"); }, 9000);
   ws.onopen = () => ws.send(JSON.stringify({setup:{model:"models/" + model,
     generationConfig:{responseModalities:["AUDIO"], speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName: ls.get("cloudVoice", "Charon")}}}},
-    systemInstruction:{parts:[{text:sys}]}, inputAudioTranscription:{}, outputAudioTranscription:{}}}));
+    systemInstruction:{parts:[{text:sys}]}, inputAudioTranscription:{}, outputAudioTranscription:{}, realtimeInputConfig:{automaticActivityDetection:{endOfSpeechSensitivity:"END_SENSITIVITY_HIGH", silenceDurationMs:450, prefixPaddingMs:120}}}}));
   ws.onerror = () => fail("error");
-  ws.onclose = (e) => { clearTimeout(timer); if (gl.on){ if (!ok && /model|not found|not supported/i.test(e.reason || "")) ls.set("glModel", ""); fail("closed " + e.code + " " + e.reason); } };
+  ws.onclose = (e) => { clearTimeout(timer); if (gl.on){ if (!ok && /model|not found|not supported/i.test(e.reason || "")) ls.set("glModel2", ""); fail("closed " + e.code + " " + e.reason); } };
   ws.onmessage = async (ev) => {
     let msg; try { msg = JSON.parse(typeof ev.data === "string" ? ev.data : await ev.data.text()); } catch(e){ return; }
-    if (msg.setupComplete){ ok = true; clearTimeout(timer); ls.set("glModel", model); glMic();
+    if (msg.setupComplete){ ok = true; clearTimeout(timer); ls.set("glModel2", model); glMic();
       if (greet) ws.send(JSON.stringify({clientContent:{turns:[{role:"user", parts:[{text:"(He has just opened the voice chat. Greet him in one short sentence, along these lines: " + greet + ")"}]}], turnComplete:true}}));
       else liveSet("listening", "Listening…", "Just talk. I'll answer straight away.");
       return; }
