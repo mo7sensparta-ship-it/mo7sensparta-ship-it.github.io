@@ -809,7 +809,7 @@ document.addEventListener("click", e => {
   const i = byId.get(cd.dataset.id);
   if (e.target.closest(".save")){ toggleSave(i); return; }
   const listEl = cd.parentElement; readerList = [...listEl.querySelectorAll(".card")].map(x => x.dataset.id);
-  openReader(i);
+  watchFrom(i, readerList);
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList && e.target.classList.contains("card")) e.target.click(); });
 const seenObs = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting){ markSeen(en.target.dataset.id); seenObs.unobserve(en.target); } }), {threshold:.6});
@@ -2136,6 +2136,17 @@ function openWatch(){
   if (!W.ids.length) wFill(5);
   else if (W.cur >= 0) setTimeout(() => wPlay(W.cur), 100);
 }
+function watchFrom(i, list){
+  // every idea opens as its video; the list it came from plays next, then the endless feed
+  if (!W.obs){ document.body.classList.add("watching"); W.obs = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting && tab === "watch"){ const idx = [...$("#wfeed").children].indexOf(en.target); if (idx !== W.cur) wPlay(idx); } }), {threshold:.7}); W.more = new IntersectionObserver(es => { if (es[0].isIntersecting){ W.more.disconnect(); wFill(4); } }, {threshold:.1}); }
+  const f = $("#wfeed"); const at = W.cur >= 0 ? W.cur + 1 : f.children.length;
+  const queue = [i, ...(list || []).slice((list || []).indexOf(i.id) + 1, (list || []).indexOf(i.id) + 6).map(id => byId.get(id)).filter(Boolean)];
+  let ref = f.children[at] || null; let first = null;
+  queue.forEach(x => { const sl = wSlide(x); W.ids.splice([...f.children].indexOf(ref) < 0 ? W.ids.length : [...f.children].indexOf(ref), 0, x.id); f.insertBefore(sl, ref); W.obs.observe(sl); if (!first) first = sl; });
+  if (f.children.length < at + queue.length + 2) wFill(3);
+  wStop(); W.cur = -1; go("watch");
+  requestAnimationFrame(() => { first.scrollIntoView({block:"start"}); });
+}
 function closeWatch(){ wStop(); document.body.classList.remove("watching"); }
 $("#wfeed").addEventListener("click", e => {
   const s = e.target.closest(".wslide"); if (!s) return; const i = byId.get(s.dataset.id); if (!i) return;
@@ -2395,7 +2406,7 @@ async function openFilm(i, custom){
   if (!film.pics.length) ideaPics(i).then(p => { if (film.i === i) film.pics = p; }).catch(() => {});
 }
 function closeFilm(){ film.on = false; film.gen++; clearTimeout(film.timer); try { SS.cancel(); } catch(e){} $("#filmOv").classList.remove("on"); $("#filmOv").setAttribute("aria-hidden", "true"); }
-$("#watch").addEventListener("click", () => current && openFilm(current));
+$("#watch").addEventListener("click", () => { if (!current) return; const i = current; closeReader(); watchFrom(i, readerList); });
 $("#tvClose").addEventListener("click", closeTalk);
 $("#fClose").addEventListener("click", closeFilm);
 $("#fPlay").addEventListener("click", () => { if (!film.paused){ film.paused = true; film.gen++; clearTimeout(film.timer); try { SS.cancel(); } catch(e){} $("#filmOv").classList.add("paused"); filmIcon(); } else filmPlayFrom(film.k); });
