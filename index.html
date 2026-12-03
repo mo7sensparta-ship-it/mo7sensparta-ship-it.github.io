@@ -30,7 +30,8 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible{
 .wrap{max-width:600px;margin:0 auto;padding:0 14px}
 header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
 .bar{display:flex;align-items:center;gap:8px;height:58px}
-.logo{display:flex;align-items:center;gap:9px;font:900 21px/1 Archivo,sans-serif;letter-spacing:-.02em}
+.logo{display:flex;align-items:center;gap:8px;font:900 20px/1 Archivo,sans-serif;letter-spacing:-.02em;white-space:nowrap}
+@media(max-width:420px){.bar{gap:4px}.ib{width:40px}.streak{padding:7px 9px}.logo{font-size:18px}}
 .mark{width:30px;height:30px;border-radius:9px;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:5px;background:var(--ink)}
 .mark i{border-radius:3px}.mark i:nth-child(1){background:var(--neg)}.mark i:nth-child(2){background:var(--mind)}.mark i:nth-child(3){background:var(--grow)}.mark i:nth-child(4){background:var(--ppl)}
 .sp{flex:1}
@@ -227,8 +228,8 @@ html.snap{scroll-snap-type:y mandatory}
   <section id="vToday"></section>
   <section id="vFeed" hidden><div class="list" id="feed"></div><div id="sentinel" style="height:40px"></div></section>
   <section id="vTalk" hidden>
-    <div class="hello" style="padding-bottom:0"><h1>Talk it through</h1><p>Ask anything about people, life, work, love or yourself. Your question opens in the Claude app, already written for you, at no extra cost. Claude answers like a coach, with real ideas and one thing to try.</p>
-    <input type="checkbox" id="autoSpeak" hidden></div>
+    <div class="hello" style="padding-bottom:0"><h1>Talk to me</h1><p id="talkP"></p>
+    <label class="toggle" id="speakRow" hidden><input type="checkbox" id="autoSpeak"> Read my answers out loud</label></div>
     <div class="msgs" id="msgs"></div>
   </section>
   <section id="vMissions" hidden></section>
@@ -273,6 +274,10 @@ html.snap{scroll-snap-type:y mandatory}
   <div class="seg" id="rateSeg"><button data-r="0.85">Slow</button><button data-r="1">Normal</button><button data-r="1.2">Fast</button></div>
   <b>Daily notification</b>
   <p class="note" style="margin-top:4px">Every morning at 8:38 (Riyadh time) Claude sends a fresh idea to your phone, and the same idea lands in this app's Today screen.</p>
+  <b>Talk inside the app (free)</b>
+  <p class="note" style="margin-top:4px">Mind Stash uses Google's Gemini AI on its free plan: no card, no ads. Get your free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (tap <b>Create API key</b>, then copy it), then paste it here. It stays on this phone only.</p>
+  <div class="row" style="margin:8px 0 4px"><input id="aiKey" type="password" autocomplete="off" placeholder="Paste your free key" style="flex:1;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:0 14px;font-size:16px"><button class="btn" id="keySave" style="background:var(--ink);color:var(--bg)">Save</button></div>
+  <p class="note" id="keyStatus" style="margin:4px 0 14px"></p>
   <b>New ideas</b>
   <p class="note" style="margin-top:4px">Fresh ideas arrive by themselves every day. Nothing to update: the app refreshes itself whenever it opens.</p>
   <button class="act pri" style="background:var(--ink);color:var(--bg)" id="sheetClose">Got it</button>
@@ -318,6 +323,7 @@ const gen = {busy:false, off:false, until:0};
 /* ---------- ideas ---------- */
 function addIdea(i){
   if (!i || !i.id || byId.has(i.id) || !CATS[i.cat] || typeof i.title !== "string") return false;
+  if (pool.some(x => x.title.trim().toLowerCase() === i.title.trim().toLowerCase())) return false;
   if (typeof i.body !== "string" && typeof i.hook !== "string") return false;
   if (!ICONS[i.icon]) i.icon = CATS[i.cat].icon;
   if (!i.body) i.body = composeBody(i);
@@ -750,14 +756,15 @@ $("#listen").addEventListener("click", () => {
 
 /* ---------- talk: ask anything ---------- */
 let chat = ls.get("chat", []), chatCtx = null, chatBusy = false;
-const COACH = `You are the coach inside "Mind Stash", a personal-growth app. You are a wise, warm, direct mentor who knows psychology, negotiation (including FBI hostage-negotiation methods), body language, relationships and marriage, Stoic and other philosophy, history and great lives. You help the user become calmer, sharper, kinder and stronger in every part of life: dealing with people who condescend, setting boundaries respectfully, disappointment, anger, colleagues, bosses, his wife, friends, confidence, habits and health.
-How to answer:
-- Be specific and practical. Give exact words he can say where that helps.
-- Use real, correctly attributed examples, research or stories when they add something; never invent studies, statistics or quotes.
-- End with one concrete thing to try.
-- Keep it to about 120 to 200 words unless he asks for more. Plain text, short paragraphs, list lines starting with "• ". No markdown headings, no emoji.
-- If he asks you to quiz him, test him, or role-play a conversation (for example a rude colleague or a negotiation), do it, one turn at a time.
-- If he describes a crisis, thoughts of harming himself or others, or abuse, respond with care and encourage him to reach out to a trusted person or professional help.`;
+const COACH = `You are the voice of "Mind Stash", a personal-growth app, talking with the user like a brilliant, warm, honest friend and mentor. You are as capable as a top AI assistant: you explain anything clearly, answer any question, brainstorm, role-play, quiz, and hold a real back-and-forth conversation. Your speciality is helping him become wiser, calmer, sharper and stronger in every part of life: people who condescend, setting boundaries respectfully, disappointment, anger, criticism, colleagues and bosses, his wife and family, friends, confidence, discipline, habits, health, purpose, history and philosophy. You know psychology, negotiation (including FBI hostage-negotiation methods), body language and great lives.
+How to talk:
+- Talk naturally, like a real conversation. Match the length to the question: short for quick questions, fuller when he asks you to explain or go deep.
+- Be specific and practical. Give the exact words to say when that helps.
+- Use real, correctly attributed examples, research or stories when they add something. Never invent studies, statistics or quotes; say so if you are unsure.
+- When giving advice, end with one concrete thing to try.
+- Plain text only: short paragraphs, list lines starting with "• ". No markdown symbols like # or **, no emoji.
+- If he asks you to quiz him or role-play (for example a rude colleague or a negotiation), do it one turn at a time and stay in character until he stops.
+- If he describes a crisis, thoughts of harming himself or others, or abuse, respond with care and encourage him to reach out to someone he trusts or to professional help.`;
 const STARTERS = ["Someone talked down to me today. How do I handle it next time?","How do I put someone in their place without losing my cool?","I'm disappointed and can't shake it off. Help me.","How can I make my wife feel more loved this week?","Role-play a rude colleague so I can practise.","Quiz me on what I've been reading.","Give me one idea that will blow my mind.","How do I stop overthinking at night?"];
 function bubble(m, k){
   const d = document.createElement("div"); d.className = "msg " + (m.role === "user" ? "me" : "ai"); d.textContent = m.content;
@@ -766,28 +773,54 @@ function bubble(m, k){
 }
 function addCtx(i){ const c = document.createElement("div"); c.className = "ctx"; c.textContent = "Asking about: " + i.title; $("#msgs").append(c); }
 function claudeLink(q){ return "https://claude.ai/new?q=" + encodeURIComponent(q); }
-function renderChat(){
-  const el = $("#msgs"); el.textContent = "";
-  if (chatCtx) addCtx(chatCtx);
-  const s = document.createElement("div"); s.className = "starters";
-  STARTERS.forEach(q => { const b = document.createElement("button"); b.textContent = q; b.onclick = () => sendChat(q); s.append(b); });
-  el.append(s);
-  const past = chat.filter(m => m.role === "user").slice(-6).reverse();
-  if (past.length){ const h = document.createElement("div"); h.className = "sec"; h.textContent = "You asked recently"; el.append(h);
-    past.forEach(m => { const d = document.createElement("button"); d.className = "msg me"; d.style.border = "0"; d.textContent = m.content; d.onclick = () => sendChat(m.content); el.append(d); }); }
+function bubble(m){
+  const d = document.createElement("div"); d.className = "msg " + (m.role === "user" ? "me" : "ai"); d.textContent = m.content;
+  if (m.role === "assistant" && canSpeak()){ const b = document.createElement("button"); b.className = "say"; b.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>Listen'; b.onclick = () => speakLines(m.content.split(/\n+/)); d.append(document.createElement("br"), b); }
+  return d;
 }
-function sendChat(text){
-  text = (text || "").trim(); if (!text) return;
-  const recent = pool.filter(i => state.seen[i.id]).sort((a,b) => state.seen[b.id]-state.seen[a.id]).slice(0,8).map(i => i.title).join("; ");
-  let q = "Be my personal growth coach (I'm using my Mind Stash app). Give me practical, specific advice with real examples (never invented), the exact words to say where that helps, and one thing to try. Keep it under 200 words.\n\n";
-  if (chatCtx) q += `I'm reading this idea: "${chatCtx.title}". ${teaser(chatCtx).slice(0, 400)}\n\n`;
-  if (/quiz/i.test(text) && recent) q += `Ideas I've read recently: ${recent}.\n\n`;
-  q += "My question: " + text;
-  chat.push({role:"user", content:text}); chat = chat.slice(-30); ls.set("chat", chat);
-  try { navigator.clipboard && navigator.clipboard.writeText(q).catch(()=>{}); } catch(e){}
-  window.open(claudeLink(q), "_blank");
-  $("#ask").value = ""; autoGrow(); chatCtx = null; renderChat();
-  toast("Opening Claude with your question");
+function addCtx(i){ const c = document.createElement("div"); c.className = "ctx"; c.textContent = "Talking about: " + i.title; $("#msgs").append(c); }
+function talkIntro(){
+  $("#talkP").textContent = sample ? "Talk to me about anything: people, life, love, work or yourself. Ask me to explain, go deeper, quiz you or role-play a hard conversation." : "Ask anything. To talk right here in the app, add your free AI key in Settings (takes 30 seconds). Until then, your question opens in the Claude app.";
+  $("#speakRow").hidden = !sample || !canSpeak();
+}
+function renderChat(){
+  talkIntro();
+  const el = $("#msgs"); el.textContent = "";
+  if (!sample){ const k = document.createElement("button"); k.className = "talkcard"; k.style.marginTop = "6px"; k.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg><div><b>Talk inside the app</b><span>Add your free key once. Tap here.</span></div>'; k.onclick = openSettings; el.append(k); }
+  if (sample && chat.length) chat.forEach(m => el.append(bubble(m)));
+  if (!chat.length || !sample){ const s = document.createElement("div"); s.className = "starters"; STARTERS.forEach(q => { const b = document.createElement("button"); b.textContent = q; b.onclick = () => sendChat(q); s.append(b); }); el.append(s); }
+  if (sample && chat.length){ const c = document.createElement("button"); c.className = "btn"; c.style.alignSelf = "center"; c.textContent = "Start a new conversation"; c.onclick = () => { chat = []; ls.set("chat", chat); chatCtx = null; renderChat(); }; el.append(c); }
+  if (chatCtx) addCtx(chatCtx);
+  setTimeout(() => window.scrollTo({top:document.body.scrollHeight}), 50);
+}
+async function sendChat(text){
+  text = (text || "").trim(); if (!text || chatBusy) return;
+  if (!sample){
+    let q = "Be my personal growth coach (I'm using my Mind Stash app). Give me practical, specific advice with real examples (never invented), the exact words to say where that helps, and one thing to try.\n\n";
+    if (chatCtx) q += `I'm reading this idea: "${chatCtx.title}". ${teaser(chatCtx).slice(0, 400)}\n\n`;
+    q += "My question: " + text;
+    window.open(claudeLink(q), "_blank"); $("#ask").value = ""; autoGrow(); toast("Opening Claude with your question"); return;
+  }
+  chatBusy = true; $("#ask").value = ""; autoGrow();
+  const st = $("#msgs .starters"); if (st) st.remove();
+  const nb = [...$("#msgs").querySelectorAll(".btn")].pop(); if (nb) nb.remove();
+  const um = {role:"user", content:text}; chat.push(um); $("#msgs").append(bubble(um));
+  const ai = document.createElement("div"); ai.className = "msg ai"; ai.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>'; $("#msgs").append(ai);
+  window.scrollTo({top:document.body.scrollHeight, behavior:"smooth"});
+  const recent = pool.filter(i => state.seen[i.id]).sort((a,b) => state.seen[b.id]-state.seen[a.id]).slice(0,12).map(i => i.title).join("; ");
+  let intro = COACH + (recent ? `\nIdeas he has read recently in the app (useful for quizzes and links): ${recent}.` : "");
+  if (chatCtx) intro += `\nHe opened this conversation from this idea in the app, "${chatCtx.title}":\n${chatCtx.body.slice(0, 3000)}`;
+  const msgs = [{role:"user", content:intro + "\n\nReply with: Ready."}, {role:"assistant", content:"Ready."}, ...chat.slice(-20)];
+  try {
+    const r = await sample(msgs, {onText:({text}) => { ai.textContent = text; window.scrollTo({top:document.body.scrollHeight}); }});
+    const out = (r.text || "").replace(/\*\*/g, "").replace(/^#+\s*/gm, "").trim() || "Sorry, I lost my train of thought. Ask me again?";
+    const am = {role:"assistant", content:out}; chat.push(am); ai.replaceWith(bubble(am));
+    chat = chat.slice(-60); ls.set("chat", chat);
+    if ($("#autoSpeak").checked) speakLines(out.split(/\n+/));
+  } catch(e){
+    ai.textContent = e && e.code === "bad_key" ? "Your AI key isn't working. Check it in Settings." : e && e.code === "rate_limited" ? "I've hit the free limit for a moment. Give me a minute and ask again." : "I couldn't reach the AI just now. Check your internet and try again.";
+    chat.pop();
+  } finally { chatBusy = false; }
 }
 function autoGrow(){ const a = $("#ask"); a.style.height = "46px"; a.style.height = Math.min(140, a.scrollHeight) + "px"; }
 $("#ask").addEventListener("input", autoGrow);
@@ -814,6 +847,51 @@ $("#sheet").addEventListener("click", e => { if (e.target.id === "sheet") $("#sh
 $("#streak span").textContent = streak(); badge();
 fetch("ideas.json").then(r => r.json()).then(list => { list.forEach(addIdea); go("today"); })
   .catch(() => { $("#vToday").innerHTML = '<div class="empty"><b>Couldn\'t load ideas</b>Check your connection and reopen the page.</div>'; });
+
+/* ---------- free AI (Google Gemini) ---------- */
+const GEM_MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash"];
+let gemModel = ls.get("gemModel", GEM_MODELS[0]);
+function gemSample(key){
+  const f = async (input, opts = {}) => {
+    const msgs = typeof input === "string" ? [{role:"user", content:input}] : input;
+    const contents = msgs.map(m => ({role: m.role === "assistant" ? "model" : "user", parts:[{text:String(m.content)}]}));
+    let lastErr = null;
+    const order = [gemModel, ...GEM_MODELS.filter(m => m !== gemModel)];
+    for (const model of order){
+      let r;
+      try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {method:"POST", headers:{"Content-Type":"application/json", "x-goog-api-key":key}, body:JSON.stringify({contents, generationConfig:{temperature:0.9, maxOutputTokens:4096}})}); }
+      catch(e){ throw {code:"network", message:String(e)}; }
+      if (r.status === 404){ lastErr = {code:"model"}; continue; }
+      if (r.status === 400 || r.status === 401 || r.status === 403){ const tx = await r.text(); if (/API key|API_KEY|PERMISSION/i.test(tx)) throw {code:"bad_key", message:tx}; lastErr = {code:"bad_request", message:tx}; continue; }
+      if (r.status === 429) throw {code:"rate_limited"};
+      if (!r.ok){ lastErr = {code:"unavailable"}; continue; }
+      if (model !== gemModel){ gemModel = model; ls.set("gemModel", model); }
+      const rd = r.body.getReader(); const dec = new TextDecoder(); let buf = "", text = "";
+      for (;;){ const {done, value} = await rd.read(); if (done) break; buf += dec.decode(value, {stream:true});
+        let k; while ((k = buf.indexOf("\n")) >= 0){ const line = buf.slice(0, k).trim(); buf = buf.slice(k+1);
+          if (!line.startsWith("data:")) continue; try { const j = JSON.parse(line.slice(5)); const parts = (((j.candidates||[])[0]||{}).content||{}).parts||[]; parts.forEach(p => { if (p.text && !p.thought) text += p.text; }); if (opts.onText) opts.onText({text}); } catch(e){} } }
+      return {text, truncated:false};
+    }
+    throw lastErr || {code:"unavailable"};
+  };
+  return f;
+}
+function setKey(key){
+  key = (key || "").trim();
+  if (key){ ls.set("aiKey", key); sample = gemSample(key); gen.off = false; $("#freshBtn").hidden = false; window.addEventListener("pointerdown", daily); }
+  else { try { localStorage.removeItem("ms.aiKey"); } catch(e){} sample = null; $("#freshBtn").hidden = true; }
+  keyUI(); if (tab === "talk") renderChat();
+}
+function keyUI(){ const k = ls.get("aiKey", ""); $("#aiKey").value = k ? "••••••••" + k.slice(-4) : ""; $("#keyStatus").textContent = k ? "Key saved. Talk, fresh ideas, film scenes and coaching now work inside the app." : "No key yet: Talk opens the Claude app instead."; }
+function openSettings(){ $("#sheet").classList.add("on"); }
+$("#aiKey").addEventListener("focus", e => { if (e.target.value.startsWith("••")) e.target.value = ""; });
+$("#keySave").addEventListener("click", async () => {
+  const v = $("#aiKey").value.trim();
+  if (!v || v.startsWith("••")){ if (!v){ setKey(""); toast("Key removed"); } return; }
+  $("#keyStatus").textContent = "Checking your key…";
+  try { await gemSample(v)("Reply with the single word OK."); setKey(v); toast("Connected. I can talk to you now."); }
+  catch(e){ $("#keyStatus").textContent = e && e.code === "bad_key" ? "That key didn't work. Copy it again from aistudio.google.com/apikey." : e && e.code === "rate_limited" ? "Key works but the free limit is busy; saved anyway." : "Couldn't check it (no internet?). Saved anyway."; if (!(e && e.code === "bad_key")) setKey(v); }
+});
 
 /* ---------- standalone boot: fresh ideas, voice input, offline, theme ---------- */
 fetch("fresh.json", {cache:"no-store"}).then(r => r.ok ? r.json() : []).then(list => {
@@ -850,6 +928,7 @@ $("#themeBtn").addEventListener("click", () => { const dark = document.documentE
 function applyRate(r){ ls.set("rate", r); document.querySelectorAll("#rateSeg button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.r === +r)); }
 applyRate(ls.get("rate", 1));
 $("#rateSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) applyRate(+b.dataset.r); });
+setKey(ls.get("aiKey", ""));
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 </script>
