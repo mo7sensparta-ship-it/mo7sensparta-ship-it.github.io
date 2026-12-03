@@ -14,6 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"onnxruntime-web":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/+esm"}}</script>
 <style>
 /* VOICE: a personal growth coach in your pocket, warm, sharp, a little playful
    IDEA: a deck of collectible index cards plus a daily mission log, dealt endlessly
@@ -520,6 +521,11 @@ nav.tabs .in{padding:6px}
   <b style="display:block">I speak to the app in</b>
   <p class="note" style="margin-top:4px">Pick the one that matches how you talk, so the app hears you more accurately.</p>
   <div class="seg" id="langSeg"><button data-l="en-US">English (US)</button><button data-l="en-GB">English (UK)</button><button data-l="ar-SA">العربية</button></div>
+  <b style="display:block">Unlimited free voice (backup)</b>
+  <p class="note" style="margin-top:4px">When the natural AI voice reaches its free daily limit, the app switches to a man's voice that runs on your phone itself: free, unlimited, works offline. It downloads once (about 60 MB, best on Wi-Fi).</p>
+  <div class="seg" id="piperSeg"><button data-v="en_US-ryan-medium">Ryan</button><button data-v="en_GB-alan-medium">Alan</button><button data-v="en_GB-northern_english_male-medium">Jack</button><button data-v="off">Off</button></div>
+  <div class="row" style="margin:6px 0 4px"><button class="btn" id="piperTest">Download and test</button></div>
+  <p class="note" id="piperSt" style="margin:4px 0 14px"></p>
   <b style="display:block">Reading voice speed</b>
   <div class="seg" id="rateSeg"><button data-r="0.85">Slow</button><button data-r="1">Normal</button><button data-r="1.2">Fast</button></div>
   <b style="display:block">What I remember about you</b>
@@ -570,6 +576,25 @@ function idb(){ if (!idbP) idbP = new Promise((res, rej) => { try { const q = in
 async function idbGet(k){ const d = await idb(); return new Promise((res, rej) => { const t = d.transaction("a").objectStore("a").get(k); t.onsuccess = () => res(t.result || null); t.onerror = () => rej(t.error); }); }
 async function idbPut(k, v){ const d = await idb(); const keys = ls.get("audKeys", []).filter(x => x !== k); keys.push(k); const drop = keys.splice(0, Math.max(0, keys.length - 40)); ls.set("audKeys", keys);
   return new Promise((res, rej) => { const tx = d.transaction("a", "readwrite"); const st = tx.objectStore("a"); drop.forEach(x => st.delete(x)); st.put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
+/* ---------- Unlimited free voice: a neural voice that runs on the phone itself (Piper) ---------- */
+const PIPER_VOICES = [["en_US-ryan-medium","Ryan","American man, rich and clear"],["en_GB-alan-medium","Alan","British man, calm"],["en_GB-northern_english_male-medium","Jack","Northern English man, warm"]];
+const PV = {mod:null, failed:false, ready:false, pct:0, mem:new Map()};
+function piperVoice(){ return ls.get("piperVoice", "en_US-ryan-medium"); }
+function piperOn(){ return piperVoice() !== "off" && !PV.failed && typeof WebAssembly === "object"; }
+function piperMod(){ if (!PV.mod) PV.mod = import("https://cdn.jsdelivr.net/npm/@mintplex-labs/piper-tts-web@1.0.4/+esm").catch(e => { PV.failed = true; PV.mod = null; throw e; }); return PV.mod; }
+function piperStatus(t){ const el = $("#piperSt"); if (el) el.textContent = t; const vb = document.querySelector(".wslide.playing .wvb"); if (vb && /Downloading/.test(t)) vb.textContent = t; }
+async function piperWav(text){
+  const vid = piperVoice(); const k = vid + "|" + text; if (PV.mem.has(k)) return PV.mem.get(k);
+  const p = (async () => {
+    const m = await piperMod();
+    const blob = await m.predict({voiceId: vid, text}, pr => { if (pr && pr.total){ PV.pct = Math.round(pr.loaded / pr.total * 100); piperStatus("Downloading your free voice… " + PV.pct + "% (one time only)"); } });
+    if (!PV.ready){ PV.ready = true; piperStatus("Free unlimited voice is ready on this phone."); ls.set("piperReady", vid); }
+    return blob;
+  })();
+  PV.mem.set(k, p); p.catch(() => PV.mem.delete(k)); if (PV.mem.size > 80) PV.mem.delete(PV.mem.keys().next().value);
+  return p;
+}
+async function piperBuf(text, ctx){ const blob = await Promise.race([piperWav(text), new Promise((_, rej) => setTimeout(() => { if (!PV.ready) PV.failed = true; rej(new Error("piper timeout")); }, PV.ready ? 25000 : 180000))]); const ab = await blob.arrayBuffer(); return await new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)); }
 /* ---------- Natural British voice (Gemini TTS, falls back to the phone's voice) ---------- */
 const nativeSS = ("speechSynthesis" in window) ? window.speechSynthesis : null;
 const SS = (() => {
@@ -621,6 +646,18 @@ const SS = (() => {
     mem.set(ck, p); p.catch(() => mem.delete(ck)); if (mem.size > 60) mem.delete(mem.keys().next().value);
     return p;
   }
+  // Piper queue: used whenever the cloud voice isn't available, so the phone's own voice is the last resort only
+  let pq = [], pplaying = null;
+  function ppump(){
+    if (pplaying || !pq.length) return; const g = gen, it = pq.shift(); pplaying = it;
+    pq.slice(0, 2).forEach(x => { if (!x.p) { x.p = piperBuf(x.u.text, actx()); x.p.catch(()=>{}); } });
+    if (!it.p) it.p = piperBuf(it.u.text, actx());
+    it.p.then(buf => { if (g !== gen) return; const c = actx(); const s = c.createBufferSource(); s.buffer = buf; s.connect(c.destination); it.src = s;
+      s.onended = () => { if (g !== gen) return; pplaying = null; try { it.u.onend && it.u.onend({}); } catch(e){} ppump(); };
+      try { it.u.onstart && it.u.onstart({}); } catch(e){} s.start(); })
+    .catch(() => { if (g !== gen) return; pplaying = null; const rest = [it, ...pq]; pq = []; if (nativeSS) rest.forEach(x => nativeSS.speak(x.u)); });
+  }
+  function fallback(u){ if (piperOn() && AC){ pq.push({u}); ppump(); } else if (nativeSS) nativeSS.speak(u); }
   function prefetch(){ queue.slice(0, 3).forEach(x => { if (!x.p){ x.p = fetchAudio(x.u.text); x.p.catch(() => {}); } }); }
   function pump(){
     if (playing || !queue.length) return;
@@ -633,17 +670,18 @@ const SS = (() => {
     .catch(err => { if (g !== gen) return;
       coolUntil = Date.now() + (err && err.status === 429 ? 2 : 5) * 60000;
       playing = null; const rest = [it, ...queue]; queue = [];
-      if (nativeSS) rest.forEach(x => nativeSS.speak(x.u)); else rest.forEach(x => { try { x.u.onerror && x.u.onerror({error:"unavailable"}); } catch(e){} }); });
+      rest.forEach(x => fallback(x.u)); });
   }
   return {
     speak(u){
-      if (!useCloud() || (u._fast && nativeSS)){ nativeSS && nativeSS.speak(u); return; }
+      if (!useCloud() || (u._fast && nativeSS)){ if (u._fast && nativeSS && !piperOn()) nativeSS.speak(u); else fallback(u); return; }
       try { actx(); } catch(e){ nativeSS && nativeSS.speak(u); return; }
       if (!String(u.text || "").trim()){ setTimeout(() => { try { u.onend && u.onend({}); } catch(e){} }, 0); return; }
       queue.push({u}); prefetch(); pump();
     },
     cancel(){
-      gen++; const all = [...(playing ? [playing] : []), ...queue]; queue = [];
+      gen++; const all = [...(playing ? [playing] : []), ...queue, ...(pplaying ? [pplaying] : []), ...pq]; queue = []; pq = [];
+      if (pplaying && pplaying.src){ try { pplaying.src.onended = null; pplaying.src.stop(); } catch(e){} } pplaying = null;
       if (playing && playing.src){ try { playing.src.onended = null; playing.src.stop(); } catch(e){} }
       playing = null; all.forEach(x => { try { x.u.onerror && x.u.onerror({error:"interrupted"}); } catch(e){} });
       if (nativeSS) try { nativeSS.cancel(); } catch(e){}
@@ -651,7 +689,7 @@ const SS = (() => {
     cloudOK(){ return useCloud(); },
     ctx(){ return actx(); },
     getBuf(text, style){ return fetchAudio(text, style).catch(e => { if (e && e.status === 429) coolUntil = Date.now() + 120000; throw e; }); },
-    get speaking(){ return !!playing || queue.length > 0 || !!(nativeSS && nativeSS.speaking); },
+    get speaking(){ return !!playing || queue.length > 0 || !!pplaying || pq.length > 0 || !!(nativeSS && nativeSS.speaking); },
     getVoices(){ return nativeSS ? nativeSS.getVoices() : []; },
     set onvoiceschanged(f){ if (nativeSS) nativeSS.onvoiceschanged = f; }
   };
@@ -1750,6 +1788,15 @@ $("#rpBack").addEventListener("click", () => { talkMode = "coach"; renderChat();
 function listenLang(){ return ls.get("srLang", "en-US"); }
 function applyLang(l){ ls.set("srLang", l); document.querySelectorAll("#langSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.l === l)); }
 applyLang(listenLang());
+function applyPiper(v){ ls.set("piperVoice", v); document.querySelectorAll("#piperSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v)); }
+applyPiper(piperVoice());
+$("#piperSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const changed = ls.get("piperReady", "") && b.dataset.v !== piperVoice() && b.dataset.v !== "off"; applyPiper(b.dataset.v); if (changed) toast("Close and reopen the app to switch to " + b.textContent); });
+$("#piperTest").addEventListener("click", async () => {
+  if (!piperOn()){ toast(PV.failed ? "Couldn't load the free voice on this phone" : "Pick a voice first"); return; }
+  piperStatus("Getting your free voice ready…");
+  try { const c = SS.ctx(); const buf = await piperBuf("Right then. This is your free voice. It runs on your phone, it never runs out, and it works even offline.", c); const src = c.createBufferSource(); src.buffer = buf; src.connect(c.destination); src.start(); piperStatus("Free unlimited voice is ready on this phone."); }
+  catch(e){ PV.failed = true; piperStatus("This phone couldn't run the free voice. The app will use the phone's own voice instead."); }
+});
 $("#langSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (b){ applyLang(b.dataset.l); toast("Got it. I'll listen for " + b.textContent + "."); } });
 
 /* ---------- Cartoon engine: stick-figure scenes that act out each video ---------- */
@@ -2038,6 +2085,25 @@ async function wPlay(idx){
     tick();
     if (next && byId.get(next.dataset.id)) setTimeout(() => { if (g === W.gen) wScript(byId.get(next.dataset.id)).then(t => SS.getBuf(t, VSTYLE)).catch(()=>{}); }, Math.min(15000, D * 500));
     return;
+  }
+  // unlimited free voice on the phone (Piper), sentence by sentence
+  if (piperOn() && SS.ctx){
+    try {
+      vb.hidden = false; vb.textContent = PV.ready ? "Free unlimited voice" : "Getting your free unlimited voice ready…";
+      const ctx = SS.ctx(); const bufs = sents.map(() => null); const get = k => { if (k >= sents.length) return Promise.resolve(null); if (!bufs[k]){ bufs[k] = piperBuf(sents[k], ctx); bufs[k].catch(()=>{}); } return bufs[k]; };
+      get(0); get(1);
+      W.nat = false; let k = 0;
+      const playK = async () => {
+        if (g !== W.gen) return; if (k >= sents.length) return ended();
+        const b = await get(k); if (g !== W.gen) return; get(k + 1); get(k + 2);
+        if (k === 0) vb.textContent = ({"en_US-ryan-medium":"Ryan","en_GB-alan-medium":"Alan","en_GB-northern_english_male-medium":"Jack"}[piperVoice()] || "Free voice") + " · free unlimited voice";
+        const src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); W.src = src; const t0 = ctx.currentTime + 0.02; src.start(t0);
+        W.k = k; W.kT0 = performance.now(); const kk = k;
+        const tick = () => { if (g !== W.gen || W.k !== kk) return; const fr = Math.min(1, (ctx.currentTime - t0) / b.duration); wCaption(s, sents, kk, fr); bar.style.width = ((kk + fr) / sents.length * 100) + "%"; if ((kk + fr) / sents.length > .6) wCount(i); W.raf = requestAnimationFrame(tick); };
+        tick(); src.onended = () => { if (g !== W.gen) return; k++; playK(); };
+      };
+      await playK(); return;
+    } catch(e){ if (g !== W.gen) return; }
   }
   // phone voice fallback
   W.nat = true; vb.hidden = false;
