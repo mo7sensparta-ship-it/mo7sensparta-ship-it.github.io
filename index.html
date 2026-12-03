@@ -398,6 +398,67 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 const dkey = (d = new Date()) => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const ls = { get(k,f){ try{ const v = localStorage.getItem("ms."+k); return v ? JSON.parse(v) : f; }catch(e){ return f; } },
              set(k,v){ try{ localStorage.setItem("ms."+k, JSON.stringify(v)); }catch(e){} } };
+/* ---------- Natural British voice (Gemini TTS, falls back to the phone's voice) ---------- */
+const nativeSS = ("speechSynthesis" in window) ? window.speechSynthesis : null;
+const SS = (() => {
+  let queue = [], playing = null, gen = 0, ctx = null, coolUntil = 0, model = ls.get("ttsModel", "") || null;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const useCloud = () => !!ls.get("aiKey", "") && ["", "cloud"].includes(ls.get("voice", "")) && Date.now() > coolUntil && !!AC && navigator.onLine !== false;
+  function actx(){ if (!ctx) ctx = new AC(); if (ctx.state === "suspended") ctx.resume().catch(()=>{}); return ctx; }
+  document.addEventListener("pointerdown", () => { if (ctx && ctx.state === "suspended") ctx.resume().catch(()=>{}); }, {passive:true});
+  async function ttsModel(key){
+    if (model) return model;
+    try { const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=300", {headers:{"x-goog-api-key":key}}); const j = await r.json();
+      const m = (j.models || []).filter(x => /tts/i.test(x.name) && /flash/i.test(x.name)).map(x => x.name.replace("models/", "")).sort().reverse();
+      model = m.find(n => !/preview/i.test(n)) || m[0] || null; } catch(e){}
+    model = model || "gemini-2.5-flash-preview-tts"; ls.set("ttsModel", model); return model;
+  }
+  async function fetchAudio(text){
+    const key = ls.get("aiKey", ""); const m = await ttsModel(key);
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {method:"POST", headers:{"content-type":"application/json", "x-goog-api-key":key},
+      body: JSON.stringify({contents:[{parts:[{text:"Say this in a warm, confident, natural British man's voice with a London accent, like a wise friend talking, unhurried:\n\n" + text}]}],
+        generationConfig:{responseModalities:["AUDIO"], speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName: ls.get("cloudVoice", "Charon")}}}}})});
+    if (!r.ok){ const e = new Error("tts " + r.status); e.status = r.status; throw e; }
+    const j = await r.json(); const part = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).find(p => p.inlineData);
+    if (!part) throw new Error("no audio");
+    const rate = +((part.inlineData.mimeType || "").match(/rate=(\d+)/) || [0, 24000])[1];
+    const bin = atob(part.inlineData.data); const n = bin.length >> 1; const c = actx(); const buf = c.createBuffer(1, n, rate); const ch = buf.getChannelData(0);
+    for (let i = 0; i < n; i++){ let v = bin.charCodeAt(2*i) | (bin.charCodeAt(2*i+1) << 8); if (v >= 32768) v -= 65536; ch[i] = v / 32768; }
+    return buf;
+  }
+  function pump(){
+    if (playing || !queue.length) return;
+    const g = gen, it = queue.shift(); playing = it;
+    if (!it.p) it.p = fetchAudio(it.u.text);
+    if (queue[0] && !queue[0].p) queue[0].p = fetchAudio(queue[0].u.text);
+    it.p.then(buf => { if (g !== gen) return; const c = actx(); const s = c.createBufferSource(); s.buffer = buf; s.connect(c.destination); it.src = s;
+      s.onended = () => { if (g !== gen) return; playing = null; try { it.u.onend && it.u.onend({}); } catch(e){} pump(); };
+      try { it.u.onstart && it.u.onstart({}); } catch(e){} s.start(); })
+    .catch(err => { if (g !== gen) return;
+      coolUntil = Date.now() + (err && err.status === 429 ? 3 : 15) * 60000;
+      if (err && (err.status === 404 || err.status === 400)){ model = null; ls.set("ttsModel", ""); }
+      playing = null; const rest = [it, ...queue]; queue = [];
+      if (nativeSS) rest.forEach(x => nativeSS.speak(x.u)); else rest.forEach(x => { try { x.u.onerror && x.u.onerror({error:"unavailable"}); } catch(e){} }); });
+  }
+  return {
+    speak(u){
+      if (!useCloud()){ nativeSS && nativeSS.speak(u); return; }
+      try { actx(); } catch(e){ nativeSS && nativeSS.speak(u); return; }
+      if (!String(u.text || "").trim()){ setTimeout(() => { try { u.onend && u.onend({}); } catch(e){} }, 0); return; }
+      queue.push({u}); if (queue.length <= 2 && playing) queue[queue.length-1].p = queue[queue.length-1].p || fetchAudio(u.text); pump();
+    },
+    cancel(){
+      gen++; const all = [...(playing ? [playing] : []), ...queue]; queue = [];
+      if (playing && playing.src){ try { playing.src.onended = null; playing.src.stop(); } catch(e){} }
+      playing = null; all.forEach(x => { try { x.u.onerror && x.u.onerror({error:"interrupted"}); } catch(e){} });
+      if (nativeSS) try { nativeSS.cancel(); } catch(e){}
+    },
+    get speaking(){ return !!playing || queue.length > 0 || !!(nativeSS && nativeSS.speaking); },
+    getVoices(){ return nativeSS ? nativeSS.getVoices() : []; },
+    set onvoiceschanged(f){ if (nativeSS) nativeSS.onvoiceschanged = f; }
+  };
+})();
+
 const SV = {
   bm:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>',
   film:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M3 15h18M8 5v4M16 5v4M8 15v4M16 15v4"/></svg>',
@@ -843,7 +904,7 @@ async function speakLines(lines, onLine, onDone){
     return;
   }
   if (!("speechSynthesis" in window)){ toast("Reading aloud isn't available here"); return; }
-  const ss = window.speechSynthesis; ss.cancel(); speakState = "speaking"; setListenUI();
+  const ss = SS; ss.cancel(); speakState = "speaking"; setListenUI();
   L.forEach((text, n) => { const u = mkUtter(text);
     u.onstart = () => onLine && onLine(n);
     if (n === L.length-1){ u.onend = () => { speakState = "idle"; setListenUI(); onDone && onDone(); }; }
@@ -853,7 +914,7 @@ async function speakLines(lines, onLine, onDone){
 let currentOnLine = null;
 function stopSpeak(){
   if (tts && speakState !== "idle") tts.stop().catch(()=>{});
-  if ("speechSynthesis" in window) try { window.speechSynthesis.cancel(); } catch(e){}
+  if ("speechSynthesis" in window) try { SS.cancel(); } catch(e){}
   speakState = "idle"; setListenUI();
 }
 $("#listen").addEventListener("click", () => {
@@ -962,7 +1023,7 @@ fetch("ideas.json").then(r => r.json()).then(list => { list.forEach(addIdea); go
   .catch(() => { $("#vToday").innerHTML = '<div class="empty"><b>Couldn\'t load ideas</b>Check your connection and reopen the page.</div>'; });
 
 /* ---------- British voice ---------- */
-function enVoices(){ try { return speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); } catch(e){ return []; } }
+function enVoices(){ try { return SS.getVoices().filter(v => /^en/i.test(v.lang)); } catch(e){ return []; } }
 function pickVoice(){
   const vs = enVoices(); const want = ls.get("voice", "");
   return vs.find(v => v.name === want) || vs.find(v => /en[-_]GB/i.test(v.lang) && /\bmale|daniel|george|arthur|oliver|ryan|brian|thomas|rjs|gbd|gbb|gbg|-x-.*#male/i.test(v.name) && !/female|libby|sonia|hazel|susan|kate|serena|martha|stephanie|fiona|gba|gbc|gbe|gbf/i.test(v.name))
@@ -971,13 +1032,13 @@ function pickVoice(){
 function mkUtter(text){ const u = new SpeechSynthesisUtterance(text); const v = pickVoice(); if (v){ u.voice = v; u.lang = v.lang; } else u.lang = "en-GB"; u.rate = +(ls.get("rate", 1)); return u; }
 function fillVoices(){
   const sel = $("#voiceSel"); if (!sel) return; const vs = enVoices(); const cur = pickVoice();
-  sel.innerHTML = ""; if (!vs.length){ const o = document.createElement("option"); o.textContent = "Your phone's default voice"; sel.append(o); return; }
-  vs.sort((a,b) => (/GB/i.test(b.lang) - /GB/i.test(a.lang)) || a.name.localeCompare(b.name)).forEach(v => { const o = document.createElement("option"); o.value = v.name; o.textContent = v.name + (/GB/i.test(v.lang) ? " (British)" : " (" + v.lang + ")"); if (cur && v.name === cur.name) o.selected = true; sel.append(o); });
+  sel.innerHTML = ""; { const o = document.createElement("option"); o.value = "cloud"; o.textContent = "British man, natural AI voice (best)"; if (["", "cloud"].includes(ls.get("voice", ""))) o.selected = true; sel.append(o); } if (!vs.length){ const o = document.createElement("option"); o.textContent = "Your phone's default voice"; sel.append(o); return; }
+  vs.sort((a,b) => (/GB/i.test(b.lang) - /GB/i.test(a.lang)) || a.name.localeCompare(b.name)).forEach(v => { const o = document.createElement("option"); o.value = v.name; o.textContent = v.name + (/GB/i.test(v.lang) ? " (British)" : " (" + v.lang + ")"); if (v.name === ls.get("voice", "")) o.selected = true; sel.append(o); });
 }
-try { speechSynthesis.onvoiceschanged = fillVoices; } catch(e){}
+try { SS.onvoiceschanged = fillVoices; } catch(e){}
 setTimeout(fillVoices, 300);
 $("#voiceSel").addEventListener("change", e => ls.set("voice", e.target.value));
-$("#voiceTest").addEventListener("click", () => { try { speechSynthesis.cancel(); speechSynthesis.speak(mkUtter("Hello there. Right, what's on your mind today?")); } catch(e){ toast("Voice isn't available on this device"); } });
+$("#voiceTest").addEventListener("click", () => { try { SS.cancel(); SS.speak(mkUtter("Hello there. Right, what's on your mind today?")); } catch(e){ toast("Voice isn't available on this device"); } });
 
 /* ---------- live voice conversation ---------- */
 const LIVE_RULES = `\nYou are now in a LIVE VOICE conversation: everything you write is spoken aloud by a British voice. Speak in natural flowing sentences, like talking to a friend over coffee. No lists, bullets, symbols, headings or emoji. Keep each turn to roughly 60 to 160 words unless he asks you to go deeper or explain fully, in which case take the room you need. Bring ideas alive with a vivid example or short story. When it fits, end with a question or an invitation so the conversation keeps flowing.`;
@@ -992,14 +1053,14 @@ function openLive(greet){
   $("#liveCap").textContent = ""; if (chatCtx) liveCap("him", "Let's talk about “" + chatCtx.title + "”.");
   if (greet){
     liveCap("him", greet);
-    try { speechSynthesis.cancel(); const u = mkUtter(greet); let done = false; const go2 = () => { if (done) return; done = true; if (live.on) liveListen(); };
-      u.onend = go2; u.onerror = go2; setTimeout(go2, 9000); speechSynthesis.speak(u); } catch(e){ liveListen(); }
+    try { SS.cancel(); const u = mkUtter(greet); let done = false; const go2 = () => { if (done) return; done = true; if (live.on) liveListen(); };
+      u.onend = go2; u.onerror = go2; setTimeout(go2, 9000); SS.speak(u); } catch(e){ liveListen(); }
     return;
   }
-  try { speechSynthesis.cancel(); speechSynthesis.speak(mkUtter(" ")); } catch(e){}
+  try { SS.cancel(); SS.speak(mkUtter(" ")); } catch(e){}
   liveListen();
 }
-function closeLive(){ live.on = false; try { live.rec && live.rec.abort(); } catch(e){} try { speechSynthesis.cancel(); } catch(e){} $("#live").classList.remove("on"); document.body.style.overflow = ""; if (tab === "talk") renderChat(); }
+function closeLive(){ live.on = false; try { live.rec && live.rec.abort(); } catch(e){} try { SS.cancel(); } catch(e){} $("#live").classList.remove("on"); document.body.style.overflow = ""; if (tab === "talk") renderChat(); }
 function liveListen(){
   if (!live.on) return;
   let heard = "", interim = null;
@@ -1020,7 +1081,7 @@ async function liveAsk(text){
   if (chatCtx) intro += `\nHe started this conversation from this idea in the app, "${chatCtx.title}":\n${chatCtx.body.slice(0, 3000)}`;
   const msgs = [{role:"user", content:intro + "\n\nReply with: Ready."}, {role:"assistant", content:"Ready."}, ...chat.slice(-20)];
   const cap = liveCap("him", ""); let spokenUpTo = 0, full = ""; live.q = 0; live.streamDone = false;
-  const say = s => { s = s.replace(/[*#_`]/g, "").trim(); if (!s || !live.on) return; const u = mkUtter(s); live.q++; u.onstart = () => liveSet("speaking", "Speaking…", "Tap the circle to cut in."); u.onend = u.onerror = () => { live.q--; liveMaybeListen(); }; speechSynthesis.speak(u); };
+  const say = s => { s = s.replace(/[*#_`]/g, "").trim(); if (!s || !live.on) return; const u = mkUtter(s); live.q++; u.onstart = () => liveSet("speaking", "Speaking…", "Tap the circle to cut in."); u.onend = u.onerror = () => { live.q--; liveMaybeListen(); }; SS.speak(u); };
   const flush = (all) => { const rest = full.slice(spokenUpTo); const m = all ? rest.length : (() => { let idx = -1; const re = /[.!?…](\s|$)|\n/g; let x; while ((x = re.exec(rest))) idx = x.index + x[0].length; return idx; })(); if (m > 0 && (all || m > 25)){ say(rest.slice(0, m)); spokenUpTo += m; } };
   try {
     const r = await sample(msgs, {onText:({text}) => { full = text; cap.textContent = text; $("#liveCap").scrollTop = 1e9; flush(false); }});
@@ -1031,8 +1092,8 @@ async function liveAsk(text){
     cap.textContent = msg; say(msg);
   } finally { live.streamDone = true; liveMaybeListen(); }
 }
-function liveMaybeListen(){ if (live.on && live.streamDone && live.q <= 0){ live.q = 0; setTimeout(() => { if (live.on && live.q <= 0 && !speechSynthesis.speaking) liveListen(); }, 300); } }
-$("#orb").addEventListener("click", () => { if (!live.on) return; const s = $("#live").dataset.s; if (s === "speaking" || s === "thinking"){ try { speechSynthesis.cancel(); } catch(e){} live.q = 0; live.streamDone = true; liveListen(); } });
+function liveMaybeListen(){ if (live.on && live.streamDone && live.q <= 0){ live.q = 0; setTimeout(() => { if (live.on && live.q <= 0 && !SS.speaking) liveListen(); }, 300); } }
+$("#orb").addEventListener("click", () => { if (!live.on) return; const s = $("#live").dataset.s; if (s === "speaking" || s === "thinking"){ try { SS.cancel(); } catch(e){} live.q = 0; live.streamDone = true; liveListen(); } });
 $("#liveEnd").addEventListener("click", closeLive);
 $("#liveBtn").addEventListener("click", openLive);
 
