@@ -519,6 +519,13 @@ details > summary{list-style:none}details > summary::-webkit-details-marker{disp
 .jch .btn{height:auto;min-height:44px;padding:9px 12px;text-align:center}
 .jbadge{flex:none;font:800 12.5px Archivo,sans-serif;padding:6px 9px;border-radius:99px;background:var(--soft)}
 .jl{background:var(--soft)!important;border:0!important;border-radius:14px!important}.jl.ok{opacity:.75}
+.wmore{position:absolute;left:12px;right:84px;bottom:calc(env(safe-area-inset-bottom) + 190px);display:none;flex-wrap:wrap;gap:8px;padding:10px;border-radius:20px;background:rgb(0 0 0/.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:6}
+.wslide.showmore .wmore{display:flex}
+.wmore button{display:flex;flex-direction:column;align-items:center;gap:2px;color:#fff;font-size:11px;font-weight:700;width:62px}
+.wmore button svg{width:38px;height:38px;padding:9px;border-radius:50%;background:rgb(255 255 255/.15)}
+.wmore .wlang{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:rgb(255 255 255/.15);font-size:18px}
+.wmore button[aria-pressed=true] svg{background:#e2456b}
+[dir=rtl] .wmore{left:84px;right:12px}
 details.dash{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:2px 14px 10px}
 textarea,input[type=search],select{border-radius:14px!important}
 </style>
@@ -635,7 +642,7 @@ textarea,input[type=search],select{border-radius:14px!important}
   <div class="row" style="margin:6px 0 4px"><button class="btn pri" id="kokTest" style="--c:#0C8A6E">Download and test the natural voice</button></div>
   <p class="note" style="margin:8px 0 4px">Pick the voice you like best. Tap one to hear it:</p>
   <div class="pgrid" id="kokVoices" style="margin-bottom:6px"></div>
-  <p class="note" id="kokSt" style="margin:4px 0 14px">App version 69</p>
+  <p class="note" id="kokSt" style="margin:4px 0 14px">App version 70</p>
   <b style="display:block">Old backup voice (last resort)</b>
   <p class="note" style="margin-top:4px">When the natural AI voice reaches its free daily limit, the app switches to a man's voice that runs on your phone itself: free, unlimited, works offline. It downloads once (about 60 MB, best on Wi-Fi).</p>
   <div class="seg" id="piperSeg"><button data-v="en_US-ryan-medium">Ryan</button><button data-v="en_GB-alan-medium">Alan</button><button data-v="en_GB-northern_english_male-medium">Jack</button><button data-v="off">Off</button></div>
@@ -3322,7 +3329,7 @@ Return only the voiceover text.${langRule}`, {fast:true})
       W.scripts[K] = out; const ks = Object.keys(W.scripts); if (ks.length > 150) ks.slice(0, ks.length - 150).forEach(k => delete W.scripts[k]); ls.set("vscripts", W.scripts); return out; })
     .catch(() => base);
 }
-setTimeout(() => { try { if (KV.ready) kokoroLoad().catch(()=>{}); } catch(e){} }, 15000);
+setTimeout(() => { try { if (kokoroOn() && !(navigator.connection && navigator.connection.saveData)) kokoroLoad().catch(()=>{}); } catch(e){} }, 12000);
 setTimeout(() => { try { if (false && ls.get("videoFreeVoice", true) && !ls.get("piperReady", "") && !(navigator.connection && navigator.connection.saveData) && typeof piperBackground === "function") piperBackground(); } catch(e){} }, 9000);
 function piperBackground(){ if (piperBackground.on || !piperOn() || PV.ready) return; piperBackground.on = true;
   toast(AR() ? "جارٍ تنزيل صوتك المجاني غير المحدود في الخلفية (مرة واحدة)" : "Downloading your free unlimited voice in the background (one time, about 60 MB)");
@@ -3375,17 +3382,20 @@ function wSlide(i){
    <h2 class="wt"></h2>
    <div class="wcap" aria-live="polite"></div>
    <div class="wrail">
+     <button data-a="ask">${WI.ask}<span>Ask</span></button>
+     <button data-a="rate"><b class="wlang">${vRate()}×</b><span>Speed</span></button>
+     <button data-a="pod" aria-pressed="${!!ls.get("podcast", false)}">${WI.voice}<span>Car mode</span></button>
+     ${i.lesson ? `<button data-a="deep">${WI.read}<span>Deep dive</span></button>` : `<button data-a="read">${WI.read}<span>Read</span></button>`}
+     <button data-a="lang"><b class="wlang">${videoAR(i) ? "EN" : "ع"}</b><span>${videoAR(i) ? "English" : "عربي"}</span></button>
+     <button data-a="xmore"><b class="wlang">⋯</b><span>More</span></button>
+   </div>
+   <div class="wmore">
      <button data-a="love" aria-pressed="${state.react[i.id] === "love"}">${WI.heart}<span>Love</span></button>
      <button data-a="save" aria-pressed="${saved.has(i.id)}">${SV.bm}<span>Save</span></button>
-     <button data-a="read">${WI.read}<span>Read</span></button>
-     <button data-a="ask">${WI.ask}<span>Ask</span></button>
      <button data-a="hl">${SV.bm}<span>Note line</span></button>
-     <button data-a="rate"><b class="wlang">${vRate()}×</b><span>Speed</span></button>
      <button data-a="off" aria-pressed="${!!(ls.get("offl", []).find(o => o.id === i.id))}"><b class="wlang">⤓</b><span>Offline</span></button>
-     <button data-a="pod" aria-pressed="${!!ls.get("podcast", false)}">${WI.voice}<span>Car mode</span></button>
+     ${i.lesson ? `<button data-a="read">${WI.read}<span>Read</span></button>` : ""}
      ${moveOf(i) ? `<button data-a="mission" aria-pressed="${missions.has(i.id)}">${SV.target}<span>Mission</span></button>` : ""}
-     ${i.lesson ? `<button data-a="deep">${WI.read}<span>Deep dive</span></button>` : ""}
-     <button data-a="lang"><b class="wlang">${videoAR(i) ? "EN" : "ع"}</b><span>${videoAR(i) ? "English" : "عربي"}</span></button>
    </div>
    <div class="wplay" aria-hidden="true">${SV.play}<b>Tap to play</b></div>
    <div class="wend"><button data-a="again">${WI.replay}Watch again</button><p>Swipe up for the next one</p></div>
@@ -3553,11 +3563,10 @@ async function wPlay(idx){
     else for (let k = k0; k < sents.length; k++) E.segs.push({a:k, b:k + 1, wait: PV.ready ? 9000 : 20000, make: () => piperBuf(sents[k], ctx)});
     E.fail = n => { const a = E.segs[n].a; E.segs = [];
       const enT = !/[\u0600-\u06FF]/.test(sents.join(" "));
-      if (kind === "cloud" && enT && kokoroOn() && KV.ready) startEngine("kokoro", a); // your chosen British phone voice comes before Groq's American one
-      else if (kind === "cloud" && groqVoiceOK()){ if (enT && kokoroOn()) kokoroLoad().catch(()=>{}); startEngine("groq", a); }
-      else if ((kind === "cloud" || kind === "groq") && kokoroOn() && !/[\u0600-\u06FF]/.test(sents.join(" "))) startEngine("kokoro", a);
+      if (kind === "cloud" && enT && kokoroOn()) startEngine("kokoro", a); // your chosen British phone voice always comes before Groq's American one
+      else if ((kind === "cloud" || (kind === "kokoro" && enT)) && groqVoiceOK()) startEngine("groq", a);
+      else if (!enT && kind !== "native" && nativeSS){ E.segs = []; nativeFrom(a); }
       else if (kind !== "piper" && ls.get("videoFreeVoice", true) && piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", a); else { silentFrom(a); if (ls.get("videoFreeVoice", true)) piperBackground(); } };
-    if (kind === "groq" && ls.get("videoFreeVoice", true)) piperBackground(); // get the third voice ready before Groq's allowance runs out
     vb.textContent = kind === "cloud" ? (AR() ? "صوت طبيعي" : ls.get("cloudVoice", "Charon") + " · natural voice") : kind === "groq" ? (AR() ? "صوت طبيعي (Groq)" : "Natural voice · Groq") : kind === "kokoro" ? (AR() ? "صوت طبيعي على الهاتف" : (KV.ready ? "Natural voice · on your phone" : "Getting the natural phone voice ready (one time)…")) : (AR() ? "صوت مجاني" : "Free unlimited voice");
     getSeg(0).catch(()=>{}); if (E.segs[1]) getSeg(1).catch(()=>{});
     playAt(0, 0);
@@ -3592,9 +3601,9 @@ async function wPlay(idx){
   if (!navigator.onLine && offK === "cloud") startEngine("cloud", j0);
   else if (!navigator.onLine && offK === "groq") startEngine("groq", j0);
   else if (SS.cloudOK()) startEngine("cloud", j0);
-  else if (!/[\u0600-\u06FF]/.test(text) && kokoroOn() && KV.ready) startEngine("kokoro", j0);
-  else if (groqVoiceOK()){ if (!/[\u0600-\u06FF]/.test(text) && kokoroOn()) kokoroLoad().catch(()=>{}); startEngine("groq", j0); }
-  else if (kokoroOn() && !/[\u0600-\u06FF]/.test(text)) startEngine("kokoro", j0);
+  else if (!/[\u0600-\u06FF]/.test(text) && kokoroOn()) startEngine("kokoro", j0);
+  else if (groqVoiceOK()) startEngine("groq", j0);
+  else if (/[\u0600-\u06FF]/.test(text) && nativeSS) nativeFrom(j0);
   else if (ls.get("videoFreeVoice", true) && piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", j0);
   else { silentFrom(j0); if (ls.get("videoFreeVoice", true)) piperBackground(); }
 }
@@ -3657,6 +3666,7 @@ $("#wfeed").addEventListener("click", e => {
   else if (a === "ask"){ wStop(); chatCtx = i; if (sample && (SR || glWanted())) openLive("What did you make of that one? Ask me anything about it."); else { go("talk"); } }
   else if (a === "hl"){ const line = W.item === i && W.sents ? W.sents[W.k] : i.title; const hl = ls.get("hl", []); if (!hl.some(h => h.t === line)){ hl.unshift({t: line, title: i.title, id: i.id, at: Date.now()}); ls.set("hl", hl.slice(0, 500)); }
     toast(AR() ? "حُفظت الجملة في ملاحظاتك (المحفوظات)" : "Line saved to your notes (Saved tab)"); }
+  else if (a === "xmore"){ s.classList.toggle("showmore"); }
   else if (a === "rate"){ audUnlock(); const rs = [1, 1.25, 1.5, 1.75, 2]; const nx = rs[(rs.indexOf(vRate()) + 1) % rs.length]; ls.set("vrate", nx);
     document.querySelectorAll('[data-a="rate"] b').forEach(x => x.textContent = nx + "×"); toast(AR() ? "السرعة " + nx + "×" : "Speed " + nx + "×"); if (W.item === i && W.reRate) W.reRate(); }
   else if (a === "off"){ saveOffline(i, b); }
