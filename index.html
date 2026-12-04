@@ -2918,13 +2918,13 @@ fetch("ideas.json").then(r => r.json()).then(list => { list.forEach(addIdea); go
 
 /* ---------- British voice ---------- */
 function enVoices(){ try { return SS.getVoices().filter(v => /^en/i.test(v.lang)); } catch(e){ return []; } }
-function pickVoice(){
-  if (AR()){ try { const a = SS.getVoices().filter(v => /^ar/i.test(v.lang)); if (a.length) return a.find(v => /SA/i.test(v.lang)) || a[0]; } catch(e){} }
+function pickVoice(arText){
+  if (arText){ try { const a = SS.getVoices().filter(v => /^ar/i.test(v.lang)); if (a.length) return a.find(v => /SA/i.test(v.lang)) || a[0]; } catch(e){} }
   const vs = enVoices(); const want = ls.get("voice", "");
   return vs.find(v => v.name === want) || vs.find(v => /en[-_]GB/i.test(v.lang) && /\bmale|daniel|george|arthur|oliver|ryan|brian|thomas|rjs|gbd|gbb|gbg|-x-.*#male/i.test(v.name) && !/female|libby|sonia|hazel|susan|kate|serena|martha|stephanie|fiona|gba|gbc|gbe|gbf/i.test(v.name))
     || vs.find(v => /en[-_]GB/i.test(v.lang) && !/female|libby|sonia|hazel|susan|kate|serena|martha|stephanie|fiona/i.test(v.name) && !/google uk english female/i.test(v.name)) || vs.find(v => /en[-_]GB/i.test(v.lang)) || vs[0] || null;
 }
-function mkUtter(text){ const u = new SpeechSynthesisUtterance(text); const v = pickVoice(); if (v){ u.voice = v; u.lang = v.lang; } else u.lang = "en-GB"; u.rate = +(ls.get("rate", 1)); return u; }
+function mkUtter(text){ const u = new SpeechSynthesisUtterance(text); const v = pickVoice(/[\u0600-\u06FF]/.test(text)); if (v){ u.voice = v; u.lang = v.lang; } else u.lang = "en-GB"; u.rate = +(ls.get("rate", 1)); return u; }
 function fillVoices(){
   const sel = $("#voiceSel"); if (!sel) return; const vs = enVoices(); const cur = pickVoice();
   sel.innerHTML = ""; { const o = document.createElement("option"); o.value = "cloud"; o.textContent = "British man, natural AI voice (best)"; if (["", "cloud"].includes(ls.get("voice", ""))) o.selected = true; sel.append(o); } if (!vs.length){ const o = document.createElement("option"); o.textContent = "Your phone's default voice"; sel.append(o); return; }
