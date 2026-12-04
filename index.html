@@ -653,7 +653,7 @@ textarea,input[type=search],select{border-radius:14px!important}
 </div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="in">
-  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 90</small></h3>
+  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 91</small></h3>
   <b>Language · اللغة</b>
   <div class="seg" id="langPick"><button data-l="en">English</button><button data-l="ar">العربية</button></div>
   <b>Look</b>
@@ -804,7 +804,7 @@ async function piperBuf(text, ctx){ const blob = await Promise.race([piperWav(te
 const KV = {p:null, failed:false, ready:!!ls.get("kokoroReady", 0)};
 if (!ls.get("kokWorkerRetry", false)){ ls.set("kokWorkerRetry", true); ls.set("kokMain", false); }
 function kokoroOn(){ return !KV.failed && typeof WebAssembly === "object" && ls.get("kokoroOff", false) !== true; }
-function kokSt(t){ const el = document.getElementById("kokSt"); if (el) el.textContent = t; const vb = document.querySelector(".wslide.playing .wvb"); if (vb && /natural phone voice|Downloading/.test(t)) vb.textContent = t; }
+function kokSt(t){ const el = document.getElementById("kokSt"); if (el) el.textContent = t; const vb = document.querySelector(".wslide.playing .wvb"); if (vb && /^Downloading/.test(t)) vb.textContent = t; }
 // runs in a background worker so the app never freezes while the voice loads or speaks
 const KW_SRC = `import {KokoroTTS} from "https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm";
 let tts = null, loading = null;
@@ -826,7 +826,7 @@ async function kokMainLoad(){ const m = await import(KOK_URL); const prog = {};
 function kokWorkerLoad(){ return new Promise((res, rej) => { const p = kokCall({type: "load"}); p.then(res, rej);
   const wd = setInterval(() => { if (Date.now() - (KV.act || 0) > 45000){ clearInterval(wd); rej(new Error("worker stalled")); } }, 3000); p.finally(() => clearInterval(wd)).catch(()=>{}); }); }
 function kokoroLoad(){ if (!KV.p){ KV.failed = false;
-    KV.p = (ls.get("kokMain", false) ? kokMainLoad() : kokWorkerLoad().catch(e => { try { KV.w && KV.w.terminate(); } catch(x){} KV.w = null; ls.set("kokMain", true); kokSt("Trying another way to load the voice…"); return kokMainLoad(); })).then(() => { KV.ready = true; ls.set("kokoroReady", 1); kokSt("The natural phone voice is ready on this phone. Videos use it whenever Google's voice runs out."); return true; })
+    KV.p = (ls.get("kokMain", false) ? kokMainLoad() : kokWorkerLoad().catch(e => { try { KV.w && KV.w.terminate(); } catch(x){} KV.w = null; ls.set("kokMain", true); kokSt("Trying another way to load the voice…"); return kokMainLoad(); })).then(() => { KV.ready = true; ls.set("kokoroReady", 1); kokSt("Phone voice ready ✓"); return true; })
     .catch(e => { KV.failed = true; setTimeout(() => { KV.failed = false; }, 120000); KV.p = null; ls.set("kokoroReady", 0); ls.set("kokMain", false); kokSt("Couldn't download the natural voice: " + String(e && e.message || e).slice(0, 120) + ". Check your internet and tap again."); throw e; }); } return KV.p; }
 async function kokoroBuf(text, ctx){ if (/[؀-ۿ]/.test(text)) throw new Error("kokoro has no Arabic");
   await kokoroLoad();
@@ -2343,13 +2343,14 @@ function boardSVG(b, t, hex, gt, hl){ const on = k => hl === k; VB.gt = gt;
     const p = vbPop(t, 0.2); g += vbG(0, 0, p, vbIcon(180, top + 90, b.icon || "💡", 84) + vbTxt(180, top + 210, vbWrap(b.sub || "", 24, 3), 18, 700, "#2a2a33")); }
   const z = 1 + Math.min(0.05, t * 0.008); return bg + `<g transform="translate(${(4 - (z - 1) * 150).toFixed(1)} ${(28 - (z - 1) * 260).toFixed(1)}) scale(${(0.82 * z).toFixed(4)})">${g}</g>`; }
 // make every board safe to draw: fix missing or odd fields so nothing ever looks broken
-function vbNorm(b, i){ if (!b || typeof b !== "object") return null; const str = x => String(x == null ? "" : x).trim(); const ic = x => { const t = str(x); return t && t.length <= 4 ? t : "•"; };
+function vbNorm(b, i){ if (!b || typeof b !== "object") return null;
+  const str = x => { if (x == null) return ""; if (typeof x === "object") x = x.t || x.text || x.title || x.name || x.label || ""; x = String(x).trim(); return /\[object Object\]/i.test(x) ? "" : x; }; const ic = x => { const t = str(x); return t && t.length <= 4 ? t : "•"; };
   const items = (Array.isArray(b.items) ? b.items : []).map(x => typeof x === "string" ? {t: x} : x).filter(x => x && str(x.t)).map(x => ({icon: ic(x.icon), t: str(x.t).slice(0, 40), d: str(x.d).slice(0, 50)}));
   const o = {type: str(b.type), title: str(b.title || (i && i.title)).slice(0, 48), icon: ic(b.icon), items};
   const side = x => x && (str(x.t) || (x.items || []).length) ? {icon: ic(x.icon), t: str(x.t).slice(0, 24), items: (x.items || []).map(str).filter(Boolean).slice(0, 4)} : null;
   switch (o.type){
     case "steps": case "checklist": case "timeline": if (items.length < 2) o.type = "title"; else o.items = items.slice(0, o.type === "timeline" ? 5 : 5); if (o.type === "timeline") o.note = str(b.note).slice(0, 90); break;
-    case "cycle": case "hub": if (items.length < 3) { o.type = items.length >= 2 ? "steps" : "title"; } else { o.items = items.slice(0, 6); const cz = b.center && typeof b.center === "object" ? b.center : null; o.center = str(cz ? (cz.t || cz.title || cz.text) : (b.center || b.title)).slice(0, 24); if (cz && cz.icon) o.icon = ic(cz.icon); } break;
+    case "cycle": case "hub": if (items.length < 3) { o.type = items.length >= 2 ? "steps" : "title"; } else { o.items = items.slice(0, 6); const cz = b.center && typeof b.center === "object" ? b.center : null; o.center = str(cz ? (cz.t || cz.title || cz.text) : (b.center || b.title)).slice(0, 24); if (cz && cz.icon) o.icon = ic(cz.icon); if (!o.center) o.center = o.title.split(" ").slice(0, 3).join(" "); } break;
     case "hierarchy": if (items.length < 2) o.type = "title"; else o.items = items.slice(0, 4); break;
     case "grid": if (items.length < 4){ o.type = items.length >= 2 ? "checklist" : "title"; } else { o.items = items.slice(0, 4); o.x = str(b.x).slice(0, 20); o.y = str(b.y).slice(0, 20); } break;
     case "compare": case "balance": { const A = side(b.a), B2 = side(b.b); if (!A || !B2){ o.type = items.length >= 2 ? "checklist" : "title"; break; } o.a = A; o.b = B2; o.heavy = b.heavy; o.note = str(b.note).slice(0, 90); break; }
@@ -2376,7 +2377,7 @@ function vbLocal(i, part, gi){ const t = part.replace(/\s+/g, " ").trim(); const
   if (clauses.length >= 3) return {type: gi % 2 ? "steps" : "checklist", title, items: clauses.slice(0, 4).map(c => ({icon: vbIconFor(c), t: c.split(" ").slice(0, 5).join(" ")}))};
   return {type: "title", title, icon: ic, sub: s1.length <= 46 ? (t.slice(s1.length).trim().split(" ").slice(0, 16).join(" ")) : w1.slice(6).join(" ")}; }
 async function visDirect(i, sents){
-  const per = Math.max(1, Math.ceil(sents.length / 12)); const n = Math.ceil(sents.length / per); const k = "vb4|" + vKey(i) + ":" + n; const all = ls.get("visDir", {});
+  const per = Math.max(1, Math.ceil(sents.length / 12)); const n = Math.ceil(sents.length / per); const k = "vb5|" + vKey(i) + ":" + n; const all = ls.get("visDir", {});
   const local = () => { const bs = []; for (let gi = 0; gi < n; gi++) bs.push(vbNorm(vbLocal(i, sents.slice(gi * per, gi * per + per).join(" "), gi), i)); return bs; };
   if (all[k]) return {per, n, boards: all[k].map(x => vbNorm(x, i)).filter(Boolean)};
   if (!sample) return {per, n, boards: local(), local: true};
