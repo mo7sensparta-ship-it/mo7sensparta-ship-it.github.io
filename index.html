@@ -643,7 +643,7 @@ textarea,input[type=search],select{border-radius:14px!important}
 </div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="in">
-  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 84</small></h3>
+  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 85</small></h3>
   <b>Language · اللغة</b>
   <div class="seg" id="langPick"><button data-l="en">English</button><button data-l="ar">العربية</button></div>
   <b>Look</b>
@@ -3599,9 +3599,9 @@ async function wPlay(idx){
   const segLen = sg => chars.slice(sg.a, sg.b).reduce((x, y) => x + y, 0);
   const est = sg => sg.buf ? sg.buf.duration : segLen(sg) * E.rate;
   const before = n => E.segs.slice(0, n).reduce((x, sg) => x + est(sg), 0);
-  const totalT = () => E.segs.reduce((x, sg) => x + est(sg), 0);
+  const totalT = () => (E.base || 0) + E.segs.reduce((x, sg) => x + est(sg), 0); // base = time already played before a voice switch, so the clock never jumps back
   const segPos = () => E.mode === "aud" && W.aud ? (W.aud.currentTime || E.off) : (E.src ? Math.max(0, (ctx.currentTime - E.t0)) + E.off : E.off);
-  const nowT = () => before(E.n) + segPos();
+  const nowT = () => (E.base || 0) + before(E.n) + segPos();
   const getSeg = n => { const sg = E.segs[n]; if (!sg) return Promise.reject(new Error("end")); if (!sg.p){ sg.p = withT(sg.make(), sg.wait).then(b => trimSil(b, ctx)).then(b => { sg.buf = b; if (b && b.duration) E.rate = b.duration / Math.max(1, segLen(sg)); return b; }); sg.p.catch(()=>{}); } return sg.p; };
   const stopSrc = () => { if (E.mode === "aud" && W.aud){ try { W.aud.onended = null; W.aud.onloadedmetadata = null; W.aud.pause(); } catch(e){} }
     if (E.src){ try { E.src.onended = null; E.src.stop && E.src.stop(); } catch(e){} E.src = null; } };
@@ -3630,12 +3630,12 @@ async function wPlay(idx){
     W.raf = requestAnimationFrame(tick); };
   W.reRate = () => { if (!E.segs.length || !E.segs[E.n]) return; const p = segPos(); playAt(E.n, p); };
   W.seek = d => { if (!E.segs.length){ return W.seekNative && W.seekNative(d); }
-    const T = totalT(); let tgt = Math.max(0, Math.min(T - 0.3, nowT() + d)); let n = 0, acc = 0;
+    const T = totalT(); let tgt = Math.max(0, Math.min(T - 0.3, nowT() + d)) - (E.base || 0); if (tgt < 0){ tgt = 0; } let n = 0, acc = 0;
     while (n < E.segs.length - 1 && acc + est(E.segs[n]) <= tgt){ acc += est(E.segs[n]); n++; }
     if (!E.segs[n].buf && d > 0){ toast(AR() ? "هذا الجزء لم يجهز بعد" : "That part isn't ready yet"); return; }
     playAt(n, tgt - acc); };
   const startEngine = (kind, k0) => {
-    E.kind = kind; stopSrc(); E.segs = [];
+    E.base = k0 ? chars.slice(0, k0).reduce((x, y) => x + y, 0) * E.rate : 0; E.kind = kind; stopSrc(); E.segs = [];
     if (kind === "cloud"){ wSegs(sents).filter(([a]) => a >= k0).forEach(([a, b], n) => E.segs.push({a, b, wait: n ? 20000 : 12000, make: () => SS.getBuf(sents.slice(a, b).join(" "), VSTYLE)})); }
     else if (kind === "groq"){ gvGroups(sents, k0).forEach(([aa, bb]) => E.segs.push({a: aa, b: bb, wait: aa === k0 ? 20000 : 45000, make: () => groqBuf(sents.slice(aa, bb).join(" "), ctx)})); }
     else if (kind === "kokoro"){ for (let k = k0; k < sents.length; k++) E.segs.push({a:k, b:k + 1, wait: k === k0 ? (KV.ready ? 30000 : 240000) : 60000, make: () => kokoroBuf(sents[k], ctx)}); }
