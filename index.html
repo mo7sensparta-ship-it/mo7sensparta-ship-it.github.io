@@ -551,8 +551,8 @@ details > summary{list-style:none}details > summary::-webkit-details-marker{disp
 body.capoff .wslide.toon .wcap{display:none}
 .wslide.toon{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 10%,#eef0f6),#f4f5f9)}
 .wslide.toon .wbg{opacity:0!important}.wslide.toon .wtop,.wslide.toon .wt,.wslide.toon .wvb{z-index:3}
-.wslide.toon .wstage{top:calc(env(safe-area-inset-top) + 132px);left:14px;right:82px;bottom:calc(env(safe-area-inset-bottom) + 178px);width:auto;height:auto;inset:auto;border-radius:26px;background:#fff;box-shadow:0 18px 40px -22px rgb(0 0 0/.45);overflow:hidden}
-.wslide.toon .wstage{position:absolute;top:calc(env(safe-area-inset-top) + 132px);left:14px;right:82px;bottom:calc(env(safe-area-inset-bottom) + 178px)}
+.wslide.toon .wstage{top:calc(env(safe-area-inset-top) + 132px);left:14px;right:82px;bottom:calc(env(safe-area-inset-bottom) + 228px);width:auto;height:auto;inset:auto;border-radius:26px;background:#fff;box-shadow:0 18px 40px -22px rgb(0 0 0/.45);overflow:hidden}
+.wslide.toon .wstage{position:absolute;top:calc(env(safe-area-inset-top) + 132px);left:14px;right:82px;bottom:calc(env(safe-area-inset-bottom) + 228px)}
 [dir=rtl] .wslide.toon .wstage{left:82px;right:14px}
 .wslide.toon .wcap{bottom:calc(env(safe-area-inset-bottom) + 126px)!important;left:calc(50% - 34px)!important;max-width:min(70%,290px)}
 .wslide.toon .wt{top:calc(env(safe-area-inset-top) + 82px)!important;font-size:17px!important;padding:6px 12px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -564,6 +564,7 @@ body.capoff .wslide.toon .wcap{display:none}
 .wslide.toon .wcap{background:none!important;border:0!important;box-shadow:none!important;color:#14141c!important;text-shadow:none!important}
 .wslide.toon .wcap span.now{background:none!important;color:var(--accent)!important;padding:0!important}
 .wkpl{max-height:46vh;overflow:auto;margin-top:8px;display:flex;flex-direction:column;gap:8px}.wkpi b{display:block;font:800 14px Archivo,sans-serif}.wkpi span{display:block;font-size:13px;opacity:.85;margin-top:2px}
+.wbar{cursor:pointer;touch-action:none}.wbar::before{content:"";position:absolute;left:0;right:0;top:-14px;bottom:-14px}
 details.dash{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:2px 14px 10px}
 textarea,input[type=search],select{border-radius:14px!important}
 </style>
@@ -660,7 +661,7 @@ textarea,input[type=search],select{border-radius:14px!important}
 </div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="in">
-  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 103</small></h3>
+  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 105</small></h3>
   <b>Language · اللغة</b>
   <div class="seg" id="langPick"><button data-l="en">English</button><button data-l="ar">العربية</button></div>
   <b>Look</b>
@@ -2425,8 +2426,8 @@ function vbFallback(i, sents, gi, per){ if (VB_FB.has(i.id)) return VB_FB.get(i.
 const VB_ICONS = [[/risk|threat|danger|uncertain/i,"⚠️"],[/cost|budget|money|price|fund|finance|profit|revenue|cash/i,"💰"],[/time|schedule|deadline|late|week|day|month/i,"⏱️"],[/team|people|stakeholder|customer|client|user/i,"👥"],[/quality|defect|test|standard/i,"✅"],[/plan|strategy|goal|vision|objective/i,"🎯"],[/change|adapt|agile|iterat|sprint|flexib/i,"🔄"],[/scope|requirement|feature|deliverable/i,"📦"],[/lead|manager|decision|govern|sponsor/i,"🧭"],[/data|measure|metric|kpi|report|chart/i,"📊"],[/communicat|meeting|talk|feedback/i,"💬"],[/build|construct|site|engineer/i,"🏗️"],[/health|hospital|patient/i,"🏥"],[/factory|manufactur|production|operation|process/i,"🏭"],[/learn|exam|question|study|tip/i,"📝"],[/value|benefit|outcome|result/i,"💎"],[/contract|procure|vendor|supplier/i,"📃"],[/conflict|negotiat/i,"🤝"]];
 function vbIconFor(t){ const m = VB_ICONS.find(([re]) => re.test(t)); return m ? m[1] : "💡"; }
 function vbLocal(i, part, gi){ const t = part.replace(/\s+/g, " ").trim(); const ic = vbIconFor(t);
-  const num = t.match(/(\d+(?:[.,]\d+)?\s?(?:%|percent|per cent|days?|weeks?|months?|years?|hours?|minutes?|k|million|billion)?)/i);
-  const vs = t.match(/([A-Za-z][\w-]*(?: [\w-]+){0,2})\s+(?:vs\.?|versus|instead of|rather than|compared (?:to|with))\s+([\w-]+(?: [\w-]+){0,2})/i);
+  const num = (t.match(/[^.!?]+[.!?]?/) || [t])[0].match(/(\d+(?:[.,]\d+)?\s?(?:%|percent|per cent|days?|weeks?|months?|years?|hours?|minutes?|k|million|billion)?)/i);
+  const vs = (t.match(/[^.!?]+[.!?]?/) || [t])[0].match(/([A-Za-z][\w-]*(?: [\w-]+){0,2})\s+(?:vs\.?|versus|instead of|rather than|compared (?:to|with))\s+([\w-]+(?: [\w-]+){0,2})/i);
   const clauses = t.split(/[,;:]|\band\b|\bor\b|\bthen\b/i).map(x => x.trim()).filter(x => x.split(" ").length >= 2 && x.split(" ").length <= 9);
   const s1 = (t.match(/[^.!?]+[.!?]?/) || [t])[0].trim(); const w1 = s1.replace(/[.!?]$/, "").split(" ");
   const words = t.split(" "); const stop = /^(the|a|an|of|to|and|in|on|for|is|are|it|that|this|with|you|your|be|we|as|at|by|or)$/i; const kw = w1.filter(w => !stop.test(w) && w.length > 2); const title = (kw.length ? kw : w1).slice(0, 4).join(" ").replace(/[,;:.]$/, "");
@@ -3640,7 +3641,7 @@ function trimSil(b, ctx){ try { if (!b || !b.getChannelData || b._trim) return b
     const nb = ctx.createBuffer(1, s1 - s0, r); nb.getChannelData(0).set(d.subarray(s0, s1)); nb._trim = 1; return fadeEdges(nb); } catch(e){ return b; } }
 function vRate(){ return +ls.get("vrate", 1) || 1; }
 function wStop(){
-  W.gen++; cancelAnimationFrame(W.raf); cancelAnimationFrame(W.draw); W.seek = null; W.seekNative = null; W.mode = "ctx"; voiceGuard();
+  W.gen++; cancelAnimationFrame(W.raf); cancelAnimationFrame(W.draw); W.seek = null; W.seekTo = null; W.seekNative = null; W.tShow = 0; W.Tshow = 0; W.mode = "ctx"; voiceGuard();
   if (W.aud){ try { W.aud.onended = null; W.aud.onloadedmetadata = null; W.aud.pause(); } catch(e){} }
   if (W.src){ try { W.src.onended = null; W.src.stop(); } catch(e){} W.src = null; }
   try { SS.cancel(); } catch(e){} if (nativeSS) try { nativeSS.cancel(); } catch(e){}
@@ -3648,7 +3649,7 @@ function wStop(){
 }
 function wCount(i){ if (W.counted.has(i.id)) return; W.counted.add(i.id); addXP(10); state.opened[i.id] = Date.now(); markSeen(i.id); countRead(); }
 function wCaption(s, sents, k, frac){ W.frac = frac; // short captions: a few words at a time, like TikTok subtitles, never a big block
-  const cap = s.querySelector(".wcap"); const st = sents[k] || ""; const all = st.split(/\s+/).filter(Boolean); const N = 6;
+  const cap = s.querySelector(".wcap"); const st = sents[k] || ""; const all = st.split(/\s+/).filter(Boolean); const N = 9;
   const pos = Math.min(all.length - 1, Math.floor(frac * all.length)); const ch = Math.max(0, Math.floor(pos / N)); const key = k + ":" + ch;
   if (cap.dataset.k !== key){ cap.dataset.k = key; cap.textContent = ""; all.slice(ch * N, ch * N + N).forEach((w, j) => { if (j) cap.append(" "); const sp = document.createElement("span"); sp.textContent = w; cap.append(sp); }); cap.classList.remove("in"); void cap.offsetWidth; cap.classList.add("in"); }
   const ws = cap.children; const upto = pos - ch * N;
@@ -3690,7 +3691,7 @@ async function wPlay(idx){
     const busy = now - vT0 < 3800 || (W.revAt || []).some(x => x != null && now - x < 900); if (!W.paused && now - lastDraw > (busy ? 66 : 500)){ lastDraw = now; const per = vis ? vis.per : perF; const gi = Math.floor((W.k || 0) / per); W.vis = vis; W.visGi = gi; if (gi !== vGi){ prevB = W.curBoard || null; vGi = gi; vT0 = now; }
       const b = vis && vis.boards.length ? vis.boards[Math.min(gi, vis.boards.length - 1)] : vbFallback(i, sents, 0, per); W.curBoard = b; W.curItem = i;
       const nIt = (b.items || []).length; const within = (W.k || 0) - gi * per; const prog = Math.max(0, Math.min(1, (within + Math.max(0, Math.min(1, W.frac || 0))) / per));
-      if (W.revB !== b){ W.revB = b; W.revAt = []; } const shown = nIt ? Math.min(nIt, 1 + Math.floor(prog * nIt * 1.05)) : 0; for (let q = 0; q < shown; q++) if (W.revAt[q] == null) W.revAt[q] = now;
+      if (W.revB !== b){ W.revB = b; W.revAt = []; } const allAtOnce = /^(compare|balance|grid|formula|hub|cycle|hierarchy|chart|stat|scene|title)$/.test(b.type); const shown = nIt ? (allAtOnce ? nIt : Math.min(nIt, 1 + Math.floor(prog * nIt * 1.6))) : 0; for (let q = 0; q < shown; q++) if (W.revAt[q] == null) W.revAt[q] = now;
       const ages = nIt ? W.revAt.map(x => x == null ? null : (now - x) / 1000) : null; const hl = nIt && shown > 1 ? shown - 1 : -1;
       const tr = Math.min(1, (now - vT0) / 450); const e = 1 - Math.pow(1 - tr, 3); // smooth slide between pictures
       stage.innerHTML = (prevB && tr < 1 && prevB !== b ? `<g opacity="${(1 - e).toFixed(3)}" transform="translate(${(-120 * e).toFixed(1)} 0)">${boardSVG(prevB, 9, hex, (now - T0) / 1000, -1)}</g>` : "") + `<g opacity="${prevB && prevB !== b ? e.toFixed(3) : 1}" transform="translate(${prevB && prevB !== b ? (120 * (1 - e)).toFixed(1) : 0} 0)">${boardSVG(b, (now - vT0) / 1000, hex, (now - T0) / 1000, hl, ages)}</g>`; }
@@ -3734,10 +3735,12 @@ async function wPlay(idx){
     if (E.segs.length){ const sg = E.segs[E.n]; if (sg){ const inSeg = segPos(); const fr = sg.buf ? Math.min(1, inSeg / sg.buf.duration) : 0;
         const L2 = chars.slice(sg.a, sg.b), T2 = L2.reduce((x, y) => x + y, 0); let acc = 0, k = 0; const pos = fr * T2; while (k < L2.length - 1 && acc + L2[k] < pos){ acc += L2[k]; k++; }
         setK(sg.a + k); wCaption(s, sents, sg.a + k, (pos - acc) / L2[k]); }
-      const T = totalT(), t = Math.min(T, nowT()); bar.style.width = (T ? t / T * 100 : 0) + "%"; if (tm) tm.textContent = fmt(t) + " / " + fmt(T); if (T && t / T > .6) wCount(i); }
+      let T = totalT(), t = Math.min(T, nowT()); if (W.seekAt && performance.now() - W.seekAt < 1200){ W.tShow = t; } else { W.tShow = Math.max(W.tShow || 0, t); } t = Math.min(W.tShow, Math.max(T, W.tShow)); T = Math.max(T, t); W.Tshow = T;
+      bar.style.width = (T ? t / T * 100 : 0) + "%"; if (tm) tm.textContent = fmt(t) + " / " + fmt(T); if (T && t / T > .6) wCount(i); }
     W.raf = requestAnimationFrame(tick); };
   W.reRate = () => { if (!E.segs.length || !E.segs[E.n]) return; const p = segPos(); playAt(E.n, p); };
-  W.seek = d => { if (!E.segs.length){ return W.seekNative && W.seekNative(d); }
+  W.seekTo = sec => { if (!E.segs.length) return; const cur = W.tShow != null ? W.tShow : nowT(); W.seek(sec - cur); };
+  W.seek = d => { W.seekAt = performance.now(); if (!E.segs.length){ return W.seekNative && W.seekNative(d); }
     const T = totalT(); let tgt = Math.max(0, Math.min(T - 0.3, nowT() + d)) - (E.base || 0); if (tgt < 0){ tgt = 0; } let n = 0, acc = 0;
     while (n < E.segs.length - 1 && acc + est(E.segs[n]) <= tgt){ acc += est(E.segs[n]); n++; }
     if (!E.segs[n].buf && d > 0){ toast(AR() ? "هذا الجزء لم يجهز بعد" : "That part isn't ready yet"); return; }
@@ -3807,6 +3810,12 @@ function exploreShow(s){ const b = W.curBoard, i = W.curItem; if (!b || !i) retu
       out.innerHTML = `<p></p><button data-exask="">${AR() ? "اسأل المدرب أكثر" : "Ask the coach more"}</button>`; out.querySelector("p").textContent = t.replace(/[*#_`]/g, ""); out.querySelector("[data-exask]").dataset.exask = (AR() ? "اشرح لي أكثر: " : "Tell me more about: ") + term + " (" + i.title + ")"; }
     catch(err){ out.innerHTML = ""; } });
   s.append(ex); }
+document.addEventListener("pointerdown", e => { const bar = e.target.closest && e.target.closest(".wbar"); if (!bar) return; const s = bar.closest(".wslide"); if (!s || !s.classList.contains("playing") && !s.classList.contains("paused")) return;
+  e.preventDefault(); e.stopPropagation(); const r = bar.getBoundingClientRect(); const at = ev => Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+  const fill = bar.querySelector("i"); let f = at(e); if (fill) fill.style.width = f * 100 + "%";
+  const mv = ev => { f = at(ev); if (fill) fill.style.width = f * 100 + "%"; }; const up = () => { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); if (W.seekTo && W.Tshow) W.seekTo(f * W.Tshow); };
+  document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up); }, true);
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest(".wbar")) { e.stopPropagation(); } }, true);
 function wToggle(s){
   const idx = [...$("#wfeed").children].indexOf(s);
   if (s.classList.contains("loading") && idx === W.cur){ toast(AR() ? "جارٍ التحضير، لحظات…" : "Getting it ready, one moment…"); return; }
@@ -3814,7 +3823,7 @@ function wToggle(s){
   if (!W.paused){ W.paused = true; s.classList.add("paused"); exploreShow(s); if (W.nat){ try { nativeSS.pause(); } catch(e){} } else SS.ctx().suspend().catch(()=>{}); if (W.mode === "aud" && W.aud) W.aud.pause(); }
   else { W.paused = false; s.classList.remove("paused"); const ex = s.querySelector(".wexp"); if (ex) ex.remove(); if (W.nat){ try { nativeSS.resume(); } catch(e){} } else SS.ctx().resume().catch(()=>{}); if (W.mode === "aud" && W.aud) W.aud.play().catch(()=>{}); }
 }
-if (!ls.get("capDefault2", false)){ ls.set("capDefault2", true); ls.set("capOff", true); }
+if (!ls.get("capDefault3", false)){ ls.set("capDefault3", true); ls.set("capOff", false); } // read along with the voice: subtitles on, word by word
 if (ls.get("capOff", false)) document.body.classList.add("capoff");
 function openWatch(){
   audUnlock();
