@@ -667,6 +667,44 @@ async function piperWav(text){
   return p;
 }
 async function piperBuf(text, ctx){ const blob = await Promise.race([piperWav(text), new Promise((_, rej) => setTimeout(() => { if (!PV.ready) PV.failed = true; rej(new Error("piper timeout")); }, PV.ready ? 25000 : 180000))]); const ab = await blob.arrayBuffer(); return await new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)); }
+/* ---------- Second natural voice: Groq (Orpheus), used when Gemini's free voice is used up ---------- */
+const GV = {mem:new Map()};
+function groqVoiceOK(){ return !!ls.get("keyGroq", "") && Date.now() > (ls.get("gvCool", 0) || 0) && navigator.onLine !== false && !!(window.AudioContext || window.webkitAudioContext); }
+function gvChunks(t){ const out = []; let cur = ""; for (const w of String(t).replace(/\s+/g, " ").trim().split(" ")){ if ((cur + " " + w).trim().length > 185 && cur){ out.push(cur); cur = w; } else cur = (cur + " " + w).trim(); } if (cur) out.push(cur); return out; }
+async function gvFetch(text, ar, tries){
+  const key = ls.get("keyGroq", ""); const model = ar ? "canopylabs/orpheus-arabic-saudi" : "canopylabs/orpheus-v1-english";
+  const voices = ar ? ["fahad", "abdullah", "sultan", "Fahad"] : ["daniel", "troy", "austin"]; const saved = ls.get(ar ? "gvVoiceAr" : "gvVoiceEn", ""); const list = saved ? [saved, ...voices.filter(v => v !== saved)] : voices;
+  let last = null;
+  for (const v of list){
+    const r = await fetch("https://api.groq.com/openai/v1/audio/speech", {method:"POST", headers:{Authorization:"Bearer " + key, "content-type":"application/json"}, body: JSON.stringify({model, voice: v, input: text, response_format: "wav"})});
+    if (r.ok){ ls.set(ar ? "gvVoiceAr" : "gvVoiceEn", v); return r.arrayBuffer(); }
+    const tx = await r.text().catch(() => "");
+    if (r.status === 429){ const m = tx.match(/try again in (?:(\d+)h)?(?:(\d+)m)?([\d.]+)s/i); const secs = m ? (+(m[1] || 0)) * 3600 + (+(m[2] || 0)) * 60 + (+m[3]) : 600;
+      if (secs <= 12 && (tries || 0) < 2){ await new Promise(res => setTimeout(res, secs * 1000 + 300)); return gvFetch(text, ar, (tries || 0) + 1); }
+      ls.set("gvCool", Date.now() + Math.max(60, secs) * 1000); throw Object.assign(new Error("groq voice limit"), {status:429}); }
+    if (/terms|accept/i.test(tx)){ ls.set("gvTerms", true); ls.set("gvCool", Date.now() + 6 * 3600e3); throw Object.assign(new Error("groq voice terms"), {status:403}); }
+    if (r.status === 400 && /voice/i.test(tx)){ last = new Error("voice"); continue; }
+    if (r.status === 401 || r.status === 403 || r.status === 404){ ls.set("gvCool", Date.now() + 3600e3); }
+    throw Object.assign(new Error("groq voice " + r.status), {status:r.status});
+  }
+  throw last || new Error("groq voice");
+}
+function groqBuf(text, ctx){
+  const ar = /[\u0600-\u06FF]/.test(text); const k = (ar ? "ar|" : "en|") + text;
+  if (GV.mem.has(k)) return GV.mem.get(k);
+  const p = (async () => {
+    const ck = "gv|" + k; const stored = await idbGet(ck).catch(() => null);
+    if (stored){ const n = stored.pcm.length; const buf = ctx.createBuffer(1, n, stored.rate); const ch = buf.getChannelData(0); for (let i = 0; i < n; i++) ch[i] = stored.pcm[i] / 32768; return buf; }
+    const parts = []; for (const c of gvChunks(text)) parts.push(await ctx.decodeAudioData(await gvFetch(c, ar)));
+    const rate = parts[0].sampleRate, n = parts.reduce((a, b) => a + b.length, 0); const buf = ctx.createBuffer(1, n, rate); const ch = buf.getChannelData(0); let o = 0;
+    for (const b of parts){ ch.set(b.getChannelData(0), o); o += b.length; }
+    ls.set("gvTerms", false);
+    try { const pcm = new Int16Array(n); for (let i = 0; i < n; i++) pcm[i] = Math.max(-32768, Math.min(32767, ch[i] * 32768)); idbPut(ck, {rate, pcm}).catch(()=>{}); } catch(e){}
+    return buf;
+  })();
+  GV.mem.set(k, p); p.catch(() => GV.mem.delete(k)); if (GV.mem.size > 60) GV.mem.delete(GV.mem.keys().next().value);
+  return p;
+}
 /* ---------- Natural British voice (Gemini TTS, falls back to the phone's voice) ---------- */
 const nativeSS = ("speechSynthesis" in window) ? window.speechSynthesis : null;
 const SS = (() => {
@@ -1894,7 +1932,7 @@ document.querySelectorAll("#langPick button").forEach(b => { b.setAttribute("ari
 arInit();
 $("#langSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (b){ ls.set("srLangSet", true); applyLang(b.dataset.l); toast("Got it. I'll listen for " + b.textContent + "."); } });
 
-/* ---------- Cartoon engine: stick-figure scenes that act out each video ---------- */
+/* ---------- Cartoon engine: cartoon-character scenes that act out each video ---------- */
 const TOON_SCENES = ["talk","argue","handshake","think","idea","sad","celebrate","walk","desk","speech","phone","money","climb","read","sleep","gym","hug","point","calm","fail","win","listen"];
 const TOON_BGS = ["office","home","street","stage","night","nature","history","cafe","hospital","site","factory","datacenter","classroom","shop","meeting"];
 const TOON_ROLES = ["none","manager","engineer","worker","doctor","nurse","technician","client","teacher","scientist","customer","officer"];
@@ -1907,7 +1945,7 @@ async function toonBoard(i, text){
   let board = null;
   if (sample){
     try {
-      const r = await sample(`You are the director of a short animated stick-figure cartoon that acts out a narrated story, scene by scene, so it is fun and clear to watch.
+      const r = await sample(`You are the director of a short animated cartoon (fully drawn characters with clothes and faces) that acts out a narrated story, scene by scene, so it is fun and clear to watch.
 Here are the narration lines, numbered:
 ${sents.map((x, k) => k + ": " + x).join("\n")}
 
@@ -1983,35 +2021,66 @@ function stick(o){
   if (lying){ out += `<g transform="rotate(90)">`; }
   const hy = hipY + bob, sh = [lean * 40 * f, hy - 44], head = [sh[0] + Math.sin(lean + headTilt) * 17 * f, sh[1] - 16 + headTilt * 4];
   const hip = [0, hy];
-  const leg = (a) => { const k = TP(hip[0], hip[1], 26, a[0], f); const e = TP(k[0], k[1], 26, a[0] + a[1], f); return `<path d="M${hip[0]} ${hip[1]}L${k[0].toFixed(1)} ${k[1].toFixed(1)}L${e[0].toFixed(1)} ${e[1].toFixed(1)}"/>`; };
-  const arm = (a) => { const el = TP(sh[0], sh[1] + 2, 22, a[0], f); const h = TP(el[0], el[1], 21, a[0] + a[1], f); return [`<path d="M${sh[0].toFixed(1)} ${(sh[1] + 2).toFixed(1)}L${el[0].toFixed(1)} ${el[1].toFixed(1)}L${h[0].toFixed(1)} ${h[1].toFixed(1)}"/>`, h]; };
-  out += leg(bl) + leg(fl);
-  const role = o.role || "none"; const coat = {doctor:"#ffffff", scientist:"#ffffff", nurse:"#6fb7e9", manager:"#2b3a67", client:"#6b6f7a", engineer:"#ff8a00", worker:"#ff8a00", technician:"#3a7bd5", officer:"#3d5a3c"}[role];
-  if (coat && !lying){ const long = role === "doctor" || role === "scientist"; const w1 = 12, w2 = long ? 17 : 13, y2 = hip[1] + (long ? 16 : 2);
-    out += `<path d="M${(sh[0] - w1).toFixed(1)} ${(sh[1] + 2).toFixed(1)}L${(sh[0] + w1).toFixed(1)} ${(sh[1] + 2).toFixed(1)}L${(hip[0] + w2).toFixed(1)} ${y2.toFixed(1)}L${(hip[0] - w2).toFixed(1)} ${y2.toFixed(1)}Z" fill="${coat}" stroke="${INK}" stroke-width="2.6"/>`;
-    if (role === "engineer" || role === "worker") out += `<path d="M${(sh[0] - 10).toFixed(1)} ${(sh[1] + 16).toFixed(1)}L${(hip[0] - 13).toFixed(1)} ${(sh[1] + 16).toFixed(1)}M${(sh[0] - 10).toFixed(1)} ${(sh[1] + 26).toFixed(1)}L${(hip[0] + 13).toFixed(1)} ${(sh[1] + 26).toFixed(1)}" stroke="#f4f4f4" stroke-width="3"/>`;
-    if (role === "manager" || role === "client") out += `<path d="M${sh[0]} ${sh[1] + 3}l-3 13 3 5 3-5z" fill="#c33" stroke="none"/>`;
-    if (role === "doctor") out += `<path d="M${(sh[0] - 6).toFixed(1)} ${(sh[1] + 2).toFixed(1)}q0 16 7 18q7-2 7-18" fill="none" stroke="#555" stroke-width="2.2"/><circle cx="${(sh[0] + 1).toFixed(1)}" cy="${(sh[1] + 21).toFixed(1)}" r="3" fill="#888" stroke="none"/>`; }
-  out += `<path d="M${hip[0]} ${hip[1]}L${sh[0].toFixed(1)} ${sh[1].toFixed(1)}"/>`;
-  const A1 = arm(ba), A2 = arm(fa); out += A1[0] + A2[0];
-  const [hx, hyy] = head; out += `<circle cx="${hx.toFixed(1)}" cy="${hyy.toFixed(1)}" r="14" fill="#fff"/>`;
-  const ex = hx + 4 * f; const eyY = hyy - 3;
-  if (mood === "angry") out += `<path stroke="${INK}" d="M${ex - 7} ${eyY - 6}L${ex - 2} ${eyY - 3}M${ex + 7} ${eyY - 6}L${ex + 2} ${eyY - 3}" stroke-width="2.4"/>`;
-  out += `<g fill="${INK}" stroke="none"><circle cx="${(ex - 4).toFixed(1)}" cy="${eyY.toFixed(1)}" r="${mood === "surprised" ? 2.8 : 2}"/><circle cx="${(ex + 4).toFixed(1)}" cy="${eyY.toFixed(1)}" r="${mood === "surprised" ? 2.8 : 2}"/></g>`;
-  const my = hyy + 6, mx = hx + 3 * f; out += `<g stroke="${INK}">`;
-  if (talking) out += `<ellipse cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" rx="3.6" ry="${(1 + 3 * Math.abs(Math.sin(t * 13))).toFixed(1)}" fill="${INK}" stroke="none"/>`;
-  else if (mood === "happy" || mood === "smug" || mood === "calm") out += `<path d="M${mx - 5} ${my - 1}Q${mx} ${my + (mood === "smug" ? 2 : 4)} ${mx + 5} ${my - 1}" stroke-width="2.4"/>`;
+  // ---- full cartoon people (not stick figures): skin, hair, clothes, shoes, faces
+  const role = o.role || "none"; const seed = (o.seed || 0) + (o.who || 0) * 5;
+  const pick = (arr, k) => arr[Math.abs(Math.floor(k)) % arr.length];
+  const fem = hat === "bow" || o.fem === true || (o.fem !== false && hat !== "tie" && seed % 4 === 3);
+  const skin = pick(["#f6d3b3", "#e8b48f", "#d29a6c", "#b07850", "#8a5a3b"], seed * 3 + 1), hairC = pick(["#2b1d14", "#1b1b22", "#5a3a22", "#7b4a26", "#3a2a20"], seed * 7 + 2);
+  const coat = {doctor:"#ffffff", scientist:"#ffffff", nurse:"#6fb7e9", manager:"#2b3a67", client:"#6b6f7a", engineer:"#ff8a00", worker:"#ff8a00", technician:"#3a7bd5", officer:"#3d5a3c", teacher:"#7c5cbf"}[role];
+  const shirt = coat || pick(["#3b82f6", "#ef4444", "#10b981", "#8b5cf6", "#f59e0b", "#ec4899", "#14b8a6", "#0ea5e9"], seed * 5 + 3);
+  const pants = role === "doctor" || role === "nurse" ? "#5aa0d8" : pick(["#1f2a44", "#374151", "#5b4636", "#2d3a2e", "#334155"], seed * 11 + 4);
+  const hatted = ["engineer", "worker", "nurse", "technician", "officer"].includes(role);
+  const style = fem ? (hatted ? "long" : pick(["long", "hijab", "bun", "hijab"], seed)) : (hatted ? "short" : pick(["short", "ghutra", "curly", "short", "ghutra"], seed));
+  const beard = !fem && style !== "curly" && seed % 2 === 0;
+  const P2 = (x, y) => x.toFixed(1) + " " + y.toFixed(1);
+  const limb = (pts, c, w) => { const d = "M" + pts.map(q => P2(q[0], q[1])).join("L"); return `<path d="${d}" stroke="${INK}" stroke-width="${w + 3}"/><path d="${d}" stroke="${c}" stroke-width="${w}"/>`; };
+  const leg = (a) => { const k = TP(hip[0], hip[1], 26, a[0], f); const e = TP(k[0], k[1], 26, a[0] + a[1], f);
+    return limb([hip, k, e], pants, 10) + `<ellipse cx="${(e[0] + 4 * f).toFixed(1)}" cy="${(e[1] + 1).toFixed(1)}" rx="8" ry="4.5" fill="${INK}" stroke="none"/>`; };
+  const arm = (a) => { const s0 = [sh[0], sh[1] + 4]; const el = TP(s0[0], s0[1], 22, a[0], f); const h = TP(el[0], el[1], 21, a[0] + a[1], f);
+    return [limb([s0, el, h], shirt, 8) + `<circle cx="${h[0].toFixed(1)}" cy="${h[1].toFixed(1)}" r="5" fill="${skin}" stroke="${INK}" stroke-width="2"/>`, h]; };
+  const A1 = arm(ba);
+  out += A1[0] + leg(bl) + leg(fl);
+  if (!lying || true){ const long = role === "doctor" || role === "scientist" || style === "ghutra"; const w1 = 13, w2 = long ? 16 : 12, y2 = hip[1] + (long ? 18 : 5);
+    const tc = style === "ghutra" && !coat ? "#f7f7f4" : shirt;
+    out += `<path d="M${P2(sh[0] - w1, sh[1] + 1)}Q${P2(sh[0], sh[1] - 4)} ${P2(sh[0] + w1, sh[1] + 1)}L${P2(hip[0] + w2, y2)}Q${P2(hip[0], y2 + 3)} ${P2(hip[0] - w2, y2)}Z" fill="${tc}" stroke="${INK}" stroke-width="2.6"/>`;
+    if (role === "engineer" || role === "worker") out += `<path d="M${P2(sh[0] - 11, sh[1] + 16)}L${P2(hip[0] + 11, sh[1] + 16)}M${P2(sh[0] - 11, sh[1] + 27)}L${P2(hip[0] + 12, sh[1] + 27)}" stroke="#f4f4f4" stroke-width="3.2"/>`;
+    if (role === "manager" || role === "client" || (hat === "tie" && !coat)) out += `<path d="M${sh[0].toFixed(1)} ${(sh[1] + 2).toFixed(1)}l-3.5 15 3.5 6 3.5-6z" fill="${o.accent || "#c33"}" stroke="${INK}" stroke-width="1.2"/>`;
+    if (role === "doctor") out += `<path d="M${P2(sh[0] - 6, sh[1] + 2)}q0 16 7 18q7-2 7-18" fill="none" stroke="#555" stroke-width="2.2"/><circle cx="${(sh[0] + 1).toFixed(1)}" cy="${(sh[1] + 21).toFixed(1)}" r="3" fill="#888" stroke="none"/>`;
+    if (role === "doctor" || role === "scientist") out += `<path d="M${P2(sh[0], sh[1] + 2)}L${P2(hip[0], y2)}" stroke="#bbb" stroke-width="1.6"/>`; }
+  const A2 = arm(fa); out += A2[0];
+  const [hx, hyy] = head; const R = 16;
+  out += `<path d="M${P2(sh[0] - 4, sh[1] + 2)}L${P2(hx - 4, hyy + 10)}L${P2(hx + 4, hyy + 10)}L${P2(sh[0] + 4, sh[1] + 2)}Z" fill="${skin}" stroke="${INK}" stroke-width="2"/>`;
+  // hair / headwear behind the face
+  if (style === "long") out += `<path d="M${P2(hx - R - 2, hyy - 2)}Q${P2(hx - R - 4, hyy + 22)} ${P2(hx - 8, hyy + 24)}L${P2(hx + 8, hyy + 24)}Q${P2(hx + R + 4, hyy + 22)} ${P2(hx + R + 2, hyy - 2)}Z" fill="${hairC}" stroke="${INK}" stroke-width="2.2"/>`;
+  if (style === "hijab"){ const hc = pick(["#1f2937", "#7c3aed", "#0f766e", "#be185d", "#334155"], seed * 13); out += `<path d="M${P2(hx - R - 5, hyy + 2)}Q${P2(hx - R - 6, hyy - R - 7)} ${P2(hx, hyy - R - 7)}Q${P2(hx + R + 6, hyy - R - 7)} ${P2(hx + R + 5, hyy + 2)}Q${P2(hx + R + 8, hyy + 24)} ${P2(hx + 14, hyy + 28)}L${P2(hx - 14, hyy + 28)}Q${P2(hx - R - 8, hyy + 24)} ${P2(hx - R - 5, hyy + 2)}Z" fill="${hc}" stroke="${INK}" stroke-width="2.4"/>`; }
+  if (style === "ghutra"){ const gc = seed % 3 === 0 ? "#f7f7f4" : "#e9e9e4"; out += `<path d="M${P2(hx - R - 4, hyy - 4)}Q${P2(hx - R - 4, hyy - R - 8)} ${P2(hx, hyy - R - 8)}Q${P2(hx + R + 4, hyy - R - 8)} ${P2(hx + R + 4, hyy - 4)}L${P2(hx + R + 7, hyy + 24)}L${P2(hx - R - 7, hyy + 24)}Z" fill="${gc}" stroke="${INK}" stroke-width="2.2"/>` + (seed % 3 === 1 ? `<path d="M${P2(hx - R - 2, hyy + 4)}l4 4m-2 6l4 4M${P2(hx + R + 2, hyy + 4)}l-4 4m2 6l-4 4" stroke="#d33" stroke-width="2"/>` : ""); }
+  const fr = style === "hijab" || style === "ghutra" ? R - 2 : R;
+  out += `<circle cx="${hx.toFixed(1)}" cy="${hyy.toFixed(1)}" r="${fr}" fill="${skin}" stroke="${INK}" stroke-width="2.4"/>`;
+  if (style !== "hijab" && style !== "ghutra") out += `<circle cx="${(hx - 12 * f).toFixed(1)}" cy="${(hyy + 1).toFixed(1)}" r="4" fill="${skin}" stroke="${INK}" stroke-width="2"/>`;
+  // hair on top
+  if (style === "short" || style === "long") out += `<path d="M${P2(hx - R - 1, hyy - 1)}Q${P2(hx - R, hyy - R - 5)} ${P2(hx, hyy - R - 4)}Q${P2(hx + R, hyy - R - 5)} ${P2(hx + R + 1, hyy - 1)}Q${P2(hx + 6 * f, hyy - 12)} ${P2(hx - 6 * f, hyy - 8)}Q${P2(hx - 12, hyy - 9)} ${P2(hx - R - 1, hyy - 1)}Z" fill="${hairC}" stroke="${INK}" stroke-width="2.2"/>`;
+  if (style === "curly") out += [[-12, -8], [-6, -14], [2, -16], [10, -12], [14, -5], [-14, -1]].map(([dx, dy]) => `<circle cx="${(hx + dx).toFixed(1)}" cy="${(hyy + dy).toFixed(1)}" r="7" fill="${hairC}" stroke="${INK}" stroke-width="2"/>`).join("");
+  if (style === "bun") out += `<circle cx="${hx.toFixed(1)}" cy="${(hyy - R - 6).toFixed(1)}" r="8" fill="${hairC}" stroke="${INK}" stroke-width="2.2"/><path d="M${P2(hx - R - 1, hyy - 1)}Q${P2(hx - R, hyy - R - 4)} ${P2(hx, hyy - R - 3)}Q${P2(hx + R, hyy - R - 4)} ${P2(hx + R + 1, hyy - 1)}Q${P2(hx, hyy - 11)} ${P2(hx - R - 1, hyy - 1)}Z" fill="${hairC}" stroke="${INK}" stroke-width="2.2"/>`;
+  if (style === "ghutra") out += `<ellipse cx="${hx.toFixed(1)}" cy="${(hyy - R + 1).toFixed(1)}" rx="${R + 1}" ry="4" fill="none" stroke="${INK}" stroke-width="3.2"/>`;
+  if (beard) out += `<path d="M${P2(hx - fr + 3, hyy + 2)}Q${P2(hx - fr + 4, hyy + fr + 3)} ${P2(hx + 2 * f, hyy + fr + 3)}Q${P2(hx + fr - 4, hyy + fr + 3)} ${P2(hx + fr - 3, hyy + 2)}Q${P2(hx + 3 * f, hyy + 9)} ${P2(hx - fr + 3, hyy + 2)}Z" fill="${hairC}" stroke="none" opacity=".9"/>`;
+  const ex = hx + 4 * f; const eyY = hyy - 2;
+  out += `<g stroke="${hairC}" stroke-width="2.2">` + (mood === "angry" ? `<path d="M${ex - 8} ${eyY - 7}L${ex - 2} ${eyY - 4}M${ex + 8} ${eyY - 7}L${ex + 2} ${eyY - 4}"/>` : mood === "sad" ? `<path d="M${ex - 8} ${eyY - 4}L${ex - 2} ${eyY - 7}M${ex + 8} ${eyY - 4}L${ex + 2} ${eyY - 7}"/>` : `<path d="M${ex - 8} ${eyY - 7}q3-2 6 0M${ex + 2} ${eyY - 7}q3-2 6 0"/>`) + `</g>`;
+  const er = mood === "surprised" ? 3.2 : 2.4; const blink = Math.sin(t * 1.7 + seed) > 0.985;
+  out += blink ? `<path d="M${ex - 7} ${eyY}h5M${ex + 2} ${eyY}h5" stroke="${INK}" stroke-width="2"/>` : `<g fill="${INK}" stroke="none"><ellipse cx="${(ex - 4.5).toFixed(1)}" cy="${eyY.toFixed(1)}" rx="${er}" ry="${er + 0.8}"/><ellipse cx="${(ex + 4.5).toFixed(1)}" cy="${eyY.toFixed(1)}" rx="${er}" ry="${er + 0.8}"/></g><g fill="#fff" stroke="none"><circle cx="${(ex - 3.7).toFixed(1)}" cy="${(eyY - 1).toFixed(1)}" r=".9"/><circle cx="${(ex + 5.3).toFixed(1)}" cy="${(eyY - 1).toFixed(1)}" r=".9"/></g>`;
+  out += `<path d="M${(hx + 7 * f).toFixed(1)} ${(hyy + 1).toFixed(1)}q${(3 * f).toFixed(1)} 3 0 4" stroke="${INK}" stroke-width="1.6"/>`;
+  if (!beard) out += `<g fill="#f08a8a" opacity=".35" stroke="none"><circle cx="${(ex - 8).toFixed(1)}" cy="${(hyy + 5).toFixed(1)}" r="3"/><circle cx="${(ex + 8).toFixed(1)}" cy="${(hyy + 5).toFixed(1)}" r="3"/></g>`;
+  const my = hyy + 8, mx = hx + 3 * f; out += `<g stroke="${INK}">`;
+  if (talking) out += `<ellipse cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" rx="3.8" ry="${(1 + 3 * Math.abs(Math.sin(t * 13))).toFixed(1)}" fill="#7a2730" stroke="${INK}" stroke-width="1.4"/>`;
+  else if (mood === "happy" || mood === "smug" || mood === "calm") out += `<path d="M${mx - 5} ${my - 1}Q${mx} ${my + (mood === "smug" ? 2 : 5)} ${mx + 5} ${my - 1}" stroke-width="2.4"/>`;
   else if (mood === "sad" || mood === "angry") out += `<path d="M${mx - 5} ${my + 3}Q${mx} ${my - 2} ${mx + 5} ${my + 3}" stroke-width="2.4"/>`;
-  else if (mood === "surprised") out += `<circle cx="${mx}" cy="${my + 1}" r="3.4" stroke-width="2.2"/>`;
-  else out += `<path d="M${mx - 4} ${my + 1}L${mx + 4} ${my + 1}" stroke-width="2.4"/>`;
+  else if (mood === "surprised") out += `<ellipse cx="${mx}" cy="${my + 1}" rx="3" ry="4" fill="#7a2730" stroke-width="1.6"/>`;
+  else out += `<path d="M${mx - 4} ${my + 1}Q${mx} ${my + 2.5} ${mx + 4} ${my + 1}" stroke-width="2.4"/>`;
   out += `</g>`;
-  if (hat === "tie" && !coat) out += `<path d="M${sh[0]} ${sh[1] + 3}l-3 12 3 4 3-4z" fill="${o.accent || "#c33"}" stroke="none"/>`;
-  if (role === "engineer" || role === "worker") out += `<path d="M${hx - 17} ${hyy - 6}q0-16 17-17q17 1 17 17z" fill="${role === "engineer" ? "#ffd43b" : "#ff8a00"}" stroke="${INK}" stroke-width="2.6"/><path d="M${hx - 20} ${hyy - 6}h40" stroke="${INK}" stroke-width="3"/>`;
-  if (role === "nurse") out += `<path d="M${hx - 10} ${hyy - 12}h20l-3-8h-14z" fill="#fff" stroke="${INK}" stroke-width="2"/><path d="M${hx} ${hyy - 18}v5M${hx - 2.5} ${hyy - 15.5}h5" stroke="#d22" stroke-width="1.8"/>`;
-  if (role === "technician") out += `<path d="M${hx - 15} ${hyy - 8}q1-12 15-12q14 0 15 12z" fill="#3a7bd5" stroke="${INK}" stroke-width="2.4"/><path d="M${hx} ${hyy - 8}h${f * 18}" stroke="${INK}" stroke-width="3"/>`;
-  if (role === "teacher" || role === "scientist") out += `<g stroke="${INK}" stroke-width="2" fill="none"><circle cx="${ex - 4}" cy="${eyY}" r="4.2"/><circle cx="${ex + 4}" cy="${eyY}" r="4.2"/></g>`;
-  if (role === "officer") out += `<path d="M${hx - 15} ${hyy - 9}h30l-4-9h-22z" fill="#3d5a3c" stroke="${INK}" stroke-width="2.2"/>`;
-  if (hat === "bow") out += `<path d="M${hx - 12} ${hyy - 12}q-6-6 0-10l8 6zM${hx - 12} ${hyy - 12}q-12 0-10 8z" fill="${o.accent || "#e44"}" stroke="none"/>`;
+  if (role === "engineer" || role === "worker") out += `<path d="M${hx - 18} ${hyy - 6}q0-17 18-18q18 1 18 18z" fill="${role === "engineer" ? "#ffd43b" : "#ff8a00"}" stroke="${INK}" stroke-width="2.6"/><path d="M${hx - 21} ${hyy - 6}h42" stroke="${INK}" stroke-width="3.2"/>`;
+  if (role === "nurse") out += `<path d="M${hx - 10} ${hyy - 13}h20l-3-8h-14z" fill="#fff" stroke="${INK}" stroke-width="2"/><path d="M${hx} ${hyy - 19}v5M${hx - 2.5} ${hyy - 16.5}h5" stroke="#d22" stroke-width="1.8"/>`;
+  if (role === "technician") out += `<path d="M${hx - 16} ${hyy - 8}q1-13 16-13q15 0 16 13z" fill="#3a7bd5" stroke="${INK}" stroke-width="2.4"/><path d="M${hx} ${hyy - 8}h${f * 19}" stroke="${INK}" stroke-width="3.2"/>`;
+  if (role === "teacher" || role === "scientist") out += `<g stroke="${INK}" stroke-width="2" fill="none"><circle cx="${ex - 4.5}" cy="${eyY}" r="4.6"/><circle cx="${ex + 4.5}" cy="${eyY}" r="4.6"/><path d="M${ex - .5} ${eyY}h1"/></g>`;
+  if (role === "officer") out += `<path d="M${hx - 16} ${hyy - 10}h32l-4-9h-24z" fill="#3d5a3c" stroke="${INK}" stroke-width="2.2"/>`;
   if (lying) out += `</g>`;
   out += `</g>`;
   return {svg: out, hand: [x + A2[1][0] * s, y + A2[1][1] * s], head: [x + hx * s, y + hyy * s]};
@@ -2085,7 +2154,7 @@ function toonFrame(b, lt, gt, hex){
   const two = !!b.b; const tA = b.who !== "b"; const say = b.say;
   const ax = two ? 110 - (1 - ease) * 160 : 180 - (1 - ease) * 220, bx = 250 + (1 - ease) * 160;
   let A = null, B = null, extra = "", bubbleSvg = "", top = "";
-  const dark = b.bg === "night" || b.bg === "stage" || b.bg === "datacenter"; let _n = 0; const S = (o) => { const role = _n++ === 0 ? b.roleA : b.roleB; return stick(Object.assign({y: floor, t: gt, s: 1.5, col: dark ? "#f3f3f6" : INK, role: role && role !== "none" ? role : (o.hat === "tie" ? "manager" : "none")}, o)); };
+  const dark = b.bg === "night" || b.bg === "stage" || b.bg === "datacenter"; let _n = 0; const S = (o) => { const role = _n++ === 0 ? b.roleA : b.roleB; return stick(Object.assign({who: _n - 1, seed: b.seed || [...String(hex || "")].reduce((h, c) => h * 31 + c.charCodeAt(0) & 1023, 7), y: floor, t: gt, s: 1.7, col: dark ? "#f3f3f6" : INK, role: role && role !== "none" ? role : (o.hat === "tie" ? "manager" : "none")}, o)); };
   switch (b.scene){
     case "argue": A = S({x: ax, f: 1, pose: "argue", mood: "angry", talking: tA}); B = S({x: bx, f: -1, pose: "fists", mood: b.moodB === "neutral" ? "angry" : b.moodB, talking: !tA, hat: "tie"}); extra += `<text x="180" y="300" text-anchor="middle" font-size="34" font-weight="900" fill="#d22" opacity="${.5 + .5 * Math.sin(gt * 10)}">!</text>`; break;
     case "handshake": { const hx2 = two ? 0 : 0; A = S({x: two ? 140 - (1 - ease) * 140 : ax, f: 1, pose: "shake", mood: "happy"}); B = S({x: 220 + (1 - ease) * 140, f: -1, pose: "shake", mood: "happy", hat: "tie"}); extra += lt > .6 ? `<g opacity="${Math.min(1, (lt - .6) * 3)}">${[0,1,2].map(k => `<path d="M${180 + Math.cos(k * 2.1 + gt) * 34} ${330 + Math.sin(k * 2.1 + gt) * 14}l5 -12 5 12 -12 -7h14z" fill="#FDE68A" stroke="${INK}" stroke-width="1.5"/>`).join("")}</g>` : ""; break; }
@@ -2786,7 +2855,7 @@ async function wPlay(idx){
     if (g !== W.gen) return; stopSrc(); E.n = n; E.off = off;
     if (n >= E.segs.length){ ended(); return; }
     let b; try { b = await getSeg(n); } catch(e){ if (g !== W.gen) return; return E.fail(n); }
-    if (g !== W.gen || E.n !== n) return; getSeg(n + 1).catch(()=>{}); if (E.segs[n + 2] && E.kind === "piper") getSeg(n + 2).catch(()=>{});
+    if (g !== W.gen || E.n !== n) return; getSeg(n + 1).catch(()=>{}); if (E.segs[n + 2] && E.kind !== "cloud") getSeg(n + 2).catch(()=>{});
     const src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); E.src = src; W.src = src; E.t0 = ctx.currentTime + 0.03;
     src.onended = () => { if (g === W.gen && E.src === src){ E.src = null; playAt(n + 1, 0); } };
     src.start(E.t0, Math.min(off, Math.max(0, b.duration - 0.05))); go1();
@@ -2805,10 +2874,13 @@ async function wPlay(idx){
   const startEngine = (kind, k0) => {
     E.kind = kind; stopSrc(); E.segs = [];
     if (kind === "cloud"){ wSegs(sents).filter(([a]) => a >= k0).forEach(([a, b], n) => E.segs.push({a, b, wait: n ? 45000 : 14000, make: () => SS.getBuf(sents.slice(a, b).join(" "), VSTYLE)})); }
+    else if (kind === "groq"){ let a = k0; while (a < sents.length){ let b = a + 1, len = sents[a].length; while (b < sents.length && len + sents[b].length + 1 <= 185){ len += sents[b].length + 1; b++; }
+        const aa = a, bb = b; E.segs.push({a: aa, b: bb, wait: aa === k0 ? 20000 : 45000, make: () => groqBuf(sents.slice(aa, bb).join(" "), ctx)}); a = b; } }
     else for (let k = k0; k < sents.length; k++) E.segs.push({a:k, b:k + 1, wait: PV.ready ? 9000 : 20000, make: () => piperBuf(sents[k], ctx)});
-    E.fail = n => { const a = E.segs[n].a;
-      E.segs = []; if (kind === "cloud" && ls.get("videoFreeVoice", false) && piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", a); else silentFrom(a); };
-    vb.textContent = kind === "cloud" ? (AR() ? "صوت طبيعي" : ls.get("cloudVoice", "Charon") + " · natural voice") : (AR() ? "صوت مجاني" : "Free unlimited voice");
+    E.fail = n => { const a = E.segs[n].a; E.segs = [];
+      if (kind === "cloud" && groqVoiceOK()) startEngine("groq", a);
+      else if (kind !== "piper" && ls.get("videoFreeVoice", false) && piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", a); else silentFrom(a); };
+    vb.textContent = kind === "cloud" ? (AR() ? "صوت طبيعي" : ls.get("cloudVoice", "Charon") + " · natural voice") : kind === "groq" ? (AR() ? "صوت طبيعي (Groq)" : "Natural voice · Groq") : (AR() ? "صوت مجاني" : "Free unlimited voice");
     getSeg(0).catch(()=>{}); if (E.segs[1]) getSeg(1).catch(()=>{});
     playAt(0, 0);
   };
@@ -2830,7 +2902,7 @@ async function wPlay(idx){
       nativeSS.speak(u); });
   };
   // no robotic phone voice in videos: if no good voice is available, play the cartoon with captions and say why
-  const silentFrom = k0 => { go1(); E.segs = []; vb.textContent = AR() ? "الصوت الطبيعي وصل لحده المجاني مؤقتًا: ترجمة نصية فقط، وسيعود تلقائيًا" : "Natural voice has hit its free limit for now: captions only. It comes back by itself.";
+  const silentFrom = k0 => { go1(); E.segs = []; vb.textContent = ls.get("gvTerms", false) ? (AR() ? "لتشغيل صوت Groq: افتح console.groq.com وجرّب نموذج orpheus مرة واحدة ووافق على الشروط" : "To switch on the Groq voice: open console.groq.com, try the Orpheus voice once and accept its terms") : (AR() ? "الصوتان الطبيعيان وصلا لحدهما المجاني مؤقتًا: ترجمة نصية فقط، وسيعودان تلقائيًا" : "Both natural voices hit their free limit for now: captions only. They come back by themselves.");
     const secs = sents.map(x => Math.max(2.5, x.split(/\s+/).length / 2.5)); let k = k0;
     const step = () => { if (g !== W.gen) return; if (k >= sents.length) return ended(); setK(k); const kk = k, t0 = performance.now(), d = secs[kk] * 1000;
       const tk = () => { if (g !== W.gen || W.k !== kk) return; const fr = Math.min(1, (performance.now() - t0) / d); wCaption(s, sents, kk, fr); bar.style.width = ((kk + fr) / sents.length * 100) + "%"; if (fr < 1) requestAnimationFrame(tk); }; tk();
@@ -2839,6 +2911,7 @@ async function wPlay(idx){
     step(); };
   W.seekNative = null; tick();
   if (SS.cloudOK()) startEngine("cloud", 0);
+  else if (groqVoiceOK()) startEngine("groq", 0);
   else if (ls.get("videoFreeVoice", false) && piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", 0);
   else silentFrom(0);
 }
