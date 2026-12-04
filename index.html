@@ -632,7 +632,7 @@ textarea,input[type=search],select{border-radius:14px!important}
 </div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="in">
-  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 74</small></h3>
+  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 75</small></h3>
   <b>Language · اللغة</b>
   <div class="seg" id="langPick"><button data-l="en">English</button><button data-l="ar">العربية</button></div>
   <b>Look</b>
@@ -2640,8 +2640,12 @@ const PMP = [
  {t:"Business environment and new topics", cat:"phil", days:[
   ["Strategic alignment and responding to changes in the business environment","Organizational change management and culture","Sustainability and ESG in project decisions"],
   ["AI in project work — uses, risks, data, bias and human judgment","PMI Code of Ethics: responsibility, respect, fairness, honesty","Knowledge management and the lessons learned register"]]},
+ {t:"Plans, documents and the PM's toolkit", cat:"biz", days:[
+  ["The project charter — purpose, high-level requirements, sponsor, and the authority it gives the project manager","The project management plan — subsidiary plans, the three baselines and how they are approved and changed","Enterprise environmental factors and organizational process assets — what shapes every project from outside and inside"],
+  ["The project manager's role — spheres of influence and the PMI Talent Triangle: ways of working, power skills, business acumen","Data gathering and analysis — brainstorming, interviews, focus groups, benchmarking, alternatives and variance analysis","Configuration management vs change management — version control of deliverables and documents"],
+  ["Procurement documents — statement of work, RFI, RFQ, RFP, bidder conferences, evaluation criteria and procurement audits","Resource planning — resource breakdown structure, responsibility assignment matrix, resource histograms and calendars","Closing a project or phase — final acceptance, transition to operations, final report, releasing resources and archiving"]]},
  {t:"Exam readiness", cat:"mind", days:[
-  ["How PMP questions are built — reading the scenario, spotting the real question","Common traps and the PMP mindset in ten rules","Time strategy for 180 questions in 240 minutes"]]}
+  ["How PMP questions are built — reading the scenario, spotting the real question","Common traps and the PMP mindset in ten rules","Time strategy for 180 questions in 230 minutes with two breaks"]]}
 ];
 if (!ls.get("pmpV2", false)){ ls.set("pmpV2", true); try { const sc = ls.get("vscripts", {}); Object.keys(sc).forEach(k => { if (k.startsWith("pmp-")) delete sc[k]; }); ls.set("vscripts", sc); const bd = ls.get("vboards", {}); Object.keys(bd).forEach(k => { if (k.startsWith("pmp-")) delete bd[k]; }); ls.set("vboards", bd); ls.set("pmpQ", {}); const c0 = ls.get("course", null); if (c0){ c0.tests = {}; ls.set("course", c0); } } catch(e){} }
 const MBA = [
@@ -2703,7 +2707,7 @@ function lessonsFlat(cid, data){ const out = []; let day = 0; data.forEach((ch, 
 const COURSES = {
   pmp:{key:"pmp", data:PMP, store:"course", title:"PMP in 30 days", short:"PMP", plan:30, mins:1.5, color:"#0C8A6E", grad:"linear-gradient(120deg,#0C8A6E,#2D4BD8)",
     domains:{People:33, Process:41, "Business Environment":26}, mocks:[[60, 80, "Quick mock exam", "60 questions · 80 minutes"], [180, 230, "Exam day simulator", "180 questions · 230 minutes · 2 ten-minute breaks, exactly like the real PMP"]],
-    intro:"90 cartoon video lessons: deep 3 to 4 minute lessons in Deep mode, or short 1-minute versions in Scroll mode. Scroll it like TikTok: follow the 30-day plan below, or binge ahead. A quick PMP question pops up after every day's lessons, a full test after each chapter, and mock exams at the end. It covers the PMBOK Guide 8th edition structure (the six principles, the seven performance domains: governance, scope, schedule, finance, stakeholders, resources and risk, and the five focus areas) plus agile and hybrid delivery, matched to the 2026 PMP exam: People 33%, Process 41%, Business Environment 26%, with about 40% predictive and 60% agile or hybrid scenarios.",
+    intro:"99 video lessons covering every part of PMBOK 8 and the PMP exam content outline: deep 3 to 4 minute lessons in Deep mode, or short 1-minute versions in Scroll mode. Scroll it like TikTok: follow the 30-day plan below, or binge ahead. A quick PMP question pops up after every day's lessons, a full test after each chapter, and mock exams at the end. It covers the PMBOK Guide 8th edition structure (the six principles, the seven performance domains: governance, scope, schedule, finance, stakeholders, resources and risk, and the five focus areas) plus agile and hybrid delivery, matched to the 2026 PMP exam: People 33%, Process 41%, Business Environment 26%, with about 40% predictive and 60% agile or hybrid scenarios.",
     note:"An independent study course written for Mind Stash, not affiliated with PMI. PMP and PMBOK are marks of the Project Management Institute. Practice questions are AI-generated: use them for practice, and check anything important against PMI's own materials.",
     pass:"PMI doesn't publish a pass mark. Many candidates aim for 70 to 75% or more on good practice exams before booking.",
     learner:"a working project manager studying for the 2026 PMP exam who wants knowledge that works in any industry",
