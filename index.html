@@ -547,7 +547,7 @@ nav.tabs .in{padding:6px}
   <p class="note" style="margin-top:4px">When the natural AI voice reaches its free daily limit, the app switches to a man's voice that runs on your phone itself: free, unlimited, works offline. It downloads once (about 60 MB, best on Wi-Fi).</p>
   <div class="seg" id="piperSeg"><button data-v="en_US-ryan-medium">Ryan</button><button data-v="en_GB-alan-medium">Alan</button><button data-v="en_GB-northern_english_male-medium">Jack</button><button data-v="off">Off</button></div>
   <div class="row" style="margin:6px 0 4px"><button class="btn" id="piperTest">Download and test</button></div>
-  <label class="toggle"><input type="checkbox" id="vfv"> Use this free voice in videos when the natural voice runs out (otherwise videos show captions only)</label>
+  <label class="toggle"><input type="checkbox" id="vfv"> Use this free voice in videos when both natural voices (Google and Groq) run out, so videos never go silent</label>
   <p class="note" id="piperSt" style="margin:4px 0 14px"></p>
   <b style="display:block">Reading voice speed</b>
   <div class="seg" id="rateSeg"><button data-r="0.85">Slow</button><button data-r="1">Normal</button><button data-r="1.2">Fast</button></div>
@@ -1909,7 +1909,8 @@ function applyLang(l){ ls.set("srLang", l); document.querySelectorAll("#langSeg 
 applyLang(listenLang());
 function applyPiper(v){ ls.set("piperVoice", v); document.querySelectorAll("#piperSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v)); }
 applyPiper(piperVoice());
-$("#vfv").checked = !!ls.get("videoFreeVoice", false); $("#vfv").addEventListener("change", e => ls.set("videoFreeVoice", e.target.checked));
+if (!ls.get("vfvOn2", false)){ ls.set("vfvOn2", true); ls.set("videoFreeVoice", true); }
+$("#vfv").checked = !!ls.get("videoFreeVoice", true); $("#vfv").addEventListener("change", e => ls.set("videoFreeVoice", e.target.checked));
 let piperTry = 0;
 async function piperSample(){
   if (!piperOn()){ toast(PV.failed ? "Couldn't load the free voice on this phone" : "Pick a voice first"); return; }
@@ -2879,7 +2880,8 @@ async function wPlay(idx){
     else for (let k = k0; k < sents.length; k++) E.segs.push({a:k, b:k + 1, wait: PV.ready ? 9000 : 20000, make: () => piperBuf(sents[k], ctx)});
     E.fail = n => { const a = E.segs[n].a; E.segs = [];
       if (kind === "cloud" && groqVoiceOK()) startEngine("groq", a);
-      else if (kind !== "piper" && ls.get("videoFreeVoice", false) && piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", a); else silentFrom(a); };
+      else if (kind !== "piper" && ls.get("videoFreeVoice", true) && piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", a); else { silentFrom(a); if (ls.get("videoFreeVoice", true)) piperBackground(); } };
+    if (kind === "groq" && ls.get("videoFreeVoice", true)) piperBackground(); // get the third voice ready before Groq's allowance runs out
     vb.textContent = kind === "cloud" ? (AR() ? "صوت طبيعي" : ls.get("cloudVoice", "Charon") + " · natural voice") : kind === "groq" ? (AR() ? "صوت طبيعي (Groq)" : "Natural voice · Groq") : (AR() ? "صوت مجاني" : "Free unlimited voice");
     getSeg(0).catch(()=>{}); if (E.segs[1]) getSeg(1).catch(()=>{});
     playAt(0, 0);
@@ -2912,8 +2914,8 @@ async function wPlay(idx){
   W.seekNative = null; tick();
   if (SS.cloudOK()) startEngine("cloud", 0);
   else if (groqVoiceOK()) startEngine("groq", 0);
-  else if (ls.get("videoFreeVoice", false) && piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", 0);
-  else silentFrom(0);
+  else if (ls.get("videoFreeVoice", true) && piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", 0);
+  else { silentFrom(0); if (ls.get("videoFreeVoice", true)) piperBackground(); }
 }
 function wToggle(s){
   const idx = [...$("#wfeed").children].indexOf(s);
