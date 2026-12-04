@@ -229,9 +229,9 @@ html[dir=rtl] .wtime{right:auto;left:16px}
 .wcap span{opacity:.55;transition:opacity .15s}.wcap span.said{opacity:1}.wcap span.now{opacity:1;color:#FDE68A}
 .wcap.in{animation:wcin .35s ease-out}@keyframes wcin{from{transform:translateY(10px);opacity:0}}
 .wslide:not(.playing):not(.paused):not(.ended) .wcap span{opacity:1}
-.wrail{position:absolute;right:10px;bottom:calc(env(safe-area-inset-bottom) + 112px);display:flex;flex-direction:column;gap:12px}
-.wrail button{width:62px;display:flex;flex-direction:column;align-items:center;gap:3px;color:#fff;font-size:11.5px;font-weight:700;text-shadow:0 1px 6px rgb(0 0 0/.5)}
-.wrail button svg{width:44px;height:44px;padding:10px;border-radius:50%;background:rgb(0 0 0/.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.wrail{position:absolute;right:10px;bottom:calc(env(safe-area-inset-bottom) + 112px);display:flex;flex-direction:column;gap:6px}
+.wrail button{width:62px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#fff;font-size:11px;font-weight:700;text-shadow:0 1px 6px rgb(0 0 0/.5)}
+.wrail button svg{width:40px;height:40px;padding:9px;border-radius:50%;background:rgb(0 0 0/.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .wrail button[aria-pressed=true] svg{background:#fff;color:var(--c)}.wrail button[aria-pressed=true] path{fill:currentColor}
 .wplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;flex-direction:column;align-items:center;gap:8px;font-size:14px;pointer-events:none}
 .wplay svg{width:74px;height:74px;padding:20px;border-radius:50%;background:rgb(0 0 0/.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -551,6 +551,7 @@ nav.tabs .in{padding:6px}
   <p class="note" style="margin-top:4px">When the natural AI voice reaches its free daily limit, the app switches to a man's voice that runs on your phone itself: free, unlimited, works offline. It downloads once (about 60 MB, best on Wi-Fi).</p>
   <div class="seg" id="piperSeg"><button data-v="en_US-ryan-medium">Ryan</button><button data-v="en_GB-alan-medium">Alan</button><button data-v="en_GB-northern_english_male-medium">Jack</button><button data-v="off">Off</button></div>
   <div class="row" style="margin:6px 0 4px"><button class="btn" id="piperTest">Download and test</button></div>
+  <label class="toggle"><input type="checkbox" id="podT"> Autoplay videos one after another, like a podcast (lock-screen controls work too)</label>
   <label class="toggle"><input type="checkbox" id="vfv"> Use this free voice in videos when both natural voices (Google and Groq) run out, so videos never go silent</label>
   <p class="note" id="piperSt" style="margin:4px 0 14px"></p>
   <b style="display:block">Reading voice speed</b>
@@ -943,6 +944,23 @@ function pickToday(){
   if (!i) return null;
   state.today = {d:dkey(), id:i.id}; saveState(); return i;
 }
+/* ---------- XP, levels and a weekly league (Duolingo-style) ---------- */
+function wkKey(){ const d = new Date(); const day = (d.getDay() + 1) % 7; d.setDate(d.getDate() - day); return dkey(d); } // week starts Saturday
+function addXP(n){ const w = wkKey(); const x = ls.get("xpW", {w, n:0}); if (x.w !== w){ x.w = w; x.n = 0; } x.n += n; ls.set("xpW", x); ls.set("xp", ls.get("xp", 0) + n);
+  const lv = xpLevel(); if (lv.n > ls.get("xpLv", 1)){ ls.set("xpLv", lv.n); toast(AR() ? "مستوى جديد: " + lv.n + " 🎉" : "Level up! You're now level " + lv.n + " 🎉"); } }
+function xpLevel(){ const t = ls.get("xp", 0); let n = 1, need = 100, acc = 0; while (t >= acc + need){ acc += need; n++; need = Math.round(need * 1.25); } return {n, into: t - acc, need}; }
+function xpWeek(){ const x = ls.get("xpW", {w:wkKey(), n:0}); return x.w === wkKey() ? x.n : 0; }
+function league(){
+  const names = ["Sara", "Omar", "Lina", "Khalid", "Maya", "Faisal", "Noura", "James", "Hessa", "Yousef", "Priya", "Tariq"]; const w = wkKey(); const seed = [...w].reduce((a, c) => a * 31 + c.charCodeAt(0) & 65535, 3);
+  const prog = Math.min(1, (Date.now() - new Date(w + "T00:00:00")) / (7 * 864e5)); const lvl = Math.max(1, xpLevel().n);
+  const rows = names.map((nm, k) => { const r = ((seed * (k + 7) * 2654435761) >>> 0) % 1000 / 1000; return {nm, xp: Math.round((120 + r * 380) * (0.7 + lvl * 0.15) * prog)}; }).slice(0, 9);
+  rows.push({nm: AR() ? "أنت" : "You", xp: xpWeek(), me: true}); rows.sort((a, b) => b.xp - a.xp); return rows;
+}
+function leagueHTML(){ const rows = league(); const me = rows.findIndex(r => r.me) + 1; const lv = xpLevel();
+  return `<div class="sec">${AR() ? "الدوري الأسبوعي" : "This week's league"}<small>Level ${lv.n} · ${lv.into}/${lv.need} XP</small></div>
+   <div class="mis"><div class="t">${me <= 3 ? "You're in the top 3. Keep it up! 🏆" : `You're #${me}. Watch lessons and answer checks to climb.`}</div>
+   <div class="f" style="margin-top:8px">${rows.map((r, k) => `<div style="display:flex;justify-content:space-between;padding:5px 8px;border-radius:8px;${r.me ? "background:var(--soft);font-weight:800" : ""}"><span>${k + 1}. ${esc(r.nm)}</span><span>${r.xp} XP</span></div>`).join("")}</div>
+   <p class="note" style="margin-top:6px">Practice league: you race friendly AI rivals. +10 XP per video, +5 per right answer, up to +50 per test. Resets every Saturday.</p></div>`; }
 function streak(){
   const s = new Set(state.days); let n = 0; const d = new Date();
   if (!s.has(dkey(d))) d.setDate(d.getDate()-1);
@@ -962,6 +980,7 @@ function renderToday(){
    <div class="hello"><p class="date">${new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}</p><h1>${hi}.</h1><p>${readsToday ? `You've read ${readsToday} idea${readsToday>1?"s":""} today. Keep the streak alive.` : "One idea a day, used, beats a hundred skimmed."}</p></div>
    <div class="stats"><div class="st s1"><b>${streak()}</b><span>day streak</span></div><div class="st s2"><b>${total}</b><span>ideas read</span></div><div class="st s3"><b>${done}</b><span>missions done</span></div></div>
    <div class="week" aria-label="Last 7 days">${wk.map((x,n) => `<div><i class="${x?"on":""}"></i><small>${wkL[n]}</small></div>`).join("")}</div></div>
+  ${leagueHTML()}
   <button class="talkcard" id="talkCard"><span class="miniorb"></span><div><b>Something on your mind?</b><span>Talk it through out loud. Someone talked down to you, a hard conversation, a bad day…</span></div></button>
   <button class="talkcard" id="watchCard" style="background:linear-gradient(120deg,#D2306A,#5B45C2);color:#fff"><span class="miniorb" style="background:#fff3;display:grid;place-items:center">${SV.play}</span><div><b>Watch instead of reading</b><span style="color:#fff;opacity:.85">Swipe through ideas as short videos, told out loud.</span></div></button>
   <div id="resume"></div>
@@ -1056,7 +1075,13 @@ function renderSaved(){
   const q = $("#search").value.trim().toLowerCase(); const el = $("#savedList");
   const list = [...saved.values()].sort((a,b) => b.at - a.at).map(s => s.idea).filter(i => i && (!q || (i.title+" "+(i.body||"")).toLowerCase().includes(q)));
   el.textContent = "";
-  if (!list.length){ el.innerHTML = `<div class="empty"><b>${saved.size?"No matches":"Nothing saved yet"}</b>${saved.size?"Try another word.":"Tap the bookmark on any idea to keep it here forever."}</div>`; return; }
+  const hl = ls.get("hl", []).filter(h => !q || (h.t + " " + h.title).toLowerCase().includes(q));
+  if (hl.length){ const box = document.createElement("div"); box.innerHTML = `<div class="sec">Your notes<small>${hl.length} line${hl.length > 1 ? "s" : ""}</small></div>`;
+    hl.slice(0, 60).forEach(h => { const r = document.createElement("div"); r.className = "mis"; r.style.marginBottom = "8px"; r.innerHTML = `<div class="t" style="font-weight:600"></div><div class="f"></div><button class="btn" style="margin-top:6px">Remove</button>`;
+      r.querySelector(".t").textContent = "“" + h.t + "”"; r.querySelector(".f").textContent = h.title + " · " + new Date(h.at).toLocaleDateString();
+      r.querySelector("button").onclick = () => { ls.set("hl", ls.get("hl", []).filter(x => x.at !== h.at)); renderSaved(); }; box.append(r); });
+    el.append(box); }
+  if (!list.length){ if (hl.length) return; el.innerHTML = `<div class="empty"><b>${saved.size?"No matches":"Nothing saved yet"}</b>${saved.size?"Try another word.":"Tap the bookmark on any idea to keep it here forever."}</div>`; return; }
   list.forEach(i => { if (!byId.has(i.id)) addIdea(Object.assign({}, i)); el.append(card(byId.get(i.id) || i)); });
 }
 $("#search").addEventListener("input", renderSaved);
@@ -1914,6 +1939,7 @@ applyLang(listenLang());
 function applyPiper(v){ ls.set("piperVoice", v); document.querySelectorAll("#piperSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v)); }
 applyPiper(piperVoice());
 if (!ls.get("vfvOn2", false)){ ls.set("vfvOn2", true); ls.set("videoFreeVoice", true); }
+$("#podT").checked = !!ls.get("podcast", false); $("#podT").addEventListener("change", e => ls.set("podcast", e.target.checked));
 $("#vfv").checked = !!ls.get("videoFreeVoice", true); $("#vfv").addEventListener("change", e => ls.set("videoFreeVoice", e.target.checked));
 let piperTry = 0;
 async function piperSample(){
@@ -2561,7 +2587,7 @@ function renderExam(){
 function finishExam(){
   clearInterval(exTick); stopSpeak();
   const unanswered = EX.qs.filter((q, j) => EX.a[j] == null).length; if (unanswered && !confirmInline()) return;
-  const qs = EX.qs.slice(0, EX.n); const right = qs.filter((q, j) => EX.a[j] === q.a).length; const score = Math.round(right / Math.max(1, qs.length) * 100);
+  const qs = EX.qs.slice(0, EX.n); const right = qs.filter((q, j) => EX.a[j] === q.a).length; const score = Math.round(right / Math.max(1, qs.length) * 100); addXP(Math.min(50, right * 2));
   const byD = {}; qs.forEach((q, j) => { byD[q.domain] = byD[q.domain] || [0, 0]; byD[q.domain][1]++; if (EX.a[j] === q.a) byD[q.domain][0]++; });
   EX.done = true; EX.score = score; EX.right = right;
   if (!EX.review && EX.chapter == null) qs.forEach((q, j) => { if (EX.a[j] !== q.a) revAdd(EX.cid || CK, q); });
@@ -2755,6 +2781,7 @@ Return only the voiceover text.${langRule}`, {fast:true})
       W.scripts[K] = out; const ks = Object.keys(W.scripts); if (ks.length > 150) ks.slice(0, ks.length - 150).forEach(k => delete W.scripts[k]); ls.set("vscripts", W.scripts); return out; })
     .catch(() => base);
 }
+setTimeout(() => { try { if (ls.get("videoFreeVoice", true) && !ls.get("piperReady", "") && !(navigator.connection && navigator.connection.saveData) && typeof piperBackground === "function") piperBackground(); } catch(e){} }, 9000);
 function piperBackground(){ if (piperBackground.on || !piperOn() || PV.ready) return; piperBackground.on = true;
   toast(AR() ? "جارٍ تنزيل صوتك المجاني غير المحدود في الخلفية (مرة واحدة)" : "Downloading your free unlimited voice in the background (one time, about 60 MB)");
   piperBuf("Ready.", SS.ctx()).then(() => toast(AR() ? "الصوت المجاني جاهز" : "Free unlimited voice ready. Next videos will use it.")).catch(() => { piperBackground.on = false; }); }
@@ -2810,10 +2837,11 @@ function wSlide(i){
      <button data-a="save" aria-pressed="${saved.has(i.id)}">${SV.bm}<span>Save</span></button>
      <button data-a="read">${WI.read}<span>Read</span></button>
      <button data-a="ask">${WI.ask}<span>Ask</span></button>
+     <button data-a="hl">${SV.bm}<span>Note line</span></button>
+     <button data-a="pod" aria-pressed="${!!ls.get("podcast", false)}">${WI.voice}<span>Autoplay</span></button>
      ${moveOf(i) ? `<button data-a="mission" aria-pressed="${missions.has(i.id)}">${SV.target}<span>Mission</span></button>` : ""}
      ${i.lesson ? `<button data-a="deep">${WI.read}<span>Deep dive</span></button>` : ""}
      <button data-a="lang"><b class="wlang">${videoAR(i) ? "EN" : "ع"}</b><span>${videoAR(i) ? "English" : "عربي"}</span></button>
-     <button data-a="voice">${WI.voice}<span>Voice</span></button>
    </div>
    <div class="wplay" aria-hidden="true">${SV.play}<b>Tap to play</b></div>
    <div class="wend"><button data-a="again">${WI.replay}Watch again</button><p>Swipe up for the next one</p></div>
@@ -2843,7 +2871,7 @@ async function wQuizShow(s){
     b.onclick = e => { e.stopPropagation(); if (box.dataset.done) return; box.dataset.done = "1";
       [...box.querySelectorAll(".wqo button")].forEach((x, k) => x.classList.add(k === q.a ? "ok" : k === j ? "no" : "dim"));
       const w = box.querySelector(".wqw"); w.textContent = (j === q.a ? "Correct! " : "Not quite. ") + q.why;
-      const sc = ls.get("quick_" + cid, {r:0, n:0}); sc.n++; if (j === q.a) sc.r++; else revAdd(cid, q); ls.set("quick_" + cid, sc); };
+      const sc = ls.get("quick_" + cid, {r:0, n:0}); sc.n++; if (j === q.a){ sc.r++; addXP(5); } else revAdd(cid, q); ls.set("quick_" + cid, sc); };
     box.querySelector(".wqo").append(b); });
 }
 function wFill(n){
@@ -2859,7 +2887,7 @@ function wStop(){
   try { SS.cancel(); } catch(e){} if (nativeSS) try { nativeSS.cancel(); } catch(e){}
   W.paused = false; document.querySelectorAll(".wslide.playing,.wslide.paused,.wslide.loading").forEach(s => s.classList.remove("playing","paused","loading"));
 }
-function wCount(i){ if (W.counted.has(i.id)) return; W.counted.add(i.id); state.opened[i.id] = Date.now(); markSeen(i.id); countRead(); }
+function wCount(i){ if (W.counted.has(i.id)) return; W.counted.add(i.id); addXP(10); state.opened[i.id] = Date.now(); markSeen(i.id); countRead(); }
 function wCaption(s, sents, k, frac){
   const cap = s.querySelector(".wcap"); const st = sents[k] || "";
   if (cap.dataset.k !== String(k)){ cap.dataset.k = k; cap.textContent = ""; st.split(/\s+/).forEach((w, j) => { if (j) cap.append(" "); const sp = document.createElement("span"); sp.textContent = w; cap.append(sp); }); cap.classList.remove("in"); void cap.offsetWidth; cap.classList.add("in"); }
@@ -2884,7 +2912,12 @@ async function wPlay(idx){
   const next = $("#wfeed").children[idx + 1];
   [1, 2].forEach(o => { const n2 = $("#wfeed").children[idx + o]; const ni = n2 && byId.get(n2.dataset.id); if (!ni) return;
     wScript(ni).then(t => { toonBoard(ni, t).catch(()=>{}); if (o === 1){ wPrefetch(t); const ps = picSet(ni, wSents(t)); picGet(ps.url(0), false).catch(()=>{}); } }).catch(()=>{}); });
-  const ended = () => { setTimeout(warm, 400); if (g !== W.gen) return; cancelAnimationFrame(W.raf); s.classList.remove("playing"); s.classList.add("ended"); bar.style.width = "100%"; wCount(i); };
+  const ended = () => { setTimeout(warm, 400); if (g !== W.gen) return; cancelAnimationFrame(W.raf); s.classList.remove("playing"); s.classList.add("ended"); bar.style.width = "100%"; wCount(i);
+    if (ls.get("podcast", false)) setTimeout(() => { if (g !== W.gen || tab !== "watch") return; const nx = $("#wfeed").children[idx + 1]; if (nx) nx.scrollIntoView({behavior:"smooth"}); }, 1200); };
+  try { if ("mediaSession" in navigator){ navigator.mediaSession.metadata = new MediaMetadata({title: i.title, artist: "Mind Stash", album: CATS[i.cat].full});
+    navigator.mediaSession.setActionHandler("play", () => { if (W.paused) wToggle(s); }); navigator.mediaSession.setActionHandler("pause", () => { if (!W.paused) wToggle(s); });
+    navigator.mediaSession.setActionHandler("nexttrack", () => { const nx = $("#wfeed").children[idx + 1]; if (nx) nx.scrollIntoView({behavior:"smooth"}); });
+    navigator.mediaSession.setActionHandler("seekforward", () => W.seek && W.seek(10)); navigator.mediaSession.setActionHandler("seekbackward", () => W.seek && W.seek(-10)); } } catch(e){}
   // audio engine: a timeline of parts you can pause, rewind and skip (natural voice in short parts, else the free phone voice, else the phone's own voice)
   const stage = s.querySelector(".wstage"); const hex = CATS[i.cat].hex; W.k = 0; W.kT0 = performance.now(); const T0 = performance.now();
   let board = sents.map((x, k) => toonGuess(x, k, i)); s.classList.add("toon");
@@ -3034,6 +3067,9 @@ $("#wfeed").addEventListener("click", e => {
   else if (a === "ask" && W.paused && W.item === i && W.sents && W.sents[W.k]){ const line = W.sents[W.k]; wStop(); chatCtx = i; go("talk");
     const box = $("#ask"); box.value = (AR() ? `في درس "${i.title}"، اشرح لي هذه الجملة بمثال: "${line}"` : `In "${i.title}", explain this part with an example: "${line}"`); box.dispatchEvent(new Event("input")); setTimeout(() => box.focus(), 300); }
   else if (a === "ask"){ wStop(); chatCtx = i; if (sample && (SR || glWanted())) openLive("What did you make of that one? Ask me anything about it."); else { go("talk"); } }
+  else if (a === "hl"){ const line = W.item === i && W.sents ? W.sents[W.k] : i.title; const hl = ls.get("hl", []); if (!hl.some(h => h.t === line)){ hl.unshift({t: line, title: i.title, id: i.id, at: Date.now()}); ls.set("hl", hl.slice(0, 500)); }
+    toast(AR() ? "حُفظت الجملة في ملاحظاتك (المحفوظات)" : "Line saved to your notes (Saved tab)"); }
+  else if (a === "pod"){ const on = !ls.get("podcast", false); ls.set("podcast", on); document.querySelectorAll('[data-a="pod"]').forEach(x => x.setAttribute("aria-pressed", on)); toast(on ? "Autoplay on: videos play one after another, like a podcast" : "Autoplay off"); }
   else if (a === "mission"){ acceptMission(i); b.setAttribute("aria-pressed", true); }
   else if (a === "voice"){ wStop(); openSettings(); }
   else if (a === "lang"){ const lo = ls.get("vlo", {}); lo[i.id] = videoAR(i) ? "en" : "ar"; const ks = Object.keys(lo); if (ks.length > 500) delete lo[ks[0]]; ls.set("vlo", lo);
