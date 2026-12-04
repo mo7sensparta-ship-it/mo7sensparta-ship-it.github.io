@@ -659,7 +659,7 @@ textarea,input[type=search],select{border-radius:14px!important}
 </div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="in">
-  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 98</small></h3>
+  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 99</small></h3>
   <b>Language · اللغة</b>
   <div class="seg" id="langPick"><button data-l="en">English</button><button data-l="ar">العربية</button></div>
   <b>Look</b>
@@ -3446,6 +3446,7 @@ async function arReader(i){
 }
 
 /* ---------- Watch: TikTok-style narrated video feed ---------- */
+if (!ls.get("lessonV4", false)){ ls.set("lessonV4", true); try { const sc = ls.get("vscripts", {}); Object.keys(sc).forEach(k => { if (/^(pmp|mba)-/.test(k)) delete sc[k]; }); ls.set("vscripts", sc); } catch(e){} }
 if (!ls.get("lessonV3", false)){ ls.set("lessonV3", true); try { const sc = ls.get("vscripts", {}); Object.keys(sc).forEach(k => { if (/^(pmp|mba)-/.test(k)) delete sc[k]; }); ls.set("vscripts", sc); } catch(e){} }
 if (!ls.get("arFix1", false)){ ls.set("arFix1", true); try { const sc = ls.get("vscripts", {}); Object.keys(sc).forEach(k => { if (/\|ar\b|\|ar\||[\u0600-\u06FF]/.test(k + "|" + sc[k].slice(0, 40))) delete sc[k]; }); ls.set("vscripts", sc); } catch(e){} }
 const W = {live:new Set(), ids:[], cur:-1, gen:0, src:null, paused:false, scripts:ls.get("vscripts", {}), obs:null, more:null, counted:new Set(), raf:0, nat:false};
@@ -3469,11 +3470,14 @@ async function wScript(i){
 Lesson (chapter "${i.lesson.chapter}" of the course "${i.lesson.course || "PMP in 30 days"}"): "${i.title}". Key points: ${i.lesson.points || i.title}.
 The learner is ${i.lesson.learner || "a working project manager studying for the PMP"}.
 - Open with a hook in one short sentence.
+- TEACH FROM ZERO, like a patient tutor to someone hearing this topic for the first time. Never use a term you have not explained yet: the first time any term, component or acronym appears, say plainly what it is, what it does, and why it matters.
+- If the topic has parts (components, elements, domains, steps, types, inputs, roles), name how many there are, then explain EACH one in turn: what it is, what it does in practice, and a one-line everyday example. Do not just list them.
+- Only after the learner understands the parts, show how they work together, then how to apply it.
 - Teach the concept clearly and correctly, in your own words, with one short realistic story from a real-world project or company, choosing a different industry each time (for example IT, healthcare, manufacturing, construction, energy, finance, retail, government).
 - Give any key definitions, formulas or steps exactly right, using the official terms of the course's standard (PMBOK Guide 8th edition and the current PMP Exam Content Outline for PMP; top business-school frameworks for the MBA).
 - Include what a real course or exam prep teaches about this point: the key inputs and outputs or tools where relevant, how it connects to the rest of the syllabus, one "exam tip" (how questions on this are worded and what the best answer usually is), and one common trap.
 ${deep ? "- Go deep: explain the theory, then walk through the exact method step by step (say every formula in words), then work one example with realistic numbers out loud, then name the common mistake people make.\n" : ""}- End with ${i.lesson.ending || '"Exam tip:" and one sharp tip on how this shows up in PMP questions'}.
-${deep ? "520 to 700" : "230 to 300"} words. Plain spoken language, short sentences, no lists, no emoji, no stage directions. Do not quote any book.
+${deep ? "650 to 850" : "320 to 420"} words. Plain spoken language, short sentences, no lists, no emoji, no stage directions. Do not quote any book.
 Return only the voiceover text.${langRule}`, {fast:fastOK})
     .then(r => { const t = (r.text || "").replace(/[*#_`]/g, "").replace(/\s+/g, " ").trim(); if (t.split(/\s+/).length < 60) throw new Error("too short"); const out = t; W.scripts[K] = out; const ks = Object.keys(W.scripts); if (ks.length > 200) ks.slice(0, ks.length - 200).forEach(k => delete W.scripts[k]); ls.set("vscripts", W.scripts); return out; })
     .catch(e => { delete wScript.p[K]; throw e; });
