@@ -659,7 +659,7 @@ textarea,input[type=search],select{border-radius:14px!important}
 </div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="in">
-  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 101</small></h3>
+  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 102</small></h3>
   <b>Language · اللغة</b>
   <div class="seg" id="langPick"><button data-l="en">English</button><button data-l="ar">العربية</button></div>
   <b>Look</b>
@@ -3503,7 +3503,7 @@ function piperBackground(){ if (piperBackground.on || !piperOn() || PV.ready) re
   toast(AR() ? "جارٍ تنزيل صوتك المجاني غير المحدود في الخلفية (مرة واحدة)" : "Downloading your free unlimited voice in the background (one time, about 60 MB)");
   piperBuf("Ready.", SS.ctx()).then(() => toast(AR() ? "الصوت المجاني جاهز" : "Free unlimited voice ready. Next videos will use it.")).catch(() => { piperBackground.on = false; }); }
 function withT(p, ms){ return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]); }
-function wSegs(sents){ const n = sents.length; const cuts = [0, Math.min(2, n), Math.min(6, n), Math.min(13, n), n].filter((x, k, a) => k === 0 || x > a[k - 1]); const out = []; for (let k = 1; k < cuts.length; k++) out.push([cuts[k - 1], cuts[k]]); return out; }
+function wSegs(sents){ const n = sents.length; const cuts = [0, Math.min(2, n), Math.min(6, n), Math.min(13, n)]; for (let c = 21; c < n; c += 8) cuts.push(c); cuts.push(n); const cs = cuts.filter((x, k, a) => k === 0 || x > a[k - 1]); const out = []; for (let k = 1; k < cs.length; k++) out.push([cs[k - 1], cs[k]]); return out; } // long deep dives come in steady parts, never one huge wait
 function wPrefetch(t){ const ss = wSents(t); const sg = wSegs(ss); if (SS.cloudOK() && sg[0]) SS.getBuf(ss.slice(sg[0][0], sg[0][1]).join(" "), VSTYLE).catch(()=>{}); }
 function wSents(t){ return (t.match(/[^.!?؟]+[.!?؟]+["”’]?|[^.!?؟]+$/g) || [t]).map(s => s.trim()).filter(Boolean); }
 function wPick(){
@@ -3717,7 +3717,7 @@ async function wPlay(idx){
     const waitMsg = !E.segs[n].buf && n > 0 ? setTimeout(() => { if (g === W.gen && E.tok === tk){ W.vbKeep = vb.textContent; vb.textContent = AR() ? "لحظة، الجزء التالي يجهز…" : "One moment, the next part is coming…"; } }, 700) : 0;
     let b; try { b = await getSeg(n); } catch(e){ clearTimeout(waitMsg); if (W.vbKeep){ vb.textContent = W.vbKeep; W.vbKeep = ""; } if (g !== W.gen || E.tok !== tk) return; return E.fail(n); }
     clearTimeout(waitMsg); if (W.vbKeep){ vb.textContent = W.vbKeep; W.vbKeep = ""; }
-    if (g !== W.gen || E.n !== n || E.tok !== tk) return; voiceGuard(); getSeg(n + 1).catch(()=>{}); if (E.kind !== "cloud") for (let q = 2; q <= (E.kind === "kokoro" && KV.mode === "main" ? 1 : 4); q++) if (E.segs[n + q]) getSeg(n + q).catch(()=>{});
+    if (g !== W.gen || E.n !== n || E.tok !== tk) return; voiceGuard(); getSeg(n + 1).catch(()=>{}); if (E.kind === "cloud" && E.segs[n + 2]) getSeg(n + 2).catch(()=>{}); if (E.kind !== "cloud") for (let q = 2; q <= (E.kind === "kokoro" && KV.mode === "main" ? 1 : 4); q++) if (E.segs[n + q]) getSeg(n + q).catch(()=>{});
     if ((vRate() !== 1 || ls.get("podcast", false)) && W.aud){ // speed change keeps natural pitch; car mode keeps playing with the screen off
       E.mode = W.mode = "aud"; const a = W.aud; if (!b._url) b._url = URL.createObjectURL(wavBlob(b)); E.src = {aud:true}; W.src = null; E.off = off;
       a.onended = () => { if (g === W.gen && E.mode === "aud" && E.n === n && E.tok === tk){ E.src = null; playAt(n + 1, 0); } };
