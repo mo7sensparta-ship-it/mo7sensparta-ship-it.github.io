@@ -656,7 +656,8 @@ async function piperWav(text){
   const vid = /[\u0600-\u06FF]/.test(text) && piperVoice() !== "off" ? "ar_JO-kareem-medium" : (piperVoice() === "ar_JO-kareem-medium" ? ls.get("piperVoice", "en_GB-alan-medium") : piperVoice()); const k = vid + "|" + text; if (PV.mem.has(k)) return PV.mem.get(k);
   const p = (async () => {
     const m = await piperMod();
-    if (PV.lastVid && PV.lastVid !== vid){ try { m.TtsSession._instance = null; } catch(e){} } // load the newly chosen voice instead of the old one
+    // the free voice engine keeps the first voice it loads for the whole session, so never let it read a language it wasn't loaded for
+    if (PV.lastVid && PV.lastVid !== vid){ if (/^ar_/.test(PV.lastVid) !== /^ar_/.test(vid)) throw new Error("voice language mismatch"); try { m.TtsSession._instance = null; } catch(e){} }
     PV.lastVid = vid;
     const blob = await m.predict({voiceId: vid, text}, pr => { if (pr && pr.total){ PV.pct = Math.round(pr.loaded / pr.total * 100); piperStatus("Downloading your free voice… " + PV.pct + "% (one time only)"); } });
     if (!PV.ready){ PV.ready = true; piperStatus("Free unlimited voice is ready on this phone."); ls.set("piperReady", vid); }
