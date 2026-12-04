@@ -552,7 +552,7 @@ nav.tabs .in{padding:6px}
   <b style="display:block">Natural phone voice (no daily limit)</b>
   <p class="note" style="margin-top:4px">A natural-sounding British man that runs on your phone. It takes over when Google's voice runs out. It downloads once (about 90 MB) and then works forever, even offline. Tap below to download it now.</p>
   <div class="row" style="margin:6px 0 4px"><button class="btn pri" id="kokTest" style="--c:#0C8A6E">Download and test the natural voice</button></div>
-  <p class="note" id="kokSt" style="margin:4px 0 14px">App version 59</p>
+  <p class="note" id="kokSt" style="margin:4px 0 14px">App version 60</p>
   <b style="display:block">Old backup voice (last resort)</b>
   <p class="note" style="margin-top:4px">When the natural AI voice reaches its free daily limit, the app switches to a man's voice that runs on your phone itself: free, unlimited, works offline. It downloads once (about 60 MB, best on Wi-Fi).</p>
   <div class="seg" id="piperSeg"><button data-v="en_US-ryan-medium">Ryan</button><button data-v="en_GB-alan-medium">Alan</button><button data-v="en_GB-northern_english_male-medium">Jack</button><button data-v="off">Off</button></div>
@@ -682,13 +682,26 @@ async function piperBuf(text, ctx){ const blob = await Promise.race([piperWav(te
 const KV = {p:null, failed:false, ready:!!ls.get("kokoroReady", 0)};
 function kokoroOn(){ return !KV.failed && typeof WebAssembly === "object" && ls.get("kokoroOff", false) !== true; }
 function kokSt(t){ const el = document.getElementById("kokSt"); if (el) el.textContent = t; const vb = document.querySelector(".wslide.playing .wvb"); if (vb && /natural phone voice|Downloading/.test(t)) vb.textContent = t; }
-function kokoroLoad(){ if (!KV.p){ KV.failed = false; const prog = {};
-    KV.p = import("https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm").then(m => m.KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", {dtype: "q8", device: "wasm", progress_callback: x => { if (x && x.file && x.total){ prog[x.file] = [x.loaded || 0, x.total]; const v = Object.values(prog); const L = v.reduce((a, b) => a + b[0], 0), T = v.reduce((a, b) => a + b[1], 0); if (T > 1e6) kokSt("Downloading the natural phone voice… " + Math.round(L / T * 100) + "% (one time only)"); } }}))
-    .then(t => { KV.ready = true; ls.set("kokoroReady", 1); kokSt("The natural phone voice is ready on this phone. Videos use it whenever Google's voice runs out."); return t; })
+// runs in a background worker so the app never freezes while the voice loads or speaks
+const KW_SRC = `import {KokoroTTS} from "https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm";
+let tts = null, loading = null;
+const load = () => loading || (loading = KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", {dtype: "q8", device: "wasm", progress_callback: x => { if (x && x.file && x.total) self.postMessage({type: "prog", file: x.file, loaded: x.loaded || 0, total: x.total}); }}).then(t => (tts = t)));
+self.onmessage = async e => { const {id, type, text, voice} = e.data;
+  try { await load(); if (type === "load"){ self.postMessage({id, ok: true}); return; }
+    const a = await tts.generate(text, {voice}); const pcm = a.audio || a.data; self.postMessage({id, ok: true, pcm, rate: a.sampling_rate || 24000}, [pcm.buffer]); }
+  catch(err){ loading = null; self.postMessage({id, ok: false, err: String(err && err.message || err)}); } };`;
+function kokWorker(){ if (KV.w) return KV.w; const w = new Worker(URL.createObjectURL(new Blob([KW_SRC], {type: "text/javascript"})), {type: "module"}); KV.w = w; KV.cb = new Map(); KV.id = 0; const prog = {};
+  w.onmessage = e => { const d = e.data; if (d.type === "prog"){ prog[d.file] = [d.loaded, d.total]; const v = Object.values(prog); const L = v.reduce((a, b) => a + b[0], 0), T = v.reduce((a, b) => a + b[1], 0); if (T > 1e6 && !KV.ready) kokSt("Downloading the natural phone voice… " + Math.round(L / T * 100) + "% (one time only)"); return; }
+    const cb = KV.cb.get(d.id); if (cb){ KV.cb.delete(d.id); d.ok ? cb.res(d) : cb.rej(new Error(d.err)); } };
+  w.onerror = e => { KV.failed = true; KV.cb.forEach(cb => cb.rej(new Error("worker"))); KV.cb.clear(); KV.w = null; kokSt("Couldn't start the natural voice on this phone."); };
+  return w; }
+function kokCall(msg){ return new Promise((res, rej) => { const id = ++KV.id; KV.cb.set(id, {res, rej}); kokWorker().postMessage(Object.assign({id}, msg)); }); }
+function kokoroLoad(){ if (!KV.p){ KV.failed = false;
+    KV.p = kokCall({type: "load"}).then(() => { KV.ready = true; ls.set("kokoroReady", 1); kokSt("The natural phone voice is ready on this phone. Videos use it whenever Google's voice runs out."); return true; })
     .catch(e => { KV.failed = true; KV.p = null; ls.set("kokoroReady", 0); kokSt("Couldn't download the natural voice: " + String(e && e.message || e).slice(0, 120) + ". Check your internet and tap again."); throw e; }); } return KV.p; }
-async function kokoroBuf(text, ctx){ if (/[\u0600-\u06FF]/.test(text)) throw new Error("kokoro has no Arabic");
-  const tts = await kokoroLoad(); const a = await tts.generate(text, {voice: ls.get("kokoroVoice", "bm_george")});
-  const pcm = a.audio || a.data; const b = ctx.createBuffer(1, pcm.length, a.sampling_rate || 24000); b.getChannelData(0).set(pcm); return b; }
+async function kokoroBuf(text, ctx){ if (/[؀-ۿ]/.test(text)) throw new Error("kokoro has no Arabic");
+  await kokoroLoad(); const d = await kokCall({type: "say", text, voice: ls.get("kokoroVoice", "bm_george")});
+  const b = ctx.createBuffer(1, d.pcm.length, d.rate); b.getChannelData(0).set(d.pcm); return b; }
 function kokoroBackground(){ if (kokoroBackground.on || !kokoroOn() || KV.ready) return; kokoroBackground.on = true; kokoroLoad().catch(() => { kokoroBackground.on = false; }); }
 /* ---------- Second natural voice: Groq (Orpheus), used when Gemini's free voice is used up ---------- */
 const GV = {mem:new Map()};
@@ -3065,7 +3078,7 @@ Return only the voiceover text.${langRule}`, {fast:true})
       W.scripts[K] = out; const ks = Object.keys(W.scripts); if (ks.length > 150) ks.slice(0, ks.length - 150).forEach(k => delete W.scripts[k]); ls.set("vscripts", W.scripts); return out; })
     .catch(() => base);
 }
-setTimeout(() => { try { kokoroBackground(); } catch(e){} }, 7000);
+setTimeout(() => { try { if (KV.ready) kokoroLoad().catch(()=>{}); } catch(e){} }, 15000);
 setTimeout(() => { try { if (false && ls.get("videoFreeVoice", true) && !ls.get("piperReady", "") && !(navigator.connection && navigator.connection.saveData) && typeof piperBackground === "function") piperBackground(); } catch(e){} }, 9000);
 function piperBackground(){ if (piperBackground.on || !piperOn() || PV.ready) return; piperBackground.on = true;
   toast(AR() ? "جارٍ تنزيل صوتك المجاني غير المحدود في الخلفية (مرة واحدة)" : "Downloading your free unlimited voice in the background (one time, about 60 MB)");
@@ -3236,7 +3249,8 @@ async function wPlay(idx){
   // audio engine: a timeline of parts you can pause, rewind and skip (natural voice in short parts, else the free phone voice, else the phone's own voice)
   const stage = s.querySelector(".wstage"); const hex = CATS[i.cat].hex; W.k = 0; W.kT0 = performance.now(); const T0 = performance.now();
   let board = sents.map((x, k) => toonGuess(x, k, i)); s.classList.add("toon");
-  const draw = () => { if (g !== W.gen) return; if (board && !W.paused){ const now = performance.now(); stage.innerHTML = toonFrame(board[Math.min(W.k, board.length - 1)], (now - W.kT0) / 1000, (now - T0) / 1000, hex); } W.draw = requestAnimationFrame(draw); };
+  let lastDraw = 0; const draw = () => { if (g !== W.gen) return; const now = performance.now(); const covered = s.querySelector(".wpic img.on");
+    if (board && !W.paused && !covered && now - lastDraw > 50){ lastDraw = now; stage.innerHTML = toonFrame(board[Math.min(W.k, board.length - 1)], (now - W.kT0) / 1000, (now - T0) / 1000, hex); } W.draw = requestAnimationFrame(draw); };
   cancelAnimationFrame(W.draw); draw();
   // real cartoon pictures: one per part of the story, faded in over the scene when ready
   picFlush(); let pics = picSet(i, sents); const pbox = s.querySelector(".wpic"); let shownPic = -1; const ready = new Set();
