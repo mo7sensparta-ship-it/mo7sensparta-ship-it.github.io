@@ -552,7 +552,7 @@ nav.tabs .in{padding:6px}
   <b style="display:block">Natural phone voice (no daily limit)</b>
   <p class="note" style="margin-top:4px">A natural-sounding British man that runs on your phone. It takes over when Google's voice runs out. It downloads once (about 90 MB) and then works forever, even offline. Tap below to download it now.</p>
   <div class="row" style="margin:6px 0 4px"><button class="btn pri" id="kokTest" style="--c:#0C8A6E">Download and test the natural voice</button></div>
-  <p class="note" id="kokSt" style="margin:4px 0 14px"></p>
+  <p class="note" id="kokSt" style="margin:4px 0 14px">App version 59</p>
   <b style="display:block">Old backup voice (last resort)</b>
   <p class="note" style="margin-top:4px">When the natural AI voice reaches its free daily limit, the app switches to a man's voice that runs on your phone itself: free, unlimited, works offline. It downloads once (about 60 MB, best on Wi-Fi).</p>
   <div class="seg" id="piperSeg"><button data-v="en_US-ryan-medium">Ryan</button><button data-v="en_GB-alan-medium">Alan</button><button data-v="en_GB-northern_english_male-medium">Jack</button><button data-v="off">Off</button></div>
@@ -3933,7 +3933,10 @@ $("#rateSeg").addEventListener("click", e => { const b = e.target.closest("butto
   try { history.replaceState(history.state, "", location.pathname + location.search); } catch(e){}
   if (n) setTimeout(() => toast(n === 1 ? "Free AI connected ✓" : n + " free AIs connected ✓"), 800); })();
 setKey(ls.get("aiKey", ""));
-if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+if ("serviceWorker" in navigator && location.protocol === "https:"){ const hadSW = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js", {updateViaCache: "none"}).then(r => { r.update().catch(()=>{}); document.addEventListener("visibilitychange", () => { if (!document.hidden) r.update().catch(()=>{}); }); }).catch(()=>{});
+  // when a new version arrives, switch to it straight away (once), so updates never need two restarts
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadSW && !sessionStorage.getItem("swReloaded")){ sessionStorage.setItem("swReloaded", "1"); location.reload(); } }); }
 }
 </script>
 </body>
