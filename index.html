@@ -549,7 +549,11 @@ nav.tabs .in{padding:6px}
   <b style="display:block">I speak to the app in</b>
   <p class="note" style="margin-top:4px">Pick the one that matches how you talk, so the app hears you more accurately.</p>
   <div class="seg" id="langSeg"><button data-l="en-US">English (US)</button><button data-l="en-GB">English (UK)</button><button data-l="ar-SA">العربية</button></div>
-  <b style="display:block">Unlimited free voice (backup)</b>
+  <b style="display:block">Natural phone voice (no daily limit)</b>
+  <p class="note" style="margin-top:4px">A natural-sounding British man that runs on your phone. It takes over when Google's voice runs out. It downloads once (about 90 MB) and then works forever, even offline. Tap below to download it now.</p>
+  <div class="row" style="margin:6px 0 4px"><button class="btn pri" id="kokTest" style="--c:#0C8A6E">Download and test the natural voice</button></div>
+  <p class="note" id="kokSt" style="margin:4px 0 14px"></p>
+  <b style="display:block">Old backup voice (last resort)</b>
   <p class="note" style="margin-top:4px">When the natural AI voice reaches its free daily limit, the app switches to a man's voice that runs on your phone itself: free, unlimited, works offline. It downloads once (about 60 MB, best on Wi-Fi).</p>
   <div class="seg" id="piperSeg"><button data-v="en_US-ryan-medium">Ryan</button><button data-v="en_GB-alan-medium">Alan</button><button data-v="en_GB-northern_english_male-medium">Jack</button><button data-v="off">Off</button></div>
   <div class="row" style="margin:6px 0 4px"><button class="btn" id="piperTest">Download and test</button></div>
@@ -677,8 +681,11 @@ async function piperBuf(text, ctx){ const blob = await Promise.race([piperWav(te
 /* ---------- Third voice: Kokoro, a natural-sounding free voice that runs on the phone (no account, no limit) ---------- */
 const KV = {p:null, failed:false, ready:!!ls.get("kokoroReady", 0)};
 function kokoroOn(){ return !KV.failed && typeof WebAssembly === "object" && ls.get("kokoroOff", false) !== true; }
-function kokoroLoad(){ if (!KV.p) KV.p = import("https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm").then(m => m.KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", {dtype: "q8", device: "wasm"}))
-    .then(t => { KV.ready = true; ls.set("kokoroReady", 1); return t; }).catch(e => { KV.failed = true; KV.p = null; ls.set("kokoroReady", 0); throw e; }); return KV.p; }
+function kokSt(t){ const el = document.getElementById("kokSt"); if (el) el.textContent = t; const vb = document.querySelector(".wslide.playing .wvb"); if (vb && /natural phone voice|Downloading/.test(t)) vb.textContent = t; }
+function kokoroLoad(){ if (!KV.p){ KV.failed = false; const prog = {};
+    KV.p = import("https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm").then(m => m.KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", {dtype: "q8", device: "wasm", progress_callback: x => { if (x && x.file && x.total){ prog[x.file] = [x.loaded || 0, x.total]; const v = Object.values(prog); const L = v.reduce((a, b) => a + b[0], 0), T = v.reduce((a, b) => a + b[1], 0); if (T > 1e6) kokSt("Downloading the natural phone voice… " + Math.round(L / T * 100) + "% (one time only)"); } }}))
+    .then(t => { KV.ready = true; ls.set("kokoroReady", 1); kokSt("The natural phone voice is ready on this phone. Videos use it whenever Google's voice runs out."); return t; })
+    .catch(e => { KV.failed = true; KV.p = null; ls.set("kokoroReady", 0); kokSt("Couldn't download the natural voice: " + String(e && e.message || e).slice(0, 120) + ". Check your internet and tap again."); throw e; }); } return KV.p; }
 async function kokoroBuf(text, ctx){ if (/[\u0600-\u06FF]/.test(text)) throw new Error("kokoro has no Arabic");
   const tts = await kokoroLoad(); const a = await tts.generate(text, {voice: ls.get("kokoroVoice", "bm_george")});
   const pcm = a.audio || a.data; const b = ctx.createBuffer(1, pcm.length, a.sampling_rate || 24000); b.getChannelData(0).set(pcm); return b; }
@@ -1985,6 +1992,9 @@ $("#piperSeg").addEventListener("click", e => { const b = e.target.closest("butt
   if (PV.testSrc){ try { PV.testSrc.stop(); } catch(e){} PV.testSrc = null; } piperTry++;
   if (b.dataset.v !== "off") piperSample(); });
 $("#piperTest").addEventListener("click", piperSample);
+$("#kokTest").addEventListener("click", async () => { const b = $("#kokTest"); b.disabled = true; kokSt(KV.ready ? "Loading the voice…" : "Starting the download… keep the app open.");
+  try { const c = SS.ctx(); try { SS.cancel(); } catch(e){} const buf = await kokoroBuf("Hello. This is your new natural voice. It runs on your phone, it never runs out, and it works offline.", c); const src = c.createBufferSource(); src.buffer = buf; src.connect(c.destination); src.start(); kokSt("The natural phone voice is ready. This is how it sounds."); }
+  catch(e){} b.disabled = false; });
 document.querySelectorAll("#langPick button").forEach(b => { b.setAttribute("aria-pressed", b.dataset.l === ls.get("lang", "en")); b.onclick = () => setLang(b.dataset.l); });
 arInit();
 $("#langSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (b){ ls.set("srLangSet", true); applyLang(b.dataset.l); toast("Got it. I'll listen for " + b.textContent + "."); } });
