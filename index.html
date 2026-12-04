@@ -659,7 +659,7 @@ textarea,input[type=search],select{border-radius:14px!important}
 </div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="in">
-  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 97</small></h3>
+  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 98</small></h3>
   <b>Language · اللغة</b>
   <div class="seg" id="langPick"><button data-l="en">English</button><button data-l="ar">العربية</button></div>
   <b>Look</b>
@@ -808,6 +808,7 @@ async function piperWav(text){
 async function piperBuf(text, ctx){ const blob = await Promise.race([piperWav(text), new Promise((_, rej) => setTimeout(() => { if (!PV.ready) PV.failed = true; rej(new Error("piper timeout")); }, PV.ready ? 25000 : 180000))]); const ab = await blob.arrayBuffer(); return await new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)); }
 /* ---------- Third voice: Kokoro, a natural-sounding free voice that runs on the phone (no account, no limit) ---------- */
 const KV = {p:null, failed:false, ready:!!ls.get("kokoroReady", 0)};
+ls.set("kokMain", false); KV.mode = "worker";
 if (!ls.get("kokWorkerRetry", false)){ ls.set("kokWorkerRetry", true); ls.set("kokMain", false); }
 function kokoroOn(){ return !KV.failed && typeof WebAssembly === "object" && ls.get("kokoroOff", false) !== true; }
 function kokSt(t){ const el = document.getElementById("kokSt"); if (el) el.textContent = t; const vb = document.querySelector(".wslide.playing .wvb"); if (vb && /^Downloading/.test(t)) vb.textContent = t; }
@@ -832,7 +833,7 @@ async function kokMainLoad(){ const m = await import(KOK_URL); const prog = {};
 function kokWorkerLoad(){ return new Promise((res, rej) => { const p = kokCall({type: "load"}); p.then(res, rej);
   const wd = setInterval(() => { if (Date.now() - (KV.act || 0) > 45000){ clearInterval(wd); rej(new Error("worker stalled")); } }, 3000); p.finally(() => clearInterval(wd)).catch(()=>{}); }); }
 function kokoroLoad(){ if (!KV.p){ KV.failed = false;
-    KV.p = (ls.get("kokMain", false) ? kokMainLoad() : kokWorkerLoad().catch(e => { try { KV.w && KV.w.terminate(); } catch(x){} KV.w = null; ls.set("kokMain", true); kokSt("Trying another way to load the voice…"); return kokMainLoad(); })).then(() => { KV.ready = true; ls.set("kokoroReady", 1); kokSt("Phone voice ready ✓"); return true; })
+    KV.p = kokWorkerLoad().catch(e => { try { KV.w && KV.w.terminate(); } catch(x){} KV.w = null; throw e; }).then(() => { KV.ready = true; ls.set("kokoroReady", 1); kokSt("Phone voice ready ✓"); return true; })
     .catch(e => { KV.failed = true; setTimeout(() => { KV.failed = false; }, 120000); KV.p = null; ls.set("kokoroReady", 0); ls.set("kokMain", false); kokSt("Couldn't download the natural voice: " + String(e && e.message || e).slice(0, 120) + ". Check your internet and tap again."); throw e; }); } return KV.p; }
 async function kokoroBuf(text, ctx){ if (/[؀-ۿ]/.test(text)) throw new Error("kokoro has no Arabic");
   await kokoroLoad();
@@ -3679,7 +3680,7 @@ async function wPlay(idx){
   { const perL = Math.max(1, Math.ceil(sents.length / 20)), nL = Math.ceil(sents.length / perL); vis = {per: perL, n: nL, boards: Array.from({length: nL}, (_, q) => vbNorm(vbLocal(i, sents.slice(q * perL, q * perL + perL).join(" "), q), i))}; }
   visDirect(i, sents).then(v => { if (g !== W.gen || !v || !v.boards || !v.boards.length) return; vis = v; vGi = -1; });
   let lastDraw = 0; const draw = () => { if (g !== W.gen) return; const now = performance.now();
-    const busy = now - vT0 < 3800 || (W.revAt || []).some(x => x != null && now - x < 900); if (!W.paused && now - lastDraw > (busy ? 45 : 400)){ lastDraw = now; const per = vis ? vis.per : perF; const gi = Math.floor((W.k || 0) / per); if (gi !== vGi){ prevB = W.curBoard || null; vGi = gi; vT0 = now; }
+    const busy = now - vT0 < 3800 || (W.revAt || []).some(x => x != null && now - x < 900); if (!W.paused && now - lastDraw > (busy ? 66 : 500)){ lastDraw = now; const per = vis ? vis.per : perF; const gi = Math.floor((W.k || 0) / per); if (gi !== vGi){ prevB = W.curBoard || null; vGi = gi; vT0 = now; }
       const b = vis && vis.boards.length ? vis.boards[Math.min(gi, vis.boards.length - 1)] : vbFallback(i, sents, 0, per); W.curBoard = b; W.curItem = i;
       const nIt = (b.items || []).length; const within = (W.k || 0) - gi * per; const prog = Math.max(0, Math.min(1, (within + Math.max(0, Math.min(1, W.frac || 0))) / per));
       if (W.revB !== b){ W.revB = b; W.revAt = []; } const shown = nIt ? Math.min(nIt, 1 + Math.floor(prog * nIt * 1.05)) : 0; for (let q = 0; q < shown; q++) if (W.revAt[q] == null) W.revAt[q] = now;
