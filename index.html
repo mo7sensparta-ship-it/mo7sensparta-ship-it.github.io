@@ -301,8 +301,8 @@ html.snap{scroll-snap-type:y mandatory}
 .round.send{background:var(--ink);color:var(--bg)}
 .round.mic.on{background:var(--ppl);color:#fff;animation:pulse 1.2s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--ppl) 25%,transparent)}}
-.toggle{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--mute);height:44px}
-.toggle input{width:20px;height:20px;accent-color:var(--ink)}
+.toggle{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--mute);min-height:44px;padding:6px 0;line-height:1.35}
+.toggle input{width:20px;height:20px;accent-color:var(--ink);flex:none}
 .talkcard{border-radius:22px;padding:18px;background:var(--ink);color:var(--bg);display:flex;gap:14px;align-items:center;cursor:pointer;width:100%;text-align:left;margin-top:18px}
 .talkcard svg{width:34px;height:34px;flex:none}
 .talkcard b{display:block;font:800 18px/1.2 Archivo,sans-serif}
