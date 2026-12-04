@@ -659,7 +659,7 @@ textarea,input[type=search],select{border-radius:14px!important}
 </div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="in">
-  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 99</small></h3>
+  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 100</small></h3>
   <b>Language · اللغة</b>
   <div class="seg" id="langPick"><button data-l="en">English</button><button data-l="ar">العربية</button></div>
   <b>Look</b>
@@ -3446,6 +3446,7 @@ async function arReader(i){
 }
 
 /* ---------- Watch: TikTok-style narrated video feed ---------- */
+if (!ls.get("lessonV5", false)){ ls.set("lessonV5", true); try { const sc = ls.get("vscripts", {}); Object.keys(sc).forEach(k => { if (/^(pmp|mba)-/.test(k)) delete sc[k]; }); ls.set("vscripts", sc); } catch(e){} }
 if (!ls.get("lessonV4", false)){ ls.set("lessonV4", true); try { const sc = ls.get("vscripts", {}); Object.keys(sc).forEach(k => { if (/^(pmp|mba)-/.test(k)) delete sc[k]; }); ls.set("vscripts", sc); } catch(e){} }
 if (!ls.get("lessonV3", false)){ ls.set("lessonV3", true); try { const sc = ls.get("vscripts", {}); Object.keys(sc).forEach(k => { if (/^(pmp|mba)-/.test(k)) delete sc[k]; }); ls.set("vscripts", sc); } catch(e){} }
 if (!ls.get("arFix1", false)){ ls.set("arFix1", true); try { const sc = ls.get("vscripts", {}); Object.keys(sc).forEach(k => { if (/\|ar\b|\|ar\||[\u0600-\u06FF]/.test(k + "|" + sc[k].slice(0, 40))) delete sc[k]; }); ls.set("vscripts", sc); } catch(e){} }
@@ -3470,8 +3471,8 @@ async function wScript(i){
 Lesson (chapter "${i.lesson.chapter}" of the course "${i.lesson.course || "PMP in 30 days"}"): "${i.title}". Key points: ${i.lesson.points || i.title}.
 The learner is ${i.lesson.learner || "a working project manager studying for the PMP"}.
 - Open with a hook in one short sentence.
-- TEACH FROM ZERO, like a patient tutor to someone hearing this topic for the first time. Never use a term you have not explained yet: the first time any term, component or acronym appears, say plainly what it is, what it does, and why it matters.
-- If the topic has parts (components, elements, domains, steps, types, inputs, roles), name how many there are, then explain EACH one in turn: what it is, what it does in practice, and a one-line everyday example. Do not just list them.
+- TEACH FROM ZERO, like a patient tutor to someone hearing this topic for the first time. Never use a term you have not explained yet: the first time any term, component or acronym appears, say plainly what it is, what it does, why it matters, and how a project manager actually manages or handles it in practice (the concrete actions, tools or documents used).
+- If the topic has parts (components, elements, domains, steps, types, inputs, roles), name how many there are, then explain EACH one in turn: what it is, what it does in practice, how you manage it (what you actually do about it on a project), and a one-line everyday example. Do not just list them, and do not skip any of them.
 - Only after the learner understands the parts, show how they work together, then how to apply it.
 - Teach the concept clearly and correctly, in your own words, with one short realistic story from a real-world project or company, choosing a different industry each time (for example IT, healthcare, manufacturing, construction, energy, finance, retail, government).
 - Give any key definitions, formulas or steps exactly right, using the official terms of the course's standard (PMBOK Guide 8th edition and the current PMP Exam Content Outline for PMP; top business-school frameworks for the MBA).
