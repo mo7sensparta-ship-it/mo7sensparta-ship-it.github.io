@@ -557,6 +557,12 @@ body.capoff .wslide.toon .wcap{display:none}
 .wslide.toon .wcap{bottom:calc(env(safe-area-inset-bottom) + 126px)!important;left:calc(50% - 34px)!important;max-width:min(70%,290px)}
 .wslide.toon .wt{top:calc(env(safe-area-inset-top) + 82px)!important;font-size:17px!important;padding:6px 12px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wslide.toon .wexp{top:calc(env(safe-area-inset-top) + 140px)}
+/* text blends into the screen: no boxes or strips, just clean type */
+.wslide.toon .wt{background:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:0 2px!important;color:#14141c!important;font-weight:900}
+.wslide.toon .wvb{background:none!important;padding:0 2px!important;color:#6b7080!important;font-weight:700}
+.wslide.toon .wtime{background:none!important;color:#6b7080!important}
+.wslide.toon .wcap{background:none!important;border:0!important;box-shadow:none!important;color:#14141c!important;text-shadow:none!important}
+.wslide.toon .wcap span.now{background:none!important;color:var(--accent)!important;padding:0!important}
 details.dash{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:2px 14px 10px}
 textarea,input[type=search],select{border-radius:14px!important}
 </style>
@@ -653,7 +659,7 @@ textarea,input[type=search],select{border-radius:14px!important}
 </div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="in">
-  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 96</small></h3>
+  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 97</small></h3>
   <b>Language · اللغة</b>
   <div class="seg" id="langPick"><button data-l="en">English</button><button data-l="ar">العربية</button></div>
   <b>Look</b>
@@ -3843,7 +3849,7 @@ $("#wfeed").addEventListener("click", e => {
   if (!b){
     const idx = [...$("#wfeed").children].indexOf(s); const r = s.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width;
     const playingHere = idx === W.cur && (s.classList.contains("playing") || s.classList.contains("paused")) && !s.classList.contains("loading");
-    if (playingHere && W.seek && (x < 0.33 || x > 0.67)){ let d = x < 0.33 ? -10 : 10; if (document.documentElement.dir === "rtl") d = -d;
+    if (playingHere && W.seek && (x < 0.33 || x > 0.67)){ const d = x < 0.33 ? -10 : 10; // left side always goes back, right side forward, in every language
       if (W.paused) wToggle(s); W.seek(d); const sk = s.querySelector(".wseek"); sk.textContent = d < 0 ? "⟲ 10s" : "10s ⟳"; sk.style.left = x < 0.33 ? "16px" : "auto"; sk.style.right = x > 0.67 ? "84px" : "auto"; sk.classList.add("on"); clearTimeout(sk._t); sk._t = setTimeout(() => sk.classList.remove("on"), 600); return; }
     wToggle(s); return; }
   const a = b.dataset.a;
