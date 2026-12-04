@@ -303,6 +303,16 @@ html.snap{scroll-snap-type:y mandatory}
 @keyframes pulse{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--ppl) 25%,transparent)}}
 .toggle{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--mute);min-height:44px;padding:6px 0;line-height:1.35}
 .toggle input{width:20px;height:20px;accent-color:var(--ink);flex:none}
+.qa{display:flex;gap:8px;overflow-x:auto;margin:14px 0 4px;padding-bottom:2px;scrollbar-width:none}.qa::-webkit-scrollbar{display:none}
+.qa button{flex:none;display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:13.5px;color:var(--ink);white-space:nowrap}
+.qa button b{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:10px;background:var(--c,#0C8A6E);color:#fff;font-size:11.5px;padding:0 5px}
+.nxt{border-radius:20px;background:var(--card);border:1px solid var(--line);padding:6px;margin-top:14px;box-shadow:0 10px 26px -18px rgb(0 0 0/.35)}
+.nxt h3{margin:8px 10px 4px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.nxt button{width:100%;display:flex;align-items:center;gap:12px;padding:12px 10px;border-radius:14px;text-align:start;color:var(--ink)}
+.nxt button:active{background:var(--soft)}
+.nxt i{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;font-style:normal;font:900 13px Archivo,sans-serif;background:var(--c)}
+.nxt b{display:block;font-size:15px}.nxt small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.nxt .go{margin-inline-start:auto;color:var(--mute);font-size:20px}
 .talkcard{border-radius:22px;padding:18px;background:var(--ink);color:var(--bg);display:flex;gap:14px;align-items:center;cursor:pointer;width:100%;text-align:left;margin-top:18px}
 .talkcard svg{width:34px;height:34px;flex:none}
 .talkcard b{display:block;font:800 18px/1.2 Archivo,sans-serif}
@@ -450,6 +460,7 @@ nav.tabs .in{padding:6px}
     <div class="logo"><span class="mark"><i></i><i></i><i></i><i></i></span>Mind Stash</div>
     <span class="sp"></span>
     <span class="streak" id="streak" title="Days in a row"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.5-5 .2 2 1 3 2 3.5C11 9 11 5 12 2z"/></svg><span>0</span></span>
+    <button class="ib" id="findBtn" aria-label="Search" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></button>
     <button class="ib" id="setBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="ib" id="themeBtn" aria-label="Light or dark mode" title="Light or dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
     <button class="ib" id="freshBtn" hidden aria-label="Write fresh ideas now" title="Write fresh ideas now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg></button>
     <button class="ib" id="helpBtn" aria-label="Install and notifications" title="Install and notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M12 8v7M9 12.5l3 3 3-3"/></svg></button>
@@ -554,7 +565,7 @@ nav.tabs .in{padding:6px}
   <div class="row" style="margin:6px 0 4px"><button class="btn pri" id="kokTest" style="--c:#0C8A6E">Download and test the natural voice</button></div>
   <p class="note" style="margin:8px 0 4px">Pick the voice you like best. Tap one to hear it:</p>
   <div class="pgrid" id="kokVoices" style="margin-bottom:6px"></div>
-  <p class="note" id="kokSt" style="margin:4px 0 14px">App version 62</p>
+  <p class="note" id="kokSt" style="margin:4px 0 14px">App version 63</p>
   <b style="display:block">Old backup voice (last resort)</b>
   <p class="note" style="margin-top:4px">When the natural AI voice reaches its free daily limit, the app switches to a man's voice that runs on your phone itself: free, unlimited, works offline. It downloads once (about 60 MB, best on Wi-Fi).</p>
   <div class="seg" id="piperSeg"><button data-v="en_US-ryan-medium">Ryan</button><button data-v="en_GB-alan-medium">Alan</button><button data-v="en_GB-northern_english_male-medium">Jack</button><button data-v="off">Off</button></div>
@@ -995,6 +1006,29 @@ function leagueHTML(){ const rows = league(); const me = rows.findIndex(r => r.m
    <div class="mis"><div class="t">${me <= 3 ? "You're in the top 3. Keep it up! 🏆" : `You're #${me}. Watch lessons and answer checks to climb.`}</div>
    <div class="f" style="margin-top:8px">${rows.map((r, k) => `<div style="display:flex;justify-content:space-between;padding:5px 8px;border-radius:8px;${r.me ? "background:var(--soft);font-weight:800" : ""}"><span>${k + 1}. ${esc(r.nm)}</span><span>${r.xp} XP</span></div>`).join("")}</div>
    <p class="note" style="margin-top:6px">Practice league: you race friendly AI rivals. +10 XP per video, +5 per right answer, up to +50 per test. Resets every Saturday.</p></div>`; }
+/* ---------- smart next step: what to do now, in one tap ---------- */
+function courseSnap(k){ const keep = CK; useCourse(k); const d = courseDay(), co = CR(); const day = Math.min(d, CN()); const L = dayLessons(day); const left = L.filter(i => !lessonDone(i.id));
+  const P = planInfo(); const fc = ls.get("fc_" + k, []).filter(c => !c.due || c.due <= Date.now()).length; const snap = {k, co, started: !!course.start || P.done > 0, next: left[0] || null, leftToday: left.length, today: L.length, done: P.done, total: P.total, behind: Math.max(0, P.target - P.done), finished: d > CN(), due: revDue(k).length + fc, mins: P.mins};
+  useCourse(keep); return snap; }
+function nextStepItems(){ const out = []; const h = new Date().getHours();
+  ["pmp", "mba"].forEach(k => { const c = courseSnap(k);
+    if (!c.started) out.push({id: "start:" + k, c: c.co.color, ic: c.co.short, t: "Start " + c.co.title, s: c.co.plan + "-day plan · about " + c.mins + " min a day", w: 1});
+    else if (c.finished) out.push({id: "exam:" + k, c: c.co.color, ic: c.co.short, t: c.co.short + ": all lessons done", s: "Take the final exam", w: 3});
+    else if (c.next) out.push({id: "go:" + k, c: c.co.color, ic: c.co.short, t: "Continue " + c.co.short + ": " + (c.next.title || "").slice(0, 46), s: (c.today - c.leftToday) + " of " + c.today + " done today" + (c.behind ? " · " + c.behind + " behind plan" : " · on plan"), w: 5});
+    else out.push({id: "go:" + k, c: c.co.color, ic: c.co.short, t: c.co.short + ": today's lessons done ✓", s: "Get ahead with tomorrow's", w: 0});
+    if (c.due) out.push({id: "cards:" + k, c: "#0C8A6E", ic: c.due > 99 ? "99+" : String(c.due), t: "Review " + c.due + " " + c.co.short + " card" + (c.due > 1 ? "s" : ""), s: "Due now: about " + Math.max(1, Math.round(c.due / 6)) + " min", w: 4}); });
+  const yest = Object.values(COURSES).some(co => co.lessons.some(L => lessonDone(L.id) && dkey(new Date(state.opened[L.id])) !== dkey()));
+  if (yest && ls.get("warmDay", "") !== dkey()) out.push({id: "warm", c: "#E85D12", ic: "2′", t: "2-minute warm-up", s: "3 questions on your last lessons", w: 2});
+  if (h >= 20) out.push({id: "night", c: "#3730A3", ic: "☾", t: "Bedtime review", s: "A calm recap of today's lessons", w: 3});
+  return out.sort((a, b) => b.w - a.w).slice(0, 4); }
+function nextStepHTML(){ const it = nextStepItems(); if (!it.length) return "";
+  return `<div class="nxt"><h3>Your next step</h3>${it.map(x => `<button data-nx="${x.id}" style="--c:${x.c}"><i>${esc(x.ic)}</i><span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span><span class="go">›</span></button>`).join("")}</div>`; }
+function nextStepGo(id){ const [a, k] = id.split(":");
+  if (a === "start" || a === "exam"){ useCourse(k); go("course"); renderCourse(); return; }
+  if (a === "go"){ useCourse(k); if (!course.start){ course.start = dkey(); saveCourse(); } const d = Math.min(courseDay(), CN()); const L = dayLessons(d); const f = L.find(i => !lessonDone(i.id)) || dayLessons(Math.min(d + 1, CN()))[0] || L[0]; watchFrom(f, (L.includes(f) ? L : dayLessons(Math.min(d + 1, CN()))).map(i => i.id)); return; }
+  if (a === "cards"){ useCourse(k); toolCards(); return; }
+  if (a === "warm"){ ls.set("warmDay", dkey()); useCourse(courseSnap("pmp").started ? "pmp" : "mba"); toolWarm(); return; }
+  if (a === "night") toolNight(); }
 function renderMore(){
   const v = $("#vMore"); const nOpen = [...missions.values()].filter(m => m.status === "open").length;
   v.innerHTML = `<div class="hello"><h1>More</h1><p>Everything else, tidied away.</p></div><div class="pgrid big2" style="margin-bottom:14px">
@@ -1019,11 +1053,12 @@ function renderToday(){
   const dayNames = ["S","M","T","W","T","F","S"]; const wkL = []; for (let k = 6; k >= 0; k--){ const d = new Date(); d.setDate(d.getDate()-k); wkL.push(dayNames[d.getDay()]); }
   v.innerHTML = `<div class="hero"><div class="hero-bg"></div>
    <div class="hello"><p class="date">${new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}</p><h1>${hi}.</h1><p>${readsToday ? `You've read ${readsToday} idea${readsToday>1?"s":""} today. Keep the streak alive.` : "One idea a day, used, beats a hundred skimmed."}</p></div>
-   <div class="stats"><div class="st s1"><b>${streak()}</b><span>day streak</span></div><div class="st s2"><b>${total}</b><span>ideas read</span></div><div class="st s3"><b>${done}</b><span>missions done</span></div></div>
+   <div class="stats"><div class="st s1"><b>${streak()}</b><span>day streak</span></div><div class="st s2"><b>${Object.values(COURSES).reduce((a, co) => a + co.lessons.filter(L => lessonDone(L.id)).length, 0)}</b><span>lessons done</span></div><div class="st s3"><b>${Object.values(COURSES).reduce((a, co) => a + co.lessons.filter(L => lessonDone(L.id) && dkey(new Date(state.opened[L.id])) === dkey()).length, 0)}</b><span>lessons today</span></div></div>
    <div class="week" aria-label="Last 7 days">${wk.map((x,n) => `<div><i class="${x?"on":""}"></i><small>${wkL[n]}</small></div>`).join("")}</div></div>
 
-  <button class="talkcard" id="talkCard"><span class="miniorb"></span><div><b>Something on your mind?</b><span>Talk it through out loud. Someone talked down to you, a hard conversation, a bad day…</span></div></button>
-  <button class="talkcard" id="watchCard" style="background:linear-gradient(120deg,#D2306A,#5B45C2);color:#fff"><span class="miniorb" style="background:#fff3;display:grid;place-items:center">${SV.play}</span><div><b>Watch instead of reading</b><span style="color:#fff;opacity:.85">Swipe through ideas as short videos, told out loud.</span></div></button>
+  ${nextStepHTML()}
+  <div class="qa"><button id="watchCard">▶ Watch</button><button id="talkCard">🎙 Talk it through</button><button data-qa="search">🔎 Search</button><button data-qa="night">🌙 Bedtime review</button><button data-qa="saved">🔖 Saved</button></div>
+  <button hidden class="talkcard" style="background:linear-gradient(120deg,#D2306A,#5B45C2);color:#fff"><span class="miniorb" style="background:#fff3;display:grid;place-items:center">${SV.play}</span><div><b>Watch instead of reading</b><span style="color:#fff;opacity:.85">Swipe through ideas as short videos, told out loud.</span></div></button>
   <div id="resume"></div>
   <div id="checks"></div>
   <div class="sec">Today's idea<small>Your daily pick</small></div>
@@ -1041,6 +1076,8 @@ function renderToday(){
     if (!seen.size) ["celeste_headlee_10_ways_to_have_a_better_conversation", "chris_voss_never_split_the_difference", "susan_david_the_gift_and_power_of_emotional_courage"].forEach(s => add(TALKS.find(x => x.s === s), "A great place to start"));
     if (!ts.children.length){ ts.previousElementSibling.hidden = true; ts.hidden = true; } }
   $("#moreBtn").onclick = () => go("feed");
+  v.querySelectorAll("[data-qa]").forEach(b => b.onclick = () => { const k = b.dataset.qa; if (k === "search") toolSearch(); else if (k === "night") toolNight(); else go(k); });
+  v.querySelectorAll("[data-nx]").forEach(b => b.onclick = () => nextStepGo(b.dataset.nx));
   $("#talkCard").onclick = () => go("talk");
   $("#watchCard").onclick = () => go("watch");
   const lastId = Object.entries(state.opened).sort((a,b) => b[1]-a[1]).map(x => x[0]).find(id => byId.has(id));
@@ -2772,14 +2809,15 @@ function courseCard(k){
 function renderCourse(){
   const v = $("#vCourse"); const d = courseDay(); const done = CL().filter(L => lessonDone(L.id)).length;
   const co = CR();
-  v.innerHTML = `<div class="hello"><h1>${esc(co.title)}</h1><p>${esc(co.intro)}</p><p hidden>90 one-minute cartoon lessons, roughly 2 hours of video in total. Scroll it like TikTok: watch 3 a day, or binge as many as you like in one go. A quick PMP question pops up after every day's lessons, a full test after each chapter, and a mock exam at the end. It covers the PMBOK Guide 8th edition structure (the six principles, the seven performance domains: governance, scope, schedule, finance, stakeholders, resources and risk, and the five focus areas) plus agile and hybrid delivery. It's matched to the 2026 PMP exam: People 33%, Process 41%, Business Environment 26%, with about 40% predictive and 60% agile or hybrid scenarios.</p></div>
+  v.innerHTML = `<div class="hello"><h1>${esc(co.title)}</h1><details><summary class="note" style="cursor:pointer">About this course</summary><p>${esc(co.intro)}</p></details><p hidden>90 one-minute cartoon lessons, roughly 2 hours of video in total. Scroll it like TikTok: watch 3 a day, or binge as many as you like in one go. A quick PMP question pops up after every day's lessons, a full test after each chapter, and a mock exam at the end. It covers the PMBOK Guide 8th edition structure (the six principles, the seven performance domains: governance, scope, schedule, finance, stakeholders, resources and risk, and the five focus areas) plus agile and hybrid delivery. It's matched to the 2026 PMP exam: People 33%, Process 41%, Business Environment 26%, with about 40% predictive and 60% agile or hybrid scenarios.</p></div>
+   <div class="qa" id="cQuick">${[["warm","⚡ Warm-up"],["cards","🃏 Flashcards" + (() => { const n = ls.get("fc_" + co.key, []).filter(c => !c.due || c.due <= Date.now()).length + revDue(co.key).length; return n ? ` <b style="--c:${co.color}">${n}</b>` : ""; })()],["drill","🧮 Drills"],["cheat","📄 Cheat sheet"],["teach","🗣 Teach it back"],["work","💼 Work mode"],["interview","🎤 Interview"]].map(([k, t]) => `<button data-tool="${k}">${t}</button>`).join("")}</div>
    <div class="seg" id="modeSeg" style="margin-top:16px"><button data-m="scroll" aria-pressed="${!course.deep}">Scroll mode</button><button data-m="deep" aria-pressed="${!!course.deep}">Deep mode</button></div>
-   <p class="note" style="margin:0 0 4px">${course.deep ? "Deep mode: each lesson's video, then its deep dive: the theory, the step-by-step method with formulas, a worked example, practice problems you solve and get checked, a mini case and discussion questions, plus a graded case assignment per chapter. The closest this gets to doing the real thing." : "Scroll mode: the videos, quick questions and tests. Switch to Deep mode for readings, worked examples, cases and graded assignments."}</p>
-   ${dashHTML()}
+   <p class="note" style="margin:0 0 4px">${course.deep ? "Deep mode: every lesson plus theory, worked examples, practice problems and a case." : "Scroll mode: short lessons you swipe through like TikTok."}</p>
    <button class="btn pri" id="cGo" style="--c:${co.color};width:100%;justify-content:center;margin-top:14px;height:52px">${d > CN() ? "Review any lesson below" : done ? "Continue: watch today's lessons" : "Start the course"}</button>
    ${(() => { const n = ls.get("rev_" + co.key, []).length, due = revDue(co.key).length; return n ? `<button class="btn${due ? " pri" : ""}" id="cReview" style="width:100%;justify-content:center;margin-top:10px;--c:${co.color}">${due ? `Review due today: ${due} question${due > 1 ? "s" : ""}` : `Mistakes deck: ${n} · nothing due today`} · each comes back after 1, 3, 7 and 16 days, just before you'd forget</button>` : ""; })()}
    <div class="pgrid" style="margin-top:12px">${co.mocks.map(([n, m, t, d2], k) => `<button data-mock="${n}" style="--c:${["#2D4BD8","#D2306A"][k % 2]}"><span class="d"></span><b>${t}</b><span>${d2}</span></button>`).join("")}</div>
    ${course.mock && course.mock.done ? `<p class="note" style="margin-top:8px">Last mock: ${course.mock.score}% (${course.mock.right}/${course.mock.n}).</p>` : course.mock && !course.mock.done ? `<p class="note" style="margin-top:8px">You have a mock exam in progress (${course.mock.a.filter(x => x != null).length}/${course.mock.n}). Tap it to continue.</p>` : ""}
+   <details class="dash" style="margin-top:14px"><summary style="cursor:pointer;font-weight:800;padding:10px 0">📊 Your dashboard · ${Math.round(planInfo().done / Math.max(1, planInfo().total) * 100)}% done · ${readiness()}% exam-ready</summary>${dashHTML()}</details>
    <div class="sec">Smart study tools</div>
    <div class="pgrid" id="cTools">${[["warm","2-minute warm-up","3 quick questions on yesterday's lessons","#E85D12"],["cards","Flashcards","Made from every lesson you watch","#0C8A6E"],["teach","Teach it back","Explain it in your words, get marked","#2D4BD8"],["work","Work mode","A real problem from your job → the right tool","#5B45C2"],["cheat","Cheat sheets","One page per chapter: formulas and key ideas","#D2306A"],["week","Weekly summary","What you learned and where you're weak","#0E7490"],["badges","Badges & certificates","One per finished chapter, shareable","#B7791F"],["interview","Interview prep","Practise a real job interview out loud","#1F2937"],["drill","Formula drills","Quick calculations against the clock","#C2410C"],["listen","Spoken flashcards","Hands-free: hear it, answer out loud","#0F766E"]].map(([k, t, d2, c]) => `<button data-tool="${k}" style="--c:${c}"><span class="d"></span><b>${t}</b><span>${d2}</span></button>`).join("")}</div>
    <div id="cChapters"></div>
@@ -3882,6 +3920,7 @@ function renderVoicePick(){
 function openSettings(){ renderVoicePick(); renderMemory(); brainUI(); $("#sheet").classList.add("on"); }
 $("#memClear").addEventListener("click", () => { ls.set("memory", []); ls.set("memSig", ""); renderMemory(); toast("Done. I've forgotten everything."); });
 $("#setBtn").addEventListener("click", openSettings);
+$("#findBtn").addEventListener("click", () => toolSearch());
 /* ---------- Phone back button: close what's open, then go to Today, never kick him out by surprise ---------- */
 (function(){
   let exitArmed = false;
