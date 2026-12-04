@@ -622,7 +622,7 @@ textarea,input[type=search],select{border-radius:14px!important}
 </div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="in">
-  <h3 id="sheetTitle">Settings</h3>
+  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 71</small></h3>
   <b>Language · اللغة</b>
   <div class="seg" id="langPick"><button data-l="en">English</button><button data-l="ar">العربية</button></div>
   <b>Look</b>
@@ -642,7 +642,7 @@ textarea,input[type=search],select{border-radius:14px!important}
   <div class="row" style="margin:6px 0 4px"><button class="btn pri" id="kokTest" style="--c:#0C8A6E">Download and test the natural voice</button></div>
   <p class="note" style="margin:8px 0 4px">Pick the voice you like best. Tap one to hear it:</p>
   <div class="pgrid" id="kokVoices" style="margin-bottom:6px"></div>
-  <p class="note" id="kokSt" style="margin:4px 0 14px">App version 70</p>
+  <p class="note" id="kokSt" style="margin:4px 0 14px"></p>
   <b style="display:block">Old backup voice (last resort)</b>
   <p class="note" style="margin-top:4px">When the natural AI voice reaches its free daily limit, the app switches to a man's voice that runs on your phone itself: free, unlimited, works offline. It downloads once (about 60 MB, best on Wi-Fi).</p>
   <div class="seg" id="piperSeg"><button data-v="en_US-ryan-medium">Ryan</button><button data-v="en_GB-alan-medium">Alan</button><button data-v="en_GB-northern_english_male-medium">Jack</button><button data-v="off">Off</button></div>
@@ -3567,7 +3567,7 @@ async function wPlay(idx){
       else if ((kind === "cloud" || (kind === "kokoro" && enT)) && groqVoiceOK()) startEngine("groq", a);
       else if (!enT && kind !== "native" && nativeSS){ E.segs = []; nativeFrom(a); }
       else if (kind !== "piper" && ls.get("videoFreeVoice", true) && piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", a); else { silentFrom(a); if (ls.get("videoFreeVoice", true)) piperBackground(); } };
-    vb.textContent = kind === "cloud" ? (AR() ? "صوت طبيعي" : ls.get("cloudVoice", "Charon") + " · natural voice") : kind === "groq" ? (AR() ? "صوت طبيعي (Groq)" : "Natural voice · Groq") : kind === "kokoro" ? (AR() ? "صوت طبيعي على الهاتف" : (KV.ready ? "Natural voice · on your phone" : "Getting the natural phone voice ready (one time)…")) : (AR() ? "صوت مجاني" : "Free unlimited voice");
+    vb.textContent = kind === "cloud" ? (AR() ? "صوت طبيعي" : "Google · " + ls.get("cloudVoice", "Charon") + " voice") : kind === "groq" ? (AR() ? "صوت Groq" : (/[\u0600-\u06FF]/.test(sents.join(" ")) ? "Groq · Arabic voice" : "Groq · American voice (backup)")) : kind === "kokoro" ? ((KV.ready ? ((KOK_VOICES.find(v => v[0] === ls.get("kokoroVoice", "bm_george")) || [0, "Phone voice", ""])[1] + " · " + ((KOK_VOICES.find(v => v[0] === ls.get("kokoroVoice", "bm_george")) || [0, 0, ""])[2].split(",")[0]) + " · on your phone") : "Getting your British phone voice ready (one time)…")) : (AR() ? "صوت مجاني" : "Free unlimited voice");
     getSeg(0).catch(()=>{}); if (E.segs[1]) getSeg(1).catch(()=>{});
     playAt(0, 0);
   };
