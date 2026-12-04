@@ -643,7 +643,7 @@ textarea,input[type=search],select{border-radius:14px!important}
 </div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="in">
-  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 77</small></h3>
+  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 78</small></h3>
   <b>Language · اللغة</b>
   <div class="seg" id="langPick"><button data-l="en">English</button><button data-l="ar">العربية</button></div>
   <b>Look</b>
@@ -2327,9 +2327,28 @@ function boardSVG(b, t, hex, gt, hl){ const on = k => hl === k; VB.gt = gt;
   else { // title card
     const p = vbPop(t, 0.2); g += vbG(0, 0, p, vbIcon(180, top + 90, b.icon || "💡", 84) + vbTxt(180, top + 210, vbWrap(b.sub || "", 24, 3), 18, 700, "#2a2a33")); }
   const z = 1 + Math.min(0.05, t * 0.008); return bg + `<g transform="translate(${(4 - (z - 1) * 150).toFixed(1)} ${(28 - (z - 1) * 260).toFixed(1)}) scale(${(0.82 * z).toFixed(4)})">${g}</g>`; }
-function vbFallback(i, sents, gi, per){ const ic = {neg:"🤝", ppl:"💬", biz:"📊", res:"🛡️", grow:"🌱"}[i.cat] || "💡"; return {type: "title", title: gi ? (i.title || "") : (i.title || ""), icon: ic, sub: gi ? "" : (CATS[i.cat] || {}).full || ""}; }
+// make every board safe to draw: fix missing or odd fields so nothing ever looks broken
+function vbNorm(b, i){ if (!b || typeof b !== "object") return null; const str = x => String(x == null ? "" : x).trim(); const ic = x => { const t = str(x); return t && t.length <= 4 ? t : "•"; };
+  const items = (Array.isArray(b.items) ? b.items : []).map(x => typeof x === "string" ? {t: x} : x).filter(x => x && str(x.t)).map(x => ({icon: ic(x.icon), t: str(x.t).slice(0, 40), d: str(x.d).slice(0, 50)}));
+  const o = {type: str(b.type), title: str(b.title || (i && i.title)).slice(0, 48), icon: ic(b.icon), items};
+  const side = x => x && (str(x.t) || (x.items || []).length) ? {icon: ic(x.icon), t: str(x.t).slice(0, 24), items: (x.items || []).map(str).filter(Boolean).slice(0, 4)} : null;
+  switch (o.type){
+    case "steps": case "checklist": case "timeline": if (items.length < 2) o.type = "title"; else o.items = items.slice(0, o.type === "timeline" ? 5 : 5); if (o.type === "timeline") o.note = str(b.note).slice(0, 90); break;
+    case "cycle": case "hub": if (items.length < 3) { o.type = items.length >= 2 ? "steps" : "title"; } else { o.items = items.slice(0, 6); o.center = str(b.center || b.title).slice(0, 24); } break;
+    case "hierarchy": if (items.length < 2) o.type = "title"; else o.items = items.slice(0, 4); break;
+    case "grid": if (items.length < 4){ o.type = items.length >= 2 ? "checklist" : "title"; } else { o.items = items.slice(0, 4); o.x = str(b.x).slice(0, 20); o.y = str(b.y).slice(0, 20); } break;
+    case "compare": case "balance": { const A = side(b.a), B2 = side(b.b); if (!A || !B2){ o.type = items.length >= 2 ? "checklist" : "title"; break; } o.a = A; o.b = B2; o.heavy = b.heavy; o.note = str(b.note).slice(0, 90); break; }
+    case "chart": { const lines = (Array.isArray(b.lines) ? b.lines : []).filter(l => l && str(l.t)).map(l => ({t: str(l.t).slice(0, 28), shape: str(l.shape) || "up"})); o.lines = lines.length ? lines.slice(0, 3) : [{t: str(b.label || b.title).slice(0, 28), shape: str(b.shape) || "up"}]; o.x = str(b.x).slice(0, 16); break; }
+    case "formula": if (!str(b.f)) o.type = "title"; else { o.f = str(b.f).slice(0, 40); o.ex = str(b.ex).slice(0, 44); o.note = str(b.note).slice(0, 90); } break;
+    case "stat": if (!str(b.value)) o.type = "title"; else { o.value = str(b.value).slice(0, 10); o.caption = str(b.caption).slice(0, 80); o.items = items.slice(0, 3); } break;
+    default: o.type = "title"; }
+  if (o.type === "title"){ o.sub = str(b.caption || b.note || b.sub || (items[0] && items[0].t) || "").slice(0, 90); if (o.icon === "•") o.icon = "💡"; }
+  return o; }
+const VB_FB = new Map();
+function vbFallback(i, sents, gi, per){ if (VB_FB.has(i.id)) return VB_FB.get(i.id); const ic = {neg:"🤝", ppl:"💬", biz:"📊", res:"🛡️", grow:"🌱", mind:"🧠", phil:"🏛️"}[i.cat] || "💡";
+  const b = {type: "title", title: i.title || "", icon: ic, sub: (i.lesson ? (i.lesson.chapter || "") : ((CATS[i.cat] || {}).full || ""))}; VB_FB.set(i.id, b); return b; }
 async function visDirect(i, sents){
-  const per = Math.max(1, Math.ceil(sents.length / 12)); const n = Math.ceil(sents.length / per); const k = "vb3|" + vKey(i) + ":" + n; const all = ls.get("visDir", {}); if (all[k]) return {per, n, boards: all[k]};
+  const per = Math.max(1, Math.ceil(sents.length / 12)); const n = Math.ceil(sents.length / per); const k = "vb3|" + vKey(i) + ":" + n; const all = ls.get("visDir", {}); if (all[k]) return {per, n, boards: all[k].map(x => vbNorm(x, i)).filter(Boolean)};
   if (!sample) return null; VB.p = VB.p || {}; if (VB.p[k]) return VB.p[k];
   const ar = /[؀-ۿ]/.test(sents.join(" ")); const parts = []; for (let gi = 0; gi < n; gi++) parts.push(gi + ". " + sents.slice(gi * per, gi * per + per).join(" ").slice(0, 600));
   VB.p[k] = sample(`You are the visual director of a top-quality animated explainer video (like Kurzgesagt or a great business-school explainer). For EACH numbered narration part below (each is only a sentence or two, so the picture changes every few seconds like a fast, modern ad), design ONE animated teaching board that SHOWS the idea being said, so a learner understands it at a glance. Pick the best type for that exact part:
@@ -2350,7 +2369,7 @@ Video title: ${(i.titleEn || i.title)}
 Narration parts:
 ${parts.join("\n")}
 Return ONLY JSON: {"boards":[{...board for part 0...},{...part 1...}]} with exactly ${n} boards in order.`, {fast:true})
-    .then(r => { const t = r.text || ""; const j = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); const bs = (j.boards || []).filter(x => x && x.type); if (!bs.length) throw 0;
+    .then(r => { const t = r.text || ""; const j = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); const bs = (j.boards || []).map(x => vbNorm(x, i)).filter(Boolean); if (!bs.length) throw 0;
       const a2 = ls.get("visDir", {}); a2[k] = bs.slice(0, n); const ks = Object.keys(a2); if (ks.length > 150) delete a2[ks[0]]; ls.set("visDir", a2); return {per, n, boards: a2[k]}; })
     .catch(() => { delete VB.p[k]; return null; });
   return VB.p[k]; }
@@ -3557,7 +3576,7 @@ async function wPlay(idx){
   visDirect(i, sents).then(v => { if (g !== W.gen || !v) return; vis = v; vGi = -1; });
   let lastDraw = 0; const draw = () => { if (g !== W.gen) return; const now = performance.now();
     if (!W.paused && now - lastDraw > 40){ lastDraw = now; const per = vis ? vis.per : perF; const gi = Math.floor((W.k || 0) / per); if (gi !== vGi){ prevB = W.curBoard || null; vGi = gi; vT0 = now; }
-      const b = vis && vis.boards[Math.min(gi, vis.boards.length - 1)] || vbFallback(i, sents, gi, per); W.curBoard = b; W.curItem = i;
+      const b = vis && vis.boards.length ? vis.boards[Math.min(gi, vis.boards.length - 1)] : vbFallback(i, sents, 0, per); W.curBoard = b; W.curItem = i;
       const nIt = (b.items || []).length; const within = (W.k || 0) - gi * per; const hl = nIt && (now - vT0) / 1000 > 0.4 + nIt * 0.45 ? Math.min(nIt - 1, Math.floor((within + 0.5) / per * nIt)) : -1;
       const tr = Math.min(1, (now - vT0) / 450); const e = 1 - Math.pow(1 - tr, 3); // smooth slide between pictures
       stage.innerHTML = (prevB && tr < 1 && prevB !== b ? `<g opacity="${(1 - e).toFixed(3)}" transform="translate(${(-120 * e).toFixed(1)} 0)">${boardSVG(prevB, 9, hex, (now - T0) / 1000, -1)}</g>` : "") + `<g opacity="${prevB && prevB !== b ? e.toFixed(3) : 1}" transform="translate(${prevB && prevB !== b ? (120 * (1 - e)).toFixed(1) : 0} 0)">${boardSVG(b, (now - vT0) / 1000, hex, (now - T0) / 1000, hl)}</g>`; }
