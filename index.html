@@ -554,7 +554,7 @@ nav.tabs .in{padding:6px}
   <div class="row" style="margin:6px 0 4px"><button class="btn pri" id="kokTest" style="--c:#0C8A6E">Download and test the natural voice</button></div>
   <p class="note" style="margin:8px 0 4px">Pick the voice you like best. Tap one to hear it:</p>
   <div class="pgrid" id="kokVoices" style="margin-bottom:6px"></div>
-  <p class="note" id="kokSt" style="margin:4px 0 14px">App version 61</p>
+  <p class="note" id="kokSt" style="margin:4px 0 14px">App version 62</p>
   <b style="display:block">Old backup voice (last resort)</b>
   <p class="note" style="margin-top:4px">When the natural AI voice reaches its free daily limit, the app switches to a man's voice that runs on your phone itself: free, unlimited, works offline. It downloads once (about 60 MB, best on Wi-Fi).</p>
   <div class="seg" id="piperSeg"><button data-v="en_US-ryan-medium">Ryan</button><button data-v="en_GB-alan-medium">Alan</button><button data-v="en_GB-northern_english_male-medium">Jack</button><button data-v="off">Off</button></div>
@@ -1049,7 +1049,7 @@ function renderToday(){
     const li2 = byId.get(lastId); $("#resume").innerHTML = '<div class="sec">Continue reading</div>';
     const c = card(li2, {label: CATS[li2.cat].full + (lp ? " · " + Math.round(lp.p*100) + "% read" : "")}); const w = document.createElement("div"); w.className = "list"; w.style.paddingTop = "0"; w.append(c); $("#resume").append(w);
   }
-  $("#testsBox").append(courseCard("pmp")); $("#testsBox").append(courseCard("mba"));
+  // PMP and MBA live in the bottom bar now, so Today stays clean
   due.slice(0,2).forEach(m => $("#checks").append(checkCard(m)));
   if (due.length){ const s = document.createElement("div"); s.className = "sec"; s.textContent = "Follow-up"; $("#checks").prepend(s); }
 }
