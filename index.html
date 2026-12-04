@@ -531,6 +531,11 @@ details > summary{list-style:none}details > summary::-webkit-details-marker{disp
 .ins i{flex:none;font-style:normal;font-size:24px;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--card);box-shadow:0 6px 14px -10px rgb(0 0 0/.5)}
 .ins b{display:block;font:800 14.5px/1.25 Archivo,sans-serif}.ins small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px;line-height:1.35}
 .ins button{flex:none;padding:9px 12px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:800;font-size:12.5px}
+.wexp{position:absolute;left:12px;right:84px;top:calc(env(safe-area-inset-top) + 120px);z-index:7;padding:12px;border-radius:20px;background:rgb(0 0 0/.62);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff}
+.wexp>b{font:800 13.5px Archivo,sans-serif}.wexpc{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.wexpc button{padding:7px 11px;border-radius:99px;background:rgb(255 255 255/.16);color:#fff;font-weight:700;font-size:12.5px}
+.wexpa p{margin:10px 0 6px;font-size:14px;line-height:1.45}.wexpa button{padding:8px 12px;border-radius:12px;background:#fff;color:#14141c;font-weight:800;font-size:12.5px}
+[dir=rtl] .wexp{left:84px;right:12px}
 details.dash{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:2px 14px 10px}
 textarea,input[type=search],select{border-radius:14px!important}
 </style>
@@ -627,7 +632,7 @@ textarea,input[type=search],select{border-radius:14px!important}
 </div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="in">
-  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 73</small></h3>
+  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 74</small></h3>
   <b>Language · اللغة</b>
   <div class="seg" id="langPick"><button data-l="en">English</button><button data-l="ar">العربية</button></div>
   <b>Look</b>
@@ -2240,7 +2245,7 @@ function vbG(x, y, p, inner){ return `<g transform="translate(${x} ${y + p.y}) s
 function vbTxt(x, y, lines, size, weight, fill, anchor, lh){ return lines.map((l, k) => `<text x="${x}" y="${y + k * (lh || size * 1.22)}" text-anchor="${anchor || "middle"}" font-family="Archivo,system-ui,sans-serif" font-size="${size}" font-weight="${weight || 800}" fill="${fill || "#14141c"}">${vbE(l)}</text>`).join(""); }
 function vbCard(x, y, w, h, fill, stroke){ return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18" fill="${fill || "#fff"}" stroke="${stroke || "none"}" stroke-width="2"/>`; }
 function vbIcon(x, y, ic, size){ return `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="${size || 30}">${vbE(ic || "•")}</text>`; }
-function boardSVG(b, t, hex, gt){
+function boardSVG(b, t, hex, gt, hl){ const on = k => hl === k;
   const c = hex || "#2D4BD8"; const soft = `color-mix(in srgb, ${c} 14%, #fff)`; const items = (b.items || []).slice(0, 6);
   let g = `<defs><linearGradient id="vbbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${soft}"/><stop offset="1" stop-color="#ffffff"/></linearGradient><filter id="vbsh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000" flood-opacity=".12"/></filter></defs>`;
   g += `<rect width="360" height="640" fill="url(#vbbg)"/>`;
@@ -2253,7 +2258,7 @@ function boardSVG(b, t, hex, gt){
     const n = Math.max(1, items.length), avail = 560 - top, h = Math.min(86, avail / n - 12);
     items.forEach((it, k) => { const y = top + k * (h + 12); const p = vbPop(t, 0.35 + k * 0.45); const L = vbWrap(it.t, 20, 2), D = it.d ? vbWrap(it.d, 30, 1) : [];
       const badge = ty === "checklist" ? `<circle cx="52" cy="${y + h / 2}" r="15" fill="${t > 0.6 + k * 0.45 ? "#0C8A6E" : "#d9dbe3"}"/><path d="M45 ${y + h / 2}l5 5 10-11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/>` : `<circle cx="52" cy="${y + h / 2}" r="15" fill="${c}"/><text x="52" y="${y + h / 2 + 6}" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="900" font-size="16" fill="#fff">${k + 1}</text>`;
-      g += vbG(0, 0, p, `<g filter="url(#vbsh)">${vbCard(26, y, 308, h)}</g>${badge}${vbIcon(96, y + h / 2, it.icon, Math.min(30, h * 0.45))}` + vbTxt(122, y + h / 2 - (L.length - 1) * 10 + (D.length ? -6 : 6), L, 17, 800, "#14141c", "start", 20) + (D.length ? vbTxt(122, y + h / 2 + L.length * 10 + 8, D, 13, 600, "#6b6f7a", "start") : ""));
+      g += vbG(0, 0, p, `<g filter="url(#vbsh)">${vbCard(26, y, 308, h, on(k) ? `color-mix(in srgb, ${c} 9%, #fff)` : "#fff", on(k) ? c : "none")}</g>${badge}${vbIcon(96, y + h / 2, it.icon, Math.min(30, h * 0.45))}` + vbTxt(122, y + h / 2 - (L.length - 1) * 10 + (D.length ? -6 : 6), L, 17, 800, "#14141c", "start", 20) + (D.length ? vbTxt(122, y + h / 2 + L.length * 10 + 8, D, 13, 600, "#6b6f7a", "start") : ""));
       if (ty === "steps" && k < n - 1) g += `<path d="M180 ${y + h + 1}v10" stroke="${c}" stroke-width="3" opacity="${vbPop(t, 0.6 + k * 0.45).o}"/>`; }); }
   else if (ty === "compare"){
     const A = b.a || {}, B2 = b.b || {}; const col = (o, x, d, cc) => { const p = vbPop(t, d); const its = (o.items || []).slice(0, 4); const hh = 120 + its.length * 62;
@@ -2268,7 +2273,7 @@ function boardSVG(b, t, hex, gt){
     const cp = vbPop(t, 0.2); g += vbG(0, 0, cp, `<circle cx="${cx}" cy="${cy}" r="58" fill="${c}"/>` + vbIcon(cx, cy - 16, b.icon || "🎯", 28) + vbTxt(cx, cy + 22, vbWrap(b.center || "", 12, 2), 13, 800, "#fff"));
     items.forEach((it, k) => { const a = -Math.PI / 2 + k * 2 * Math.PI / n; const x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R; const p = vbPop(t, 0.5 + k * 0.35);
       if (ty === "hub") g += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${c}" stroke-width="3" opacity="${0.4 * p.o}"/>`;
-      g += vbG(0, 0, p, `<g filter="url(#vbsh)"><circle cx="${x}" cy="${y}" r="40" fill="#fff"/></g>` + vbIcon(x, y - 8, it.icon, 26) + vbTxt(x, y + 58, vbWrap(it.t, 13, 2), 13, 800, "#14141c")); }); }
+      g += vbG(0, 0, p, `<g filter="url(#vbsh)"><circle cx="${x}" cy="${y}" r="${on(k) ? 46 : 40}" fill="#fff" stroke="${on(k) ? c : "none"}" stroke-width="4"/></g>` + vbIcon(x, y - 8, it.icon, 26) + vbTxt(x, y + 58, vbWrap(it.t, 13, 2), 13, 800, "#14141c")); }); }
   else if (ty === "chart"){
     const x0 = 50, y0 = top + 330, w = 270, h = 280; const pr = vbEase((t - 0.3) / 2.2);
     g += `<g filter="url(#vbsh)">${vbCard(24, top - 10, 312, 380)}</g><path d="M${x0} ${y0 - h}V${y0}H${x0 + w}" stroke="#9aa0ad" stroke-width="2.5" fill="none"/>`;
@@ -2286,12 +2291,12 @@ function boardSVG(b, t, hex, gt){
   else if (ty === "grid"){
     const x0 = 40, y0 = top + 10, S = 140; const cols = [c, "#0C8A6E", "#E85D12", "#7c5cbf"];
     items.slice(0, 4).forEach((it, k) => { const x = x0 + (k % 2) * (S + 8), y = y0 + Math.floor(k / 2) * (S + 8); const p = vbPop(t, 0.4 + k * 0.4);
-      g += vbG(0, 0, p, `<rect x="${x}" y="${y}" width="${S}" height="${S}" rx="16" fill="${cols[k]}" opacity=".92"/>` + vbIcon(x + S / 2, y + 44, it.icon, 30) + vbTxt(x + S / 2, y + 92, vbWrap(it.t, 12, 2), 14, 800, "#fff") + (it.d ? vbTxt(x + S / 2, y + 126, vbWrap(it.d, 16, 1), 11, 600, "#ffffffcc") : "")); });
+      g += vbG(0, 0, p, `<rect x="${x}" y="${y}" width="${S}" height="${S}" rx="16" fill="${cols[k]}" opacity="${hl == null || hl < 0 || on(k) ? .95 : .55}" stroke="${on(k) ? "#14141c" : "none"}" stroke-width="4"/>` + vbIcon(x + S / 2, y + 44, it.icon, 30) + vbTxt(x + S / 2, y + 92, vbWrap(it.t, 12, 2), 14, 800, "#fff") + (it.d ? vbTxt(x + S / 2, y + 126, vbWrap(it.d, 16, 1), 11, 600, "#ffffffcc") : "")); });
     if (b.y) g += `<text x="${x0 - 12}" y="${y0 + S}" transform="rotate(-90 ${x0 - 12} ${y0 + S})" text-anchor="middle" font-family="Archivo,sans-serif" font-size="13" font-weight="800" fill="#6b6f7a">${vbE(b.y)} →</text>`;
     if (b.x) g += vbTxt(x0 + S + 4, y0 + 2 * S + 34, [b.x + " →"], 13, 800, "#6b6f7a"); }
   else if (ty === "hierarchy"){
     const n = Math.max(1, items.length); items.forEach((it, k) => { const w = 210 + k * (100 / Math.max(1, n - 1)), y = top + 10 + k * 92; const p = vbPop(t, 0.3 + k * 0.45);
-      g += vbG(0, 0, p, `<g filter="url(#vbsh)"><rect x="${180 - w / 2}" y="${y}" width="${w}" height="78" rx="16" fill="${k ? "#fff" : c}"/></g>` + vbIcon(180 - w / 2 + 34, y + 39, it.icon, 26) + vbTxt(180 - w / 2 + 62, y + 36, vbWrap(it.t, 16, 1), 16, 900, k ? "#14141c" : "#fff", "start") + (it.d ? vbTxt(180 - w / 2 + 62, y + 56, vbWrap(it.d, 24, 1), 12, 600, k ? "#6b6f7a" : "#ffffffcc", "start") : "")); }); }
+      g += vbG(0, 0, p, `<g filter="url(#vbsh)"><rect x="${180 - w / 2}" y="${y}" width="${w}" height="78" rx="16" fill="${k ? "#fff" : c}" stroke="${on(k) ? (k ? c : "#14141c") : "none"}" stroke-width="4"/></g>` + vbIcon(180 - w / 2 + 34, y + 39, it.icon, 26) + vbTxt(180 - w / 2 + 62, y + 36, vbWrap(it.t, 16, 1), 16, 900, k ? "#14141c" : "#fff", "start") + (it.d ? vbTxt(180 - w / 2 + 62, y + 56, vbWrap(it.d, 24, 1), 12, 600, k ? "#6b6f7a" : "#ffffffcc", "start") : "")); }); }
   else if (ty === "stat"){
     const p = vbPop(t, 0.2); const raw = String(b.value || ""); const m = raw.match(/[\d.]+/); const num = m ? parseFloat(m[0]) : null; const pr = vbEase((t - 0.2) / 1.4);
     const shown = num != null ? raw.replace(m[0], (num % 1 ? (num * pr).toFixed(1) : Math.round(num * pr)).toString()) : raw;
@@ -2300,7 +2305,7 @@ function boardSVG(b, t, hex, gt){
   else if (ty === "timeline"){
     const n = Math.max(2, items.length), y = top + 80; g += `<line x1="36" y1="${y}" x2="${36 + 288 * vbEase((t - 0.2) / 1.2)}" y2="${y}" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`;
     items.forEach((it, k) => { const x = 50 + k * (260 / (n - 1)); const p = vbPop(t, 0.5 + k * 0.4); const up = k % 2 === 0;
-      g += vbG(0, 0, p, `<circle cx="${x}" cy="${y}" r="12" fill="#fff" stroke="${c}" stroke-width="5"/>` + vbIcon(x, up ? y - 44 : y + 44, it.icon, 28) + vbTxt(x, up ? y + 40 : y + 90, vbWrap(it.t, 10, 2), 13, 800, "#14141c")); });
+      g += vbG(0, 0, p, `<circle cx="${x}" cy="${y}" r="${on(k) ? 15 : 12}" fill="${on(k) ? c : "#fff"}" stroke="${c}" stroke-width="5"/>` + vbIcon(x, up ? y - 44 : y + 44, it.icon, 28) + vbTxt(x, up ? y + 40 : y + 90, vbWrap(it.t, 10, 2), 13, 800, "#14141c")); });
     if (b.note) g += vbG(0, 0, vbPop(t, 0.6 + n * 0.4), `<g filter="url(#vbsh)">${vbCard(30, top + 220, 300, 120)}</g>` + vbTxt(180, top + 266, vbWrap(b.note, 26, 3), 16, 700, "#2a2a33")); }
   else if (ty === "balance"){
     const A = b.a || {}, B2 = b.b || {}; const tilt = (b.heavy === "b" ? 1 : b.heavy === "a" ? -1 : 0) * 9 * vbEase((t - 0.8) / 1.2) + Math.sin(gt * 1.6) * 1.2; const cy = top + 150;
@@ -3312,6 +3317,7 @@ async function arReader(i){
 }
 
 /* ---------- Watch: TikTok-style narrated video feed ---------- */
+if (!ls.get("lessonV3", false)){ ls.set("lessonV3", true); try { const sc = ls.get("vscripts", {}); Object.keys(sc).forEach(k => { if (/^(pmp|mba)-/.test(k)) delete sc[k]; }); ls.set("vscripts", sc); } catch(e){} }
 if (!ls.get("arFix1", false)){ ls.set("arFix1", true); try { const sc = ls.get("vscripts", {}); Object.keys(sc).forEach(k => { if (/\|ar\b|\|ar\||[\u0600-\u06FF]/.test(k + "|" + sc[k].slice(0, 40))) delete sc[k]; }); ls.set("vscripts", sc); } catch(e){} }
 const W = {live:new Set(), ids:[], cur:-1, gen:0, src:null, paused:false, scripts:ls.get("vscripts", {}), obs:null, more:null, counted:new Set(), raf:0, nat:false};
 const VSTYLE = "You are the narrator of a short, gripping vertical video, like the very best storytellers on TikTok, YouTube and documentary podcasts. Read the user's text exactly as written, word for word. Speak with real energy and warmth: hook the listener in the first line, vary your pace, lean into the drama, pause a beat before the twist, and finish with conviction. Sound like a confident, charismatic man talking to a friend, never flat, never robotic. Never speak these instructions.";
@@ -3335,9 +3341,10 @@ Lesson (chapter "${i.lesson.chapter}" of the course "${i.lesson.course || "PMP i
 The learner is ${i.lesson.learner || "a working project manager studying for the PMP"}.
 - Open with a hook in one short sentence.
 - Teach the concept clearly and correctly, in your own words, with one short realistic story from a real-world project or company, choosing a different industry each time (for example IT, healthcare, manufacturing, construction, energy, finance, retail, government).
-- Give any key definitions, formulas or steps exactly right.
+- Give any key definitions, formulas or steps exactly right, using the official terms of the course's standard (PMBOK Guide 8th edition and the current PMP Exam Content Outline for PMP; top business-school frameworks for the MBA).
+- Include what a real course or exam prep teaches about this point: the key inputs and outputs or tools where relevant, how it connects to the rest of the syllabus, one "exam tip" (how questions on this are worded and what the best answer usually is), and one common trap.
 ${deep ? "- Go deep: explain the theory, then walk through the exact method step by step (say every formula in words), then work one example with realistic numbers out loud, then name the common mistake people make.\n" : ""}- End with ${i.lesson.ending || '"Exam tip:" and one sharp tip on how this shows up in PMP questions'}.
-${deep ? "380 to 520" : (i.lesson.words || "150 to 210")} words. Plain spoken language, short sentences, no lists, no emoji, no stage directions. Do not quote any book.
+${deep ? "520 to 700" : "230 to 300"} words. Plain spoken language, short sentences, no lists, no emoji, no stage directions. Do not quote any book.
 Return only the voiceover text.${langRule}`, {fast:fastOK})
     .then(r => { const t = (r.text || "").replace(/[*#_`]/g, "").replace(/\s+/g, " ").trim(); if (t.split(/\s+/).length < 60) throw new Error("too short"); const out = t; W.scripts[K] = out; const ks = Object.keys(W.scripts); if (ks.length > 200) ks.slice(0, ks.length - 200).forEach(k => delete W.scripts[k]); ls.set("vscripts", W.scripts); return out; })
     .catch(e => { delete wScript.p[K]; throw e; });
@@ -3535,7 +3542,9 @@ async function wPlay(idx){
   visDirect(i, sents).then(v => { if (g !== W.gen || !v) return; vis = v; vGi = -1; });
   let lastDraw = 0; const draw = () => { if (g !== W.gen) return; const now = performance.now();
     if (!W.paused && now - lastDraw > 40){ lastDraw = now; const per = vis ? vis.per : perF; const gi = Math.floor((W.k || 0) / per); if (gi !== vGi){ vGi = gi; vT0 = now; }
-      const b = vis && vis.boards[Math.min(gi, vis.boards.length - 1)] || vbFallback(i, sents, gi, per); stage.innerHTML = boardSVG(b, (now - vT0) / 1000, hex, (now - T0) / 1000); }
+      const b = vis && vis.boards[Math.min(gi, vis.boards.length - 1)] || vbFallback(i, sents, gi, per); W.curBoard = b; W.curItem = i;
+      const nIt = (b.items || []).length; const within = (W.k || 0) - gi * per; const hl = nIt && (now - vT0) / 1000 > 0.4 + nIt * 0.45 ? Math.min(nIt - 1, Math.floor((within + 0.5) / per * nIt)) : -1;
+      stage.innerHTML = boardSVG(b, (now - vT0) / 1000, hex, (now - T0) / 1000, hl); }
     W.draw = requestAnimationFrame(draw); };
   cancelAnimationFrame(W.draw); draw();
   const ctx = SS.ctx(); let started = false; const tm = s.querySelector(".wtime");
@@ -3634,12 +3643,23 @@ async function wPlay(idx){
   else if (ls.get("videoFreeVoice", true) && piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", j0);
   else { silentFrom(j0); if (ls.get("videoFreeVoice", true)) piperBackground(); }
 }
+// tap pause, then tap any part of the picture to have it explained
+function exploreShow(s){ const b = W.curBoard, i = W.curItem; if (!b || !i) return; let ex = s.querySelector(".wexp"); if (ex) ex.remove();
+  const parts = [...(b.items || []).map(x => x.t), b.a && b.a.t, b.b && b.b.t, b.f, b.value && (b.value + " " + (b.caption || "")), b.center].filter(Boolean).slice(0, 7); if (!parts.length) return;
+  ex = document.createElement("div"); ex.className = "wexp"; ex.innerHTML = `<b>🔎 ${AR() ? "اكتشف هذه الصورة" : "Explore this picture"}</b><div class="wexpc">${parts.map((p, k) => `<button data-ex="${k}">${esc(p)}</button>`).join("")}</div><div class="wexpa"></div>`;
+  ex.addEventListener("click", async e => { e.stopPropagation(); const bt = e.target.closest("[data-ex]"); const ask = e.target.closest("[data-exask]");
+    if (ask){ const q = ask.dataset.exask; wStop(); chatCtx = i; go("talk"); const box = $("#ask"); box.value = q; box.dispatchEvent(new Event("input")); setTimeout(() => box.focus(), 300); return; }
+    if (!bt) return; const term = parts[+bt.dataset.ex]; const out = ex.querySelector(".wexpa"); out.innerHTML = busyHTML("");
+    try { const t = await aiText(`In the lesson "${i.title}" (${b.title || ""}), explain "${term}" in 2 or 3 short, plain sentences with one everyday example. ${videoAR(i) ? "Answer in correct Modern Standard Arabic." : ""}`);
+      out.innerHTML = `<p></p><button data-exask="">${AR() ? "اسأل المدرب أكثر" : "Ask the coach more"}</button>`; out.querySelector("p").textContent = t.replace(/[*#_`]/g, ""); out.querySelector("[data-exask]").dataset.exask = (AR() ? "اشرح لي أكثر: " : "Tell me more about: ") + term + " (" + i.title + ")"; }
+    catch(err){ out.innerHTML = ""; } });
+  s.append(ex); }
 function wToggle(s){
   const idx = [...$("#wfeed").children].indexOf(s);
   if (s.classList.contains("loading") && idx === W.cur){ toast(AR() ? "جارٍ التحضير، لحظات…" : "Getting it ready, one moment…"); return; }
   if (idx !== W.cur || s.classList.contains("ended") || !s.classList.contains("playing") && !s.classList.contains("paused")) return wPlay(idx);
-  if (!W.paused){ W.paused = true; s.classList.add("paused"); if (W.nat){ try { nativeSS.pause(); } catch(e){} } else SS.ctx().suspend().catch(()=>{}); if (W.mode === "aud" && W.aud) W.aud.pause(); }
-  else { W.paused = false; s.classList.remove("paused"); if (W.nat){ try { nativeSS.resume(); } catch(e){} } else SS.ctx().resume().catch(()=>{}); if (W.mode === "aud" && W.aud) W.aud.play().catch(()=>{}); }
+  if (!W.paused){ W.paused = true; s.classList.add("paused"); exploreShow(s); if (W.nat){ try { nativeSS.pause(); } catch(e){} } else SS.ctx().suspend().catch(()=>{}); if (W.mode === "aud" && W.aud) W.aud.pause(); }
+  else { W.paused = false; s.classList.remove("paused"); const ex = s.querySelector(".wexp"); if (ex) ex.remove(); if (W.nat){ try { nativeSS.resume(); } catch(e){} } else SS.ctx().resume().catch(()=>{}); if (W.mode === "aud" && W.aud) W.aud.play().catch(()=>{}); }
 }
 function openWatch(){
   audUnlock();
