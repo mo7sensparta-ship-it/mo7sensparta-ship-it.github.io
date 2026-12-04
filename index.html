@@ -211,6 +211,10 @@ html[dir=rtl] .wtime{right:auto;left:16px}
 .wqs{margin:0;font-weight:700;font-size:13px;opacity:.7;animation:bob 1.4s infinite}
 .wstage{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s}
 .wslide.toon .wstage{opacity:1}
+.wpic{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.wpic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s;animation:kbz 16s ease-in-out infinite alternate}
+.wpic img.on{opacity:1}
+@keyframes kbz{from{transform:scale(1.03) translate(0,0)}to{transform:scale(1.14) translate(-2%,-1.5%)}}
 .wslide.toon .wshade{background:linear-gradient(180deg,rgb(0 0 0/.35),transparent 18%,transparent 70%,rgb(0 0 0/.6))}
 .wslide.toon .wt{font-size:clamp(18px,5vw,22px);top:calc(env(safe-area-inset-top) + 76px);right:18px;opacity:.95}
 .wslide.toon .wcap{font:700 clamp(15px,4.2vw,18px)/1.35 Inter,sans-serif;background:rgb(0 0 0/.55);padding:8px 12px;border-radius:12px;min-height:0;bottom:calc(env(safe-area-inset-bottom) + 110px);right:84px}
@@ -1939,6 +1943,35 @@ const TOON_BGS = ["office","home","street","stage","night","nature","history","c
 const TOON_ROLES = ["none","manager","engineer","worker","doctor","nurse","technician","client","teacher","scientist","customer","officer"];
 const TOON_PROPS = ["none","chart_up","chart_down","money","clock","calendar","contract","laptop","gear","warning","checklist","building","target","ac_unit","truck","server","pill","handshake_sign","lightbulb","scale"];
 const TOON_MOODS = ["happy","neutral","sad","angry","surprised","calm","smug"];
+/* ---------- Real cartoon pictures for each part of a video (free image AI, no key) ---------- */
+const TOON_NOPPL = true; // never draw stick people: real illustrations tell the story
+const PIC = {q:[], busy:false, last:0, done:new Map()};
+function picHash(t){ let h = 7; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) % 999983; return h; }
+function picPrompt(i, sents, gi, per){
+  const ar = /[\u0600-\u06FF]/.test(sents.join(" ")); const part = ar ? "" : sents.slice(gi * per, gi * per + per).join(" ").slice(0, 330);
+  const topic = (i.titleEn || i.title || "").replace(/[\u0600-\u06FF]+/g, "").trim();
+  return "Colorful 2D animated cartoon illustration, modern explainer-video style, expressive friendly characters with real faces and clothes, detailed realistic setting that fits the story, soft cinematic light, vertical frame, absolutely no text, no letters, no words, no captions. Topic: " + topic + ". Scene: " + (part || ("scene " + (gi + 1) + " about " + topic));
+}
+function picURL(prompt, seed){ return "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt.slice(0, 600)) + "?width=576&height=1024&nologo=true&model=flux&seed=" + seed; }
+function picGet(url, prio){
+  if (PIC.done.has(url)) return PIC.done.get(url);
+  const p = new Promise((res, rej) => { const it = {url, res, rej, tries: 0}; if (prio) PIC.q.unshift(it); else PIC.q.push(it); picPump(); });
+  PIC.done.set(url, p); p.catch(() => PIC.done.delete(url)); if (PIC.done.size > 80) PIC.done.delete(PIC.done.keys().next().value);
+  return p;
+}
+function picPump(){
+  if (PIC.busy || !PIC.q.length) return; const wait = Math.max(0, PIC.last + 15500 - Date.now());
+  if (wait){ clearTimeout(PIC.t); PIC.t = setTimeout(picPump, wait); return; }
+  const it = PIC.q.shift(); PIC.busy = true; PIC.last = Date.now();
+  const im = new Image(); im.decoding = "async"; let done = false;
+  const fin = ok => { if (done) return; done = true; clearTimeout(to); PIC.busy = false;
+    if (ok) it.res(it.url); else if (++it.tries < 3){ PIC.q.push(it); } else it.rej(new Error("pic")); picPump(); };
+  const to = setTimeout(() => fin(false), 60000);
+  im.onload = () => fin(im.naturalWidth > 50); im.onerror = () => fin(false); im.src = it.url;
+}
+function picFlush(){ PIC.q = PIC.q.filter(x => { PIC.done.delete(x.url); x.rej(new Error("skip")); return false; }); }
+function picSet(i, sents){ const per = Math.max(3, Math.ceil(sents.length / 5)); const n = Math.ceil(sents.length / per); const base = picHash(i.id);
+  return {per, n, url: gi => picURL(picPrompt(i, sents, gi, per), base + gi)}; }
 async function toonBoard(i, text){
   W.boards = W.boards || ls.get("vboards", {});
   const sents = wSents(text); const key = vKey(i) + ":" + sents.length;
@@ -2181,11 +2214,11 @@ function toonFrame(b, lt, gt, hex){
     default: A = S({x: ax, f: 1, pose: "talk", mood: b.moodA, talking: true}); if (two) B = S({x: bx, f: -1, pose: "listen", mood: b.moodB});
   }
   if (b.prop && b.prop !== "none" && !/money|celebrate|win|idea|climb|sleep/.test(b.scene)) g += toonProp(b.prop, b.b ? 180 : 285, b.b ? 205 : 245, gt);
-  g += extra; if (B) g += B.svg; if (A) g += A.svg;
+  g += extra; if (!TOON_NOPPL){ if (B) g += B.svg; if (A) g += A.svg;
   if (A && !b.scene.match(/sleep|speech|climb|walk/)) g += nameTag(b.a, A.head[0], floor + 34);
-  if (B) g += nameTag(b.b, B.head[0], floor + 34);
+  if (B) g += nameTag(b.b, B.head[0], floor + 34); }
   if (!bubbleSvg && say && lt > .35){ const sp = (b.who === "b" && B) ? B : A; if (sp){ const right = sp === B; bubbleSvg = toonBubble(say, Math.max(90, Math.min(270, sp.head[0] + (right ? -30 : 30))), sp.head[1] - 34, [sp.head[0] + (right ? -8 : 8), sp.head[1] - 18], lt - .35, false); } }
-  g += bubbleSvg;
+  if (!TOON_NOPPL) g += bubbleSvg;
   if (b.label) g += `<g transform="translate(180 ${b.scene === "speech" ? 130 : 150}) rotate(-4)"><rect x="${-b.label.length * 7 - 18}" y="-24" width="${b.label.length * 14 + 36}" height="44" rx="8" fill="#fff" stroke="${INK}" stroke-width="3"/><text y="7" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="900" font-size="22" fill="${INK}">${esc(b.label)}</text></g>`;
   g += `</g>`;
   if (lt < .25) g += `<rect width="360" height="640" fill="#fff" opacity="${(.25 - lt) * 2.4}"/>`;
@@ -2747,7 +2780,7 @@ const WI = {
 function wSlide(i){
   const s = document.createElement("div"); s.className = "wslide"; s.dataset.id = i.id; s.style.setProperty("--c", C(i.cat));
   const c = C(i.cat), n = W.ids.length;
-  s.innerHTML = `<div class="wbg"><div class="lay show kb${1 + n % 3}" style="background:radial-gradient(circle at ${20 + (n*37)%60}% ${25 + (n*23)%40}%, color-mix(in srgb,${c} 70%,#fff), transparent 55%),linear-gradient(${140 + n*35}deg, ${c}, color-mix(in srgb,${c} 45%,#000))"><svg viewBox="0 0 200 200">${ICONS[i.icon] || ""}</svg></div></div><svg class="wstage" viewBox="0 0 360 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="wshade"></div>
+  s.innerHTML = `<div class="wbg"><div class="lay show kb${1 + n % 3}" style="background:radial-gradient(circle at ${20 + (n*37)%60}% ${25 + (n*23)%40}%, color-mix(in srgb,${c} 70%,#fff), transparent 55%),linear-gradient(${140 + n*35}deg, ${c}, color-mix(in srgb,${c} 45%,#000))"><svg viewBox="0 0 200 200">${ICONS[i.icon] || ""}</svg></div></div><svg class="wstage" viewBox="0 0 360 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="wpic"></div><div class="wshade"></div>
    <div class="wtop"><span class="wcat"></span>${i.gen ? '<span class="wnew">New</span>' : ""}<span class="wvb" hidden></span></div>
    <h2 class="wt"></h2>
    <div class="wcap" aria-live="polite"></div>
@@ -2829,13 +2862,20 @@ async function wPlay(idx){
   const sents = wSents(text); const lens = sents.map(x => x.length + 8); const total = lens.reduce((a, b) => a + b, 0);
   const next = $("#wfeed").children[idx + 1];
   [1, 2].forEach(o => { const n2 = $("#wfeed").children[idx + o]; const ni = n2 && byId.get(n2.dataset.id); if (!ni) return;
-    wScript(ni).then(t => { toonBoard(ni, t).catch(()=>{}); if (o === 1) wPrefetch(t); }).catch(()=>{}); });
+    wScript(ni).then(t => { toonBoard(ni, t).catch(()=>{}); if (o === 1){ wPrefetch(t); const ps = picSet(ni, wSents(t)); picGet(ps.url(0), false).catch(()=>{}); } }).catch(()=>{}); });
   const ended = () => { setTimeout(warm, 400); if (g !== W.gen) return; cancelAnimationFrame(W.raf); s.classList.remove("playing"); s.classList.add("ended"); bar.style.width = "100%"; wCount(i); };
   // audio engine: a timeline of parts you can pause, rewind and skip (natural voice in short parts, else the free phone voice, else the phone's own voice)
   const stage = s.querySelector(".wstage"); const hex = CATS[i.cat].hex; W.k = 0; W.kT0 = performance.now(); const T0 = performance.now();
   let board = sents.map((x, k) => toonGuess(x, k, i)); s.classList.add("toon");
   const draw = () => { if (g !== W.gen) return; if (board && !W.paused){ const now = performance.now(); stage.innerHTML = toonFrame(board[Math.min(W.k, board.length - 1)], (now - W.kT0) / 1000, (now - T0) / 1000, hex); } W.draw = requestAnimationFrame(draw); };
   cancelAnimationFrame(W.draw); draw();
+  // real cartoon pictures: one per part of the story, faded in over the scene when ready
+  picFlush(); const pics = picSet(i, sents); const pbox = s.querySelector(".wpic"); let shownPic = -1; const ready = new Set();
+  for (let gi = 0; gi < pics.n; gi++){ const u = pics.url(gi); picGet(u, gi < 2).then(() => { ready.add(gi); }).catch(()=>{}); }
+  const picTick = () => { if (g !== W.gen || !pbox) return; const want = Math.min(pics.n - 1, Math.floor((W.k || 0) / pics.per)); let gi = want; while (gi >= 0 && !ready.has(gi)) gi--;
+    if (gi >= 0 && gi !== shownPic){ shownPic = gi; const im = document.createElement("img"); im.alt = ""; im.src = pics.url(gi); im.onload = () => { im.classList.add("on"); [...pbox.children].forEach(x => { if (x !== im){ x.classList.remove("on"); setTimeout(() => x.remove(), 1000); } }); }; pbox.append(im); }
+    setTimeout(picTick, 400); };
+  if (pbox){ pbox.innerHTML = ""; picTick(); }
   boardP.then(bd => { if (g !== W.gen || !bd) return; board = bd; });
   const ctx = SS.ctx(); let started = false; const tm = s.querySelector(".wtime");
   const go1 = () => { if (!started){ started = true; s.classList.remove("loading"); } };
