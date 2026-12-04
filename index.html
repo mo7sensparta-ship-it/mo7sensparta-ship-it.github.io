@@ -653,7 +653,7 @@ textarea,input[type=search],select{border-radius:14px!important}
 </div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="in">
-  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 95</small></h3>
+  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 96</small></h3>
   <b>Language · اللغة</b>
   <div class="seg" id="langPick"><button data-l="en">English</button><button data-l="ar">العربية</button></div>
   <b>Look</b>
@@ -2422,11 +2422,11 @@ function vbLocal(i, part, gi){ const t = part.replace(/\s+/g, " ").trim(); const
   const clauses = t.split(/[,;:]|\band\b|\bor\b|\bthen\b/i).map(x => x.trim()).filter(x => x.split(" ").length >= 2 && x.split(" ").length <= 9);
   const s1 = (t.match(/[^.!?]+[.!?]?/) || [t])[0].trim(); const w1 = s1.replace(/[.!?]$/, "").split(" ");
   const words = t.split(" "); const title = s1.length <= 46 ? s1.replace(/[.!?]$/, "") : w1.slice(0, 6).join(" ").replace(/[,;:]$/, "") + "…";
-  if (vs) return {type: "balance", title: vs[1] + " vs " + vs[2], a: {icon: vbIconFor(vs[1]), t: vs[1]}, b: {icon: vbIconFor(vs[2]), t: vs[2]}, heavy: "none", note: t.slice(0, 90)};
-  if (num && /\d/.test(num[1]) && gi % 2 === 0) return {type: "stat", title, value: num[1].replace(/ ?percent| ?per cent/i, "%").slice(0, 10), caption: t.slice(0, 80), icon: ic};
+  if (vs) return {type: "balance", title: vs[1] + " vs " + vs[2], a: {icon: vbIconFor(vs[1]), t: vs[1]}, b: {icon: vbIconFor(vs[2]), t: vs[2]}, heavy: "none", note: ""};
+  if (num && /\d/.test(num[1]) && gi % 2 === 0) return {type: "stat", title, value: num[1].replace(/ ?percent| ?per cent/i, "%").slice(0, 10), caption: "", icon: ic};
   if (clauses.length >= 3) return {type: gi % 2 ? "steps" : "checklist", title, items: clauses.slice(0, 4).map(c => ({icon: vbIconFor(c), t: c.split(" ").slice(0, 5).join(" ")}))};
   if (gi % 2 === 0 || /for example|imagine|story|picture this|case|when a|in a |at a |team|client|manager/i.test(t)){ const set = sceneFor(t); const n2 = /team|stakeholder|meeting|client|discuss|negotiat/i.test(t) ? 2 : 1; return {type: "scene", title, setting: set, people: Array.from({length: n2}, (_, q) => ({pose: poseFor(t, q)})), icons: [ic, ...clauses.slice(0, 2).map(vbIconFor)].filter((v, q, a) => a.indexOf(v) === q), caption: w1.slice(6, 14).join(" ")}; }
-  return {type: "title", title, icon: ic, sub: s1.length <= 46 ? (t.slice(s1.length).trim().split(" ").slice(0, 16).join(" ")) : w1.slice(6).join(" ")}; }
+  return {type: "title", title, icon: ic, sub: ""}; }
 async function visDirect(i, sents){
   const per = Math.max(1, Math.ceil(sents.length / 20)); const n = Math.ceil(sents.length / per); const k = "vb7|" + vKey(i) + ":" + n; const all = ls.get("visDir", {});
   const local = () => { const bs = []; for (let gi = 0; gi < n; gi++) bs.push(vbNorm(vbLocal(i, sents.slice(gi * per, gi * per + per).join(" "), gi), i)); return bs; };
@@ -3800,6 +3800,7 @@ function wToggle(s){
   if (!W.paused){ W.paused = true; s.classList.add("paused"); exploreShow(s); if (W.nat){ try { nativeSS.pause(); } catch(e){} } else SS.ctx().suspend().catch(()=>{}); if (W.mode === "aud" && W.aud) W.aud.pause(); }
   else { W.paused = false; s.classList.remove("paused"); const ex = s.querySelector(".wexp"); if (ex) ex.remove(); if (W.nat){ try { nativeSS.resume(); } catch(e){} } else SS.ctx().resume().catch(()=>{}); if (W.mode === "aud" && W.aud) W.aud.play().catch(()=>{}); }
 }
+if (!ls.get("capDefault2", false)){ ls.set("capDefault2", true); ls.set("capOff", true); }
 if (ls.get("capOff", false)) document.body.classList.add("capoff");
 function openWatch(){
   audUnlock();
