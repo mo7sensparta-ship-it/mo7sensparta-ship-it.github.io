@@ -565,7 +565,7 @@ nav.tabs .in{padding:6px}
   <div class="row" style="margin:6px 0 4px"><button class="btn pri" id="kokTest" style="--c:#0C8A6E">Download and test the natural voice</button></div>
   <p class="note" style="margin:8px 0 4px">Pick the voice you like best. Tap one to hear it:</p>
   <div class="pgrid" id="kokVoices" style="margin-bottom:6px"></div>
-  <p class="note" id="kokSt" style="margin:4px 0 14px">App version 63</p>
+  <p class="note" id="kokSt" style="margin:4px 0 14px">App version 64</p>
   <b style="display:block">Old backup voice (last resort)</b>
   <p class="note" style="margin-top:4px">When the natural AI voice reaches its free daily limit, the app switches to a man's voice that runs on your phone itself: free, unlimited, works offline. It downloads once (about 60 MB, best on Wi-Fi).</p>
   <div class="seg" id="piperSeg"><button data-v="en_US-ryan-medium">Ryan</button><button data-v="en_GB-alan-medium">Alan</button><button data-v="en_GB-northern_english_male-medium">Jack</button><button data-v="off">Off</button></div>
@@ -3358,7 +3358,9 @@ async function wPlay(idx){
     else if (kind === "kokoro"){ for (let k = k0; k < sents.length; k++) E.segs.push({a:k, b:k + 1, wait: k === k0 ? (KV.ready ? 30000 : 240000) : 60000, make: () => kokoroBuf(sents[k], ctx)}); }
     else for (let k = k0; k < sents.length; k++) E.segs.push({a:k, b:k + 1, wait: PV.ready ? 9000 : 20000, make: () => piperBuf(sents[k], ctx)});
     E.fail = n => { const a = E.segs[n].a; E.segs = [];
-      if (kind === "cloud" && groqVoiceOK()) startEngine("groq", a);
+      const enT = !/[\u0600-\u06FF]/.test(sents.join(" "));
+      if (kind === "cloud" && enT && kokoroOn() && KV.ready) startEngine("kokoro", a); // your chosen British phone voice comes before Groq's American one
+      else if (kind === "cloud" && groqVoiceOK()){ if (enT && kokoroOn()) kokoroLoad().catch(()=>{}); startEngine("groq", a); }
       else if ((kind === "cloud" || kind === "groq") && kokoroOn() && !/[\u0600-\u06FF]/.test(sents.join(" "))) startEngine("kokoro", a);
       else if (kind !== "piper" && ls.get("videoFreeVoice", true) && piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", a); else { silentFrom(a); if (ls.get("videoFreeVoice", true)) piperBackground(); } };
     if (kind === "groq" && ls.get("videoFreeVoice", true)) piperBackground(); // get the third voice ready before Groq's allowance runs out
@@ -3396,7 +3398,8 @@ async function wPlay(idx){
   if (!navigator.onLine && offK === "cloud") startEngine("cloud", j0);
   else if (!navigator.onLine && offK === "groq") startEngine("groq", j0);
   else if (SS.cloudOK()) startEngine("cloud", j0);
-  else if (groqVoiceOK()) startEngine("groq", j0);
+  else if (!/[\u0600-\u06FF]/.test(text) && kokoroOn() && KV.ready) startEngine("kokoro", j0);
+  else if (groqVoiceOK()){ if (!/[\u0600-\u06FF]/.test(text) && kokoroOn()) kokoroLoad().catch(()=>{}); startEngine("groq", j0); }
   else if (kokoroOn() && !/[\u0600-\u06FF]/.test(text)) startEngine("kokoro", j0);
   else if (ls.get("videoFreeVoice", true) && piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", j0);
   else { silentFrom(j0); if (ls.get("videoFreeVoice", true)) piperBackground(); }
