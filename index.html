@@ -2395,7 +2395,24 @@ function dashHTML(){
    ${P.weak && P.weak.score < 75 ? `<p class="note" style="margin-top:10px">Weakest chapter so far: <b>${esc(CD()[P.weak.c].t)}</b> (${P.weak.score}%). Rewatch it and retake the test.</p>` : ""}
    <div class="sec">Today's plan<small>${fmt(dkey())}</small></div>
    <div class="mis" style="--c:${P.co.color}"><div class="t">${P.left ? `Watch ${P.perDay} lesson${P.perDay > 1 ? "s" : ""} (about ${P.mins} minutes)` : "All lessons done: take the final exam"}</div><div class="f" id="todayPlan"></div></div>
+   <div class="mis" style="margin-top:10px"><div class="t">Daily reminder on your phone</div><div class="f">Pick a time and your phone's calendar will remind you every day to finish today's PMP and MBA lessons.</div>
+    <div class="row" style="margin-top:8px;align-items:center;gap:8px;flex-wrap:wrap"><input type="time" id="remT" value="${ls.get("remT", "20:00")}" style="font-size:16px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)"><button class="btn pri" id="remAdd" style="--c:${P.co.color}">Add to my calendar</button><a class="btn" id="remG" target="_blank" rel="noopener">Google Calendar</a></div></div>
    <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;padding:8px 0">Full study schedule (${fmt(P.start)} to ${fmt(P.end)})</summary><div id="planList"></div></details>`;
+}
+function remSetup(root){
+  const t = root.querySelector("#remT"), add = root.querySelector("#remAdd"), gl = root.querySelector("#remG"); if (!t || !add) return;
+  const app = location.href.split("#")[0].split("?")[0];
+  const when = () => { const [h, m] = (t.value || "20:00").split(":").map(Number); const d = new Date(); d.setHours(h, m, 0, 0); if (d < new Date()) d.setDate(d.getDate() + 1); return d; };
+  const utc = d => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const title = "Mind Stash: finish today's PMP and MBA lessons", desc = "Open Mind Stash and watch today's lessons: " + app;
+  const setG = () => { ls.set("remT", t.value); const d = when(), e = new Date(+d + 15 * 6e4); gl.href = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(title) + "&details=" + encodeURIComponent(desc) + "&dates=" + utc(d) + "/" + utc(e) + "&recur=" + encodeURIComponent("RRULE:FREQ=DAILY"); };
+  t.addEventListener("change", setG); setG();
+  add.onclick = async () => { setG(); const d = when(), e = new Date(+d + 15 * 6e4);
+    const ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Mind Stash//EN","BEGIN:VEVENT","UID:mindstash-daily-" + Date.now() + "@mindstash","DTSTAMP:" + utc(new Date()),"DTSTART:" + utc(d),"DTEND:" + utc(e),"RRULE:FREQ=DAILY","SUMMARY:" + title,"DESCRIPTION:" + desc,"URL:" + app,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:" + title,"TRIGGER:PT0M","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+    const file = new File([ics], "Mind-Stash-daily-reminder.ics", {type:"text/calendar"});
+    try { if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title}); return; } } catch(e){ if (e && e.name === "AbortError") return; }
+    const a = document.createElement("a"); a.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics); a.download = file.name; document.body.append(a); a.click(); a.remove();
+    toast("Open the file and tap Add: your phone will remind you every day at " + t.value); };
 }
 function fillPlan(){
   const P = planInfo(); const rest = CL().filter(L => !lessonDone(L.id));
@@ -2438,7 +2455,7 @@ function renderCourse(){
    <p class="note" style="margin:0 0 4px">${course.deep ? "Deep mode: each lesson's video, then its deep dive: the theory, the step-by-step method with formulas, a worked example, practice problems you solve and get checked, a mini case and discussion questions, plus a graded case assignment per chapter. The closest this gets to doing the real thing." : "Scroll mode: the videos, quick questions and tests. Switch to Deep mode for readings, worked examples, cases and graded assignments."}</p>
    ${dashHTML()}
    <button class="btn pri" id="cGo" style="--c:${co.color};width:100%;justify-content:center;margin-top:14px;height:52px">${d > CN() ? "Review any lesson below" : done ? "Continue: watch today's lessons" : "Start the course"}</button>
-   ${(() => { const n = ls.get("rev_" + co.key, []).length; return n ? `<button class="btn" id="cReview" style="width:100%;justify-content:center;margin-top:10px">Review my mistakes (${n}) · they come back until you get each right twice</button>` : ""; })()}
+   ${(() => { const n = ls.get("rev_" + co.key, []).length, due = revDue(co.key).length; return n ? `<button class="btn${due ? " pri" : ""}" id="cReview" style="width:100%;justify-content:center;margin-top:10px;--c:${co.color}">${due ? `Review due today: ${due} question${due > 1 ? "s" : ""}` : `Mistakes deck: ${n} · nothing due today`} · each comes back after 1, 3, 7 and 16 days, just before you'd forget</button>` : ""; })()}
    <div class="pgrid" style="margin-top:12px">${co.mocks.map(([n, m, t, d2], k) => `<button data-mock="${n}" style="--c:${["#2D4BD8","#D2306A"][k % 2]}"><span class="d"></span><b>${t}</b><span>${d2}</span></button>`).join("")}</div>
    ${course.mock && course.mock.done ? `<p class="note" style="margin-top:8px">Last mock: ${course.mock.score}% (${course.mock.right}/${course.mock.n}).</p>` : course.mock && !course.mock.done ? `<p class="note" style="margin-top:8px">You have a mock exam in progress (${course.mock.a.filter(x => x != null).length}/${course.mock.n}). Tap it to continue.</p>` : ""}
    <div id="cChapters"></div>
@@ -2447,7 +2464,7 @@ function renderCourse(){
   v.querySelectorAll("#modeSeg button").forEach(b => b.onclick = () => { course.deep = b.dataset.m === "deep"; saveCourse(); renderCourse(); });
   v.querySelector("#cGo").onclick = () => { if (!course.start){ course.start = dkey(); saveCourse(); } const ls2 = dayLessons(Math.min(d, CN())); const first = ls2.find(i => !lessonDone(i.id)) || ls2[0]; watchFrom(first, ls2.map(i => i.id)); };
   v.querySelectorAll("[data-mock]").forEach(b => b.onclick = () => startExam(+b.dataset.mock));
-  const rv = v.querySelector("#cReview"); if (rv) rv.onclick = startReview;
+  const rv = v.querySelector("#cReview"); if (rv) rv.onclick = startReview; remSetup(v);
   const box = v.querySelector("#cChapters"); let day = 0;
   PMP.forEach((ch, c) => {
     const sec = document.createElement("div"); sec.innerHTML = `<div class="sec"><span></span><small></small></div>`;
@@ -2487,8 +2504,12 @@ Return ONLY a JSON array: [{"q":"...","o":["A","B","C","D"],"a":0,"why":"2 to 3 
 }
 let EX = null;
 function revAdd(cid, q){ const k = "rev_" + cid; const d = ls.get(k, []); if (d.some(x => x.q === q.q)) return; d.push({q:q.q, o:q.o, a:q.a, why:q.why, domain:q.domain, approach:q.approach, ok:0}); ls.set(k, d.slice(-200)); }
-function revDone(cid, q, right){ const k = "rev_" + cid; let d = ls.get(k, []); const x = d.find(y => y.q === q.q); if (!x) return; if (right){ x.ok = (x.ok || 0) + 1; if (x.ok >= 2) d = d.filter(y => y !== x); } else x.ok = 0; ls.set(k, d); }
-function startReview(){ const d = ls.get("rev_" + CK, []); if (!d.length){ toast("No mistakes to review yet. Nice."); return; }
+const REV_GAP = [1, 3, 7, 16]; // days until a question comes back: just before you'd forget it
+function revDone(cid, q, right){ const k = "rev_" + cid; let d = ls.get(k, []); const x = d.find(y => y.q === q.q); if (!x) return;
+  if (right){ x.ok = (x.ok || 0) + 1; if (x.ok > REV_GAP.length) d = d.filter(y => y !== x); else x.due = Date.now() + REV_GAP[x.ok - 1] * 864e5 - 3600e3; } else { x.ok = 0; x.due = 0; } ls.set(k, d); }
+function revDue(cid){ return ls.get("rev_" + cid, []).filter(x => !x.due || x.due <= Date.now()); }
+function startReview(){ const all = ls.get("rev_" + CK, []); if (!all.length){ toast("No mistakes to review yet. Nice."); return; }
+  const due = revDue(CK); const d = due.length ? due : all; if (!due.length) toast("Nothing due today. Here's an early practice round.");
   const qs = d.slice().sort(() => Math.random() - .5).slice(0, 15).map(x => ({...x}));
   EX = {n:qs.length, cid:CK, chapter:-1, review:true, qs, a:[], flag:[], i:0, t0:Date.now(), mins:qs.length * 2, done:false}; go("exam"); renderExam(); }
 async function startExam(n, chapter){
@@ -2859,7 +2880,7 @@ async function wPlay(idx){
   else text = await Promise.race([wScript(i), new Promise(r => setTimeout(() => r(wBase(i)), 1500))]);
   if (g !== W.gen) return;
   const boardP = toonBoard(i, text).catch(() => null);
-  const sents = wSents(text); const lens = sents.map(x => x.length + 8); const total = lens.reduce((a, b) => a + b, 0);
+  const sents = wSents(text); W.sents = sents; W.item = i; const lens = sents.map(x => x.length + 8); const total = lens.reduce((a, b) => a + b, 0);
   const next = $("#wfeed").children[idx + 1];
   [1, 2].forEach(o => { const n2 = $("#wfeed").children[idx + o]; const ni = n2 && byId.get(n2.dataset.id); if (!ni) return;
     wScript(ni).then(t => { toonBoard(ni, t).catch(()=>{}); if (o === 1){ wPrefetch(t); const ps = picSet(ni, wSents(t)); picGet(ps.url(0), false).catch(()=>{}); } }).catch(()=>{}); });
@@ -3010,6 +3031,8 @@ $("#wfeed").addEventListener("click", e => {
   if (a === "save"){ toggleSave(i); b.setAttribute("aria-pressed", saved.has(i.id)); }
   else if (a === "love"){ const on = state.react[i.id] !== "love"; if (on) react(i, "love", document.createElement("div")); else { delete state.react[i.id]; state.likes = state.likes.filter(t => t !== i.title); saveState(); } b.setAttribute("aria-pressed", on); }
   else if (a === "read"){ wStop(); s.classList.remove("playing"); readerList = [i.id]; openReader(i); }
+  else if (a === "ask" && W.paused && W.item === i && W.sents && W.sents[W.k]){ const line = W.sents[W.k]; wStop(); chatCtx = i; go("talk");
+    const box = $("#ask"); box.value = (AR() ? `في درس "${i.title}"، اشرح لي هذه الجملة بمثال: "${line}"` : `In "${i.title}", explain this part with an example: "${line}"`); box.dispatchEvent(new Event("input")); setTimeout(() => box.focus(), 300); }
   else if (a === "ask"){ wStop(); chatCtx = i; if (sample && (SR || glWanted())) openLive("What did you make of that one? Ask me anything about it."); else { go("talk"); } }
   else if (a === "mission"){ acceptMission(i); b.setAttribute("aria-pressed", true); }
   else if (a === "voice"){ wStop(); openSettings(); }
