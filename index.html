@@ -547,6 +547,7 @@ nav.tabs .in{padding:6px}
   <p class="note" style="margin-top:4px">When the natural AI voice reaches its free daily limit, the app switches to a man's voice that runs on your phone itself: free, unlimited, works offline. It downloads once (about 60 MB, best on Wi-Fi).</p>
   <div class="seg" id="piperSeg"><button data-v="en_US-ryan-medium">Ryan</button><button data-v="en_GB-alan-medium">Alan</button><button data-v="en_GB-northern_english_male-medium">Jack</button><button data-v="off">Off</button></div>
   <div class="row" style="margin:6px 0 4px"><button class="btn" id="piperTest">Download and test</button></div>
+  <label class="toggle"><input type="checkbox" id="vfv"> Use this free voice in videos when the natural voice runs out (otherwise videos show captions only)</label>
   <p class="note" id="piperSt" style="margin:4px 0 14px"></p>
   <b style="display:block">Reading voice speed</b>
   <div class="seg" id="rateSeg"><button data-r="0.85">Slow</button><button data-r="1">Normal</button><button data-r="1.2">Fast</button></div>
@@ -1869,6 +1870,7 @@ function applyLang(l){ ls.set("srLang", l); document.querySelectorAll("#langSeg 
 applyLang(listenLang());
 function applyPiper(v){ ls.set("piperVoice", v); document.querySelectorAll("#piperSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v)); }
 applyPiper(piperVoice());
+$("#vfv").checked = !!ls.get("videoFreeVoice", false); $("#vfv").addEventListener("change", e => ls.set("videoFreeVoice", e.target.checked));
 let piperTry = 0;
 async function piperSample(){
   if (!piperOn()){ toast(PV.failed ? "Couldn't load the free voice on this phone" : "Pick a voice first"); return; }
@@ -2633,7 +2635,7 @@ function piperBackground(){ if (piperBackground.on || !piperOn() || PV.ready) re
   piperBuf("Ready.", SS.ctx()).then(() => toast(AR() ? "الصوت المجاني جاهز" : "Free unlimited voice ready. Next videos will use it.")).catch(() => { piperBackground.on = false; }); }
 function withT(p, ms){ return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]); }
 function wSegs(sents){ const n = sents.length; const cuts = [0, Math.min(2, n), n].filter((x, k, a) => k === 0 || x > a[k - 1]); const out = []; for (let k = 1; k < cuts.length; k++) out.push([cuts[k - 1], cuts[k]]); return out; }
-function wPrefetch(t){ const ss = wSents(t); const sg = wSegs(ss); if (SS.cloudOK()) sg.slice(0, 2).forEach(([a, b]) => SS.getBuf(ss.slice(a, b).join(" "), VSTYLE).catch(()=>{})); else if (piperOn() && PV.ready) piperBuf(ss[0], SS.ctx()).catch(()=>{}); }
+function wPrefetch(t){ const ss = wSents(t); const sg = wSegs(ss); if (SS.cloudOK() && sg[0]) SS.getBuf(ss.slice(sg[0][0], sg[0][1]).join(" "), VSTYLE).catch(()=>{}); }
 function wSents(t){ return (t.match(/[^.!?؟]+[.!?؟]+["”’]?|[^.!?؟]+$/g) || [t]).map(s => s.trim()).filter(Boolean); }
 function wPick(){
   W.pre = W.pre || [];
@@ -2650,8 +2652,7 @@ async function warm(){
     for (const i of list){ if (!i) continue;
       let t; try { t = await wScript(i); } catch(e){ continue; } await toonBoard(i, t).catch(()=>{});
       const ss = wSents(t), sg = wSegs(ss);
-      if (SS.cloudOK()) for (const [a, b] of sg.slice(0, 2)) await SS.getBuf(ss.slice(a, b).join(" "), VSTYLE).catch(()=>{});
-      else if (piperOn() && PV.ready) await piperBuf(ss[0], SS.ctx()).catch(()=>{}); }
+      if (i === list[0] && SS.cloudOK() && sg[0]) await SS.getBuf(ss.slice(sg[0][0], sg[0][1]).join(" "), VSTYLE).catch(()=>{}); }
   } catch(e){} finally { warm.busy = false; }
 }
 function wPick0(){
@@ -2802,11 +2803,10 @@ async function wPlay(idx){
     playAt(n, tgt - acc); };
   const startEngine = (kind, k0) => {
     E.kind = kind; stopSrc(); E.segs = [];
-    if (kind === "cloud"){ wSegs(sents).filter(([a]) => a >= k0).forEach(([a, b], n) => E.segs.push({a, b, wait: n ? 45000 : 3500, make: () => SS.getBuf(sents.slice(a, b).join(" "), VSTYLE)})); }
+    if (kind === "cloud"){ wSegs(sents).filter(([a]) => a >= k0).forEach(([a, b], n) => E.segs.push({a, b, wait: n ? 45000 : 14000, make: () => SS.getBuf(sents.slice(a, b).join(" "), VSTYLE)})); }
     else for (let k = k0; k < sents.length; k++) E.segs.push({a:k, b:k + 1, wait: PV.ready ? 9000 : 20000, make: () => piperBuf(sents[k], ctx)});
-    E.fail = n => { const a = E.segs[n].a; if (kind === "cloud" && n === 0 && E.segs[1] && nativeSS){ // start instantly with the phone voice, natural voice joins from the next part
-        const rest = E.segs; nativeRange(a, E.segs[0].b).then(() => { if (g !== W.gen) return; E.segs = rest; playAt(1, 0); }); return; }
-      E.segs = []; if (kind === "cloud" && piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", a); else { nativeFrom(a); piperBackground(); } };
+    E.fail = n => { const a = E.segs[n].a;
+      E.segs = []; if (kind === "cloud" && ls.get("videoFreeVoice", false) && piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", a); else silentFrom(a); };
     vb.textContent = kind === "cloud" ? (AR() ? "صوت طبيعي" : ls.get("cloudVoice", "Charon") + " · natural voice") : (AR() ? "صوت مجاني" : "Free unlimited voice");
     getSeg(0).catch(()=>{}); if (E.segs[1]) getSeg(1).catch(()=>{});
     playAt(0, 0);
@@ -2828,10 +2828,18 @@ async function wPlay(idx){
       if (k === sents.length - 1) u.onend = () => { clearInterval(wordT); ended(); };
       nativeSS.speak(u); });
   };
+  // no robotic phone voice in videos: if no good voice is available, play the cartoon with captions and say why
+  const silentFrom = k0 => { go1(); E.segs = []; vb.textContent = AR() ? "الصوت الطبيعي وصل لحده المجاني مؤقتًا: ترجمة نصية فقط، وسيعود تلقائيًا" : "Natural voice has hit its free limit for now: captions only. It comes back by itself.";
+    const secs = sents.map(x => Math.max(2.5, x.split(/\s+/).length / 2.5)); let k = k0;
+    const step = () => { if (g !== W.gen) return; if (k >= sents.length) return ended(); setK(k); const kk = k, t0 = performance.now(), d = secs[kk] * 1000;
+      const tk = () => { if (g !== W.gen || W.k !== kk) return; const fr = Math.min(1, (performance.now() - t0) / d); wCaption(s, sents, kk, fr); bar.style.width = ((kk + fr) / sents.length * 100) + "%"; if (fr < 1) requestAnimationFrame(tk); }; tk();
+      setTimeout(() => { if (g === W.gen && W.k === kk && !W.paused){ k++; step(); } else if (g === W.gen && W.paused){ const wait = setInterval(() => { if (g !== W.gen){ clearInterval(wait); return; } if (!W.paused){ clearInterval(wait); k++; step(); } }, 300); } }, d); };
+    W.seekNative = d => { k = Math.max(0, Math.min(sents.length - 1, W.k + (d > 0 ? 2 : -2))); step(); };
+    step(); };
   W.seekNative = null; tick();
   if (SS.cloudOK()) startEngine("cloud", 0);
-  else if (piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", 0);
-  else { nativeFrom(0); piperBackground(); }
+  else if (ls.get("videoFreeVoice", false) && piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", 0);
+  else silentFrom(0);
 }
 function wToggle(s){
   const idx = [...$("#wfeed").children].indexOf(s);
