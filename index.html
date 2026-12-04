@@ -674,6 +674,15 @@ async function piperWav(text){
   return p;
 }
 async function piperBuf(text, ctx){ const blob = await Promise.race([piperWav(text), new Promise((_, rej) => setTimeout(() => { if (!PV.ready) PV.failed = true; rej(new Error("piper timeout")); }, PV.ready ? 25000 : 180000))]); const ab = await blob.arrayBuffer(); return await new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)); }
+/* ---------- Third voice: Kokoro, a natural-sounding free voice that runs on the phone (no account, no limit) ---------- */
+const KV = {p:null, failed:false, ready:!!ls.get("kokoroReady", 0)};
+function kokoroOn(){ return !KV.failed && typeof WebAssembly === "object" && ls.get("kokoroOff", false) !== true; }
+function kokoroLoad(){ if (!KV.p) KV.p = import("https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm").then(m => m.KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", {dtype: "q8", device: "wasm"}))
+    .then(t => { KV.ready = true; ls.set("kokoroReady", 1); return t; }).catch(e => { KV.failed = true; KV.p = null; ls.set("kokoroReady", 0); throw e; }); return KV.p; }
+async function kokoroBuf(text, ctx){ if (/[\u0600-\u06FF]/.test(text)) throw new Error("kokoro has no Arabic");
+  const tts = await kokoroLoad(); const a = await tts.generate(text, {voice: ls.get("kokoroVoice", "bm_george")});
+  const pcm = a.audio || a.data; const b = ctx.createBuffer(1, pcm.length, a.sampling_rate || 24000); b.getChannelData(0).set(pcm); return b; }
+function kokoroBackground(){ if (kokoroBackground.on || !kokoroOn() || KV.ready) return; kokoroBackground.on = true; kokoroLoad().catch(() => { kokoroBackground.on = false; }); }
 /* ---------- Second natural voice: Groq (Orpheus), used when Gemini's free voice is used up ---------- */
 const GV = {mem:new Map()};
 function groqVoiceOK(){ return !!ls.get("keyGroq", "") && Date.now() > (ls.get("gvCool", 0) || 0) && navigator.onLine !== false && !!(window.AudioContext || window.webkitAudioContext); }
@@ -1996,28 +2005,43 @@ function picPrompt(i, sents, gi, per){
   const topic = (i.titleEn || i.title || "").replace(/[\u0600-\u06FF]+/g, "").trim();
   return "Colorful 2D animated cartoon illustration, modern explainer-video style, expressive friendly characters with real faces and clothes, detailed realistic setting that fits the story, soft cinematic light, vertical frame, absolutely no text, no letters, no words, no captions. Topic: " + topic + ". Scene: " + (part || ("scene " + (gi + 1) + " about " + topic));
 }
-function picURL(prompt, seed){ return "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt.slice(0, 600)) + "?width=576&height=1024&nologo=true&model=flux&seed=" + seed; }
+// pictures come from AI Horde: free, volunteer-run, no account, never any charge (slower, so they're prepared ahead)
+function picURL(prompt, seed){ return "horde:" + seed + "|" + prompt.slice(0, 700); }
+PIC.res = new Map(); PIC.active = 0;
 function picGet(url, prio){
   if (PIC.done.has(url)) return PIC.done.get(url);
   const p = new Promise((res, rej) => { const it = {url, res, rej, tries: 0}; if (prio) PIC.q.unshift(it); else PIC.q.push(it); picPump(); });
-  PIC.done.set(url, p); p.catch(() => PIC.done.delete(url)); if (PIC.done.size > 80) PIC.done.delete(PIC.done.keys().next().value);
+  PIC.done.set(url, p); p.catch(() => PIC.done.delete(url)); if (PIC.done.size > 120) PIC.done.delete(PIC.done.keys().next().value);
   return p;
 }
+const HORDE = "https://aihorde.net/api/v2";
+async function hordeModel(){ const c = ls.get("hordeModel", null); if (c && Date.now() - c.at < 864e5) return c.m;
+  let m = null; try { const r = await fetch(HORDE + "/status/models?type=image"); const j = await r.json(); const names = new Set(j.filter(x => x.count > 0).map(x => x.name));
+    m = ["Disney Pixar Cartoon Type B", "Disney Pixar Cartoon Type A", "ToonYou", "Cartoonish", "DreamShaper", "Deliberate", "stable_diffusion"].find(x => names.has(x)) || null; } catch(e){}
+  ls.set("hordeModel", {m, at: Date.now()}); return m; }
+async function hordeMake(key){
+  const stored = await idbGet("pic|" + key).catch(() => null); if (stored && stored.blob) return URL.createObjectURL(stored.blob);
+  const [seed, prompt] = [key.slice(6, key.indexOf("|")), key.slice(key.indexOf("|") + 1)]; const model = await hordeModel();
+  const H = {"content-type": "application/json", apikey: "0000000000", "Client-Agent": "MindStash:1.0:github-pages"};
+  const body = {prompt: prompt + " ### text, letters, words, writing, watermark, signature, ugly, deformed, blurry, extra limbs, extra fingers, duplicate people, photo, realistic photo, nsfw", params: {width: 384, height: 640, steps: 22, n: 1, cfg_scale: 7, sampler_name: "k_euler_a", seed: String(seed)}, nsfw: false, censor_nsfw: true, r2: true, shared: false, trusted_workers: false, slow_workers: true};
+  if (model) body.models = [model];
+  const r = await fetch(HORDE + "/generate/async", {method: "POST", headers: H, body: JSON.stringify(body)}); const j = await r.json(); if (!j.id) throw new Error("horde " + r.status + " " + (j.message || ""));
+  const t0 = Date.now(); let st = null;
+  while (Date.now() - t0 < 420000){ const c = await (await fetch(HORDE + "/generate/check/" + j.id)).json().catch(() => ({}));
+    if (c.done){ st = await (await fetch(HORDE + "/generate/status/" + j.id)).json(); break; } if (c.faulted || c.is_possible === false) throw new Error("horde impossible");
+    await new Promise(res => setTimeout(res, Math.min(10000, Math.max(3000, (c.wait_time || 5) * 400)))); }
+  if (!st){ fetch(HORDE + "/generate/status/" + j.id, {method: "DELETE"}).catch(()=>{}); throw new Error("horde timeout"); }
+  const g = (st.generations || [])[0]; if (!g || !g.img || g.censored) throw new Error("horde empty");
+  try { const blob = await (await fetch(g.img)).blob(); if (blob.size > 2000){ idbPut("pic|" + key, {blob}).catch(()=>{}); return URL.createObjectURL(blob); } } catch(e){}
+  return g.img; }
 function picPump(){
-  if (PIC.busy || !PIC.q.length) return; const wait = Math.max(0, PIC.last + 15500 - Date.now());
-  if (wait){ clearTimeout(PIC.t); PIC.t = setTimeout(picPump, wait); return; }
-  const it = PIC.q.shift(); PIC.busy = true; PIC.last = Date.now();
-  const im = new Image(); im.decoding = "async"; let done = false;
-  const fin = ok => { if (done) return; done = true; clearTimeout(to); PIC.busy = false;
-    if (ok) it.res(it.url); else if (++it.tries < 3){ PIC.q.push(it); } else it.rej(new Error("pic")); picPump(); };
-  const to = setTimeout(() => fin(false), 60000);
-  im.onload = () => fin(im.naturalWidth > 50); im.onerror = () => fin(false); im.src = it.url;
-}
-function picFlush(){ PIC.q = PIC.q.filter(x => { PIC.done.delete(x.url); x.rej(new Error("skip")); return false; }); }
-const PIC_STYLE = "clean flat 2D cartoon illustration, modern animated explainer style, bold simple shapes, soft colours, one clear scene, consistent characters, absolutely no text, no letters, no numbers, no signs, no labels, no writing";
+  while (PIC.active < 2 && PIC.q.length){ const it = PIC.q.shift(); PIC.active++;
+    hordeMake(it.url).then(u => { PIC.res.set(it.url, u); it.res(u); }).catch(() => { if (++it.tries < 2) PIC.q.push(it); else it.rej(new Error("pic")); }).finally(() => { PIC.active--; picPump(); }); } }
+function picFlush(){ PIC.q = PIC.q.filter(x => { if (x.keep) return true; PIC.done.delete(x.url); x.rej(new Error("skip")); return false; }); }
+const PIC_STYLE = "Pixar style 3D cartoon illustration, cute expressive characters, vibrant colours, soft lighting, detailed background";
 function picSet(i, sents){ const per = Math.max(3, Math.ceil(sents.length / 5)); const n = Math.ceil(sents.length / per); const base = picHash(i.id);
   const dir = (ls.get("picDir", {})[vKey(i) + ":" + n]) || null;
-  return {per, n, dir, url: gi => dir && dir.scenes[gi] ? picURL(PIC_STYLE + ". Characters: " + dir.cast + ". Scene: " + dir.scenes[gi], base) : null}; }
+  return {per, n, dir, url: gi => dir && dir.scenes[gi] ? picURL(dir.scenes[gi] + ". " + dir.cast + ". " + PIC_STYLE, base) : null}; }
 async function picDirect(i, sents){
   const per = Math.max(3, Math.ceil(sents.length / 5)); const n = Math.ceil(sents.length / per); const k = vKey(i) + ":" + n; const all = ls.get("picDir", {}); if (all[k]) return all[k];
   if (!sample) return null; picDirect.p = picDirect.p || {}; if (picDirect.p[k]) return picDirect.p[k];
@@ -2386,7 +2410,7 @@ const MBA = [
 function lessonsFlat(cid, data){ const out = []; let day = 0; data.forEach((ch, c) => ch.days.forEach(d => { day++; d.forEach((l, k) => out.push({cid, c, day, k, id:`${cid}-${day}-${k}`, raw:l})); })); return out; }
 const COURSES = {
   pmp:{key:"pmp", data:PMP, store:"course", title:"PMP in 30 days", short:"PMP", plan:30, mins:1.5, color:"#0C8A6E", grad:"linear-gradient(120deg,#0C8A6E,#2D4BD8)",
-    domains:{People:33, Process:41, "Business Environment":26}, mocks:[[60, 80, "Quick mock exam", "60 questions · 80 minutes"], [180, 240, "Full mock exam", "180 questions · 240 minutes, like the real one"]],
+    domains:{People:33, Process:41, "Business Environment":26}, mocks:[[60, 80, "Quick mock exam", "60 questions · 80 minutes"], [180, 230, "Exam day simulator", "180 questions · 230 minutes · 2 ten-minute breaks, exactly like the real PMP"]],
     intro:"90 cartoon video lessons: deep 3 to 4 minute lessons in Deep mode, or short 1-minute versions in Scroll mode. Scroll it like TikTok: follow the 30-day plan below, or binge ahead. A quick PMP question pops up after every day's lessons, a full test after each chapter, and mock exams at the end. It covers the PMBOK Guide 8th edition structure (the six principles, the seven performance domains: governance, scope, schedule, finance, stakeholders, resources and risk, and the five focus areas) plus agile and hybrid delivery, matched to the 2026 PMP exam: People 33%, Process 41%, Business Environment 26%, with about 40% predictive and 60% agile or hybrid scenarios.",
     note:"An independent study course written for Mind Stash, not affiliated with PMI. PMP and PMBOK are marks of the Project Management Institute. Practice questions are AI-generated: use them for practice, and check anything important against PMI's own materials.",
     pass:"PMI doesn't publish a pass mark. Many candidates aim for 70 to 75% or more on good practice exams before booking.",
@@ -2500,7 +2524,7 @@ function aiJSON(t, open, close){ return JSON.parse(t.slice(t.indexOf(open), t.la
 function watchedLessons(){ return CL().filter(L => lessonDone(L.id)).sort((a, b) => (state.opened[a.id] || 0) - (state.opened[b.id] || 0)); }
 function lTitle(L){ return L.title || (lessonIdea(L) || {}).title || String(L.raw || "").split(" — ")[0]; }
 function lessonCtx(L){ const ch = CD()[L.c]; return `"${String(L.raw || lTitle(L))}" (chapter: ${ch ? ch.t : ""})`; }
-function openTool(k){ const f = {warm: toolWarm, cards: toolCards, teach: toolTeach, work: toolWork, cheat: toolCheat, week: toolWeek, badges: toolBadges, interview: toolInterview}[k]; if (f) f(); }
+function openTool(k){ const f = {drill: toolDrill, listen: toolListen, warm: toolWarm, cards: toolCards, teach: toolTeach, work: toolWork, cheat: toolCheat, week: toolWeek, badges: toolBadges, interview: toolInterview}[k]; if (f) f(); }
 async function toolWarm(){
   const ws = watchedLessons(); if (!ws.length){ toast("Watch a lesson first, then warm up on it tomorrow."); return; }
   const today = dkey(); let prev = ws.filter(L => dkey(new Date(state.opened[L.id])) !== today); if (!prev.length) prev = ws; const lastDay = dkey(new Date(state.opened[prev[prev.length - 1].id])); const set = prev.filter(L => dkey(new Date(state.opened[L.id])) === lastDay).slice(-4);
@@ -2605,6 +2629,66 @@ async function makeCert(name, what, full){
   cv.toBlob(async blob => { const file = new File([blob], "Mind-Stash-certificate.png", {type:"image/png"});
     try { if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:"My certificate"}); return; } } catch(e){ if (e && e.name === "AbortError") return; }
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.append(a); a.click(); a.remove(); toast("Certificate saved. Share it on LinkedIn!"); }, "image/png"); }
+const r2 = x => Math.round(x * 100) / 100; const rnd = (a, b, st) => a + Math.floor(Math.random() * ((b - a) / (st || 1) + 1)) * (st || 1);
+const DRILLS = {
+  pmp: [
+    () => { const pv = rnd(50, 400, 10) * 1000, ev = rnd(40, 400, 10) * 1000; return {q:`PV = ${pv.toLocaleString()}, EV = ${ev.toLocaleString()}. What is the schedule variance (SV)?`, a: ev - pv, how:`SV = EV − PV = ${ev.toLocaleString()} − ${pv.toLocaleString()} = ${(ev - pv).toLocaleString()}. ${ev < pv ? "Negative: behind schedule." : "Positive or zero: on or ahead of schedule."}`}; },
+    () => { const ac = rnd(50, 400, 10) * 1000, ev = rnd(40, 400, 10) * 1000; return {q:`EV = ${ev.toLocaleString()}, AC = ${ac.toLocaleString()}. What is the cost variance (CV)?`, a: ev - ac, how:`CV = EV − AC = ${(ev - ac).toLocaleString()}. ${ev < ac ? "Negative: over budget." : "Positive or zero: under or on budget."}`}; },
+    () => { const ac = rnd(50, 300, 10), ev = rnd(40, 300, 10); return {q:`EV = ${ev}k, AC = ${ac}k. What is the CPI? (2 decimals)`, a: r2(ev / ac), how:`CPI = EV ÷ AC = ${ev} ÷ ${ac} = ${r2(ev / ac)}. ${ev / ac < 1 ? "Below 1: getting less value per riyal spent." : "1 or more: cost-efficient."}`}; },
+    () => { const pv = rnd(50, 300, 10), ev = rnd(40, 300, 10); return {q:`EV = ${ev}k, PV = ${pv}k. What is the SPI? (2 decimals)`, a: r2(ev / pv), how:`SPI = EV ÷ PV = ${ev} ÷ ${pv} = ${r2(ev / pv)}. ${ev / pv < 1 ? "Below 1: behind schedule." : "1 or more: on or ahead of schedule."}`}; },
+    () => { const bac = rnd(200, 900, 50), cpi = [0.8, 0.85, 0.9, 0.95, 1.1, 1.25][rnd(0, 5)]; return {q:`BAC = ${bac}k and CPI = ${cpi}. What is the EAC if current performance continues? (to the nearest k)`, a: Math.round(bac / cpi), how:`EAC = BAC ÷ CPI = ${bac} ÷ ${cpi} ≈ ${Math.round(bac / cpi)}k.`}; },
+    () => { const bac = rnd(200, 900, 50), eac = bac + rnd(-60, 150, 10); return {q:`BAC = ${bac}k, EAC = ${eac}k. What is the VAC?`, a: bac - eac, how:`VAC = BAC − EAC = ${bac} − ${eac} = ${bac - eac}k. ${bac < eac ? "Negative: expected to finish over budget." : "Expected to finish on or under budget."}`}; },
+    () => { const bac = rnd(300, 900, 50), ev = rnd(100, 280, 10), ac = rnd(100, 300, 10); return {q:`BAC = ${bac}k, EV = ${ev}k, AC = ${ac}k. What is the TCPI to finish on the original budget? (2 decimals)`, a: r2((bac - ev) / (bac - ac)), how:`TCPI = (BAC − EV) ÷ (BAC − AC) = ${bac - ev} ÷ ${bac - ac} = ${r2((bac - ev) / (bac - ac))}. Above 1 means you must work more efficiently from now on.`}; },
+    () => { const o = rnd(4, 10), m = o + rnd(2, 6), p = m + rnd(4, 12); return {q:`PERT estimate: optimistic ${o} days, most likely ${m}, pessimistic ${p}. Beta (weighted) estimate? (1 decimal)`, a: Math.round((o + 4 * m + p) / 6 * 10) / 10, how:`(O + 4M + P) ÷ 6 = (${o} + ${4 * m} + ${p}) ÷ 6 = ${Math.round((o + 4 * m + p) / 6 * 10) / 10} days.`}; },
+    () => { const o = rnd(4, 10), p = o + rnd(6, 18); return {q:`Optimistic ${o} days, pessimistic ${p} days. What is the PERT standard deviation? (2 decimals)`, a: r2((p - o) / 6), how:`σ = (P − O) ÷ 6 = ${p - o} ÷ 6 = ${r2((p - o) / 6)} days.`}; },
+    () => { const n = rnd(5, 18); return {q:`A team has ${n} people. How many communication channels are there?`, a: n * (n - 1) / 2, how:`n(n − 1) ÷ 2 = ${n} × ${n - 1} ÷ 2 = ${n * (n - 1) / 2}.`}; },
+    () => { const pr = [10, 20, 25, 30, 40, 50][rnd(0, 5)], im = rnd(10, 200, 10) * 1000; return {q:`A risk has a ${pr}% probability and an impact of ${im.toLocaleString()}. What is its expected monetary value (EMV)?`, a: im * pr / 100, how:`EMV = probability × impact = ${pr}% × ${im.toLocaleString()} = ${(im * pr / 100).toLocaleString()}.`}; },
+    () => { const es = rnd(0, 10), d = rnd(2, 9), ls2 = es + rnd(0, 6); return {q:`An activity has early start day ${es}, duration ${d}, late start day ${ls2}. What is its total float?`, a: ls2 - es, how:`Float = LS − ES = ${ls2} − ${es} = ${ls2 - es} days. Zero float means it's on the critical path.`}; },
+  ],
+  mba: [
+    () => { const p = rnd(20, 90), v = rnd(5, p - 5), f = rnd(50, 400, 10) * 1000; return {q:`Price ${p}, variable cost ${v} per unit, fixed costs ${f.toLocaleString()}. Break-even units? (round up)`, a: Math.ceil(f / (p - v)), how:`Break-even = fixed costs ÷ (price − variable cost) = ${f.toLocaleString()} ÷ ${p - v} ≈ ${Math.ceil(f / (p - v)).toLocaleString()} units.`}; },
+    () => { const r = rnd(200, 900, 10), c = rnd(100, r - 20, 10); return {q:`Revenue ${r}k, cost of goods sold ${c}k. Gross margin %? (1 decimal)`, a: Math.round((r - c) / r * 1000) / 10, how:`Gross margin = (revenue − COGS) ÷ revenue = ${r - c} ÷ ${r} = ${Math.round((r - c) / r * 1000) / 10}%.`}; },
+    () => { const g = rnd(50, 300, 10), i = rnd(5, 40); return {q:`A ${g}k investment returns ${g + i * g / 100}k after a year. What is the ROI %?`, a: i, how:`ROI = gain ÷ cost = ${i * g / 100} ÷ ${g} = ${i}%.`}; },
+    () => { const c = rnd(100, 1000, 50), r = [5, 8, 10, 12][rnd(0, 3)]; return {q:`What is the present value of ${c}k received in one year at a ${r}% discount rate? (1 decimal)`, a: Math.round(c / (1 + r / 100) * 10) / 10, how:`PV = FV ÷ (1 + r) = ${c} ÷ ${1 + r / 100} = ${Math.round(c / (1 + r / 100) * 10) / 10}k.`}; },
+    () => { const inv = rnd(100, 600, 50), cf = rnd(20, 150, 10); return {q:`You invest ${inv}k and it returns ${cf}k a year. Payback period in years? (1 decimal)`, a: Math.round(inv / cf * 10) / 10, how:`Payback = investment ÷ yearly cash flow = ${inv} ÷ ${cf} = ${Math.round(inv / cf * 10) / 10} years.`}; },
+    () => { const inv = rnd(200, 800, 10), th = rnd(5, 40); return {q:`A process holds ${inv} units of work in progress and finishes ${th} units a day. Average lead time in days (Little's Law)? (1 decimal)`, a: Math.round(inv / th * 10) / 10, how:`Lead time = WIP ÷ throughput = ${inv} ÷ ${th} = ${Math.round(inv / th * 10) / 10} days.`}; },
+    () => { const mins = rnd(6, 12) * 60, dem = rnd(40, 240, 10); return {q:`Available time is ${mins} minutes a day and customers need ${dem} units a day. Takt time in minutes? (1 decimal)`, a: Math.round(mins / dem * 10) / 10, how:`Takt = available time ÷ demand = ${mins} ÷ ${dem} = ${Math.round(mins / dem * 10) / 10} minutes per unit.`}; },
+    () => { const s = [8, 10, 12, 15, 18][rnd(0, 4)], m = rnd(2, 6); return {q:`The slowest step in a line takes ${s} minutes per unit. How many units per hour can the whole line make?`, a: Math.round(60 / s * 10) / 10, how:`The bottleneck sets capacity: 60 ÷ ${s} = ${Math.round(60 / s * 10) / 10} units per hour.`}; },
+    () => { const arpu = rnd(20, 200), churn = [2, 3, 4, 5, 8, 10][rnd(0, 5)]; return {q:`A customer pays ${arpu} a month and ${churn}% of customers leave each month. Rough customer lifetime value (revenue)?`, a: Math.round(arpu / (churn / 100)), how:`LTV ≈ monthly revenue ÷ churn = ${arpu} ÷ ${churn / 100} = ${Math.round(arpu / (churn / 100)).toLocaleString()}.`}; },
+    () => { const ni = rnd(20, 200, 5), eq = rnd(200, 1500, 50); return {q:`Net income ${ni}k, shareholders' equity ${eq}k. Return on equity %? (1 decimal)`, a: Math.round(ni / eq * 1000) / 10, how:`ROE = net income ÷ equity = ${ni} ÷ ${eq} = ${Math.round(ni / eq * 1000) / 10}%.`}; },
+  ]};
+function toolDrill(){
+  const body = toolPage("Formula drills", "10 quick calculations against the clock: use your phone's calculator"); const set = DRILLS[CK] || DRILLS.pmp; let k = 0, right = 0; const t0 = Date.now(); const best = ls.get("drillBest_" + CK, null);
+  const show = () => { if (k >= 10){ const secs = Math.round((Date.now() - t0) / 1000); const score = right * 100 + Math.max(0, 600 - secs); const nb = !best || score > best.score; if (nb) ls.set("drillBest_" + CK, {score, right, secs}); addXP(right * 3);
+      body.innerHTML = `<div class="result"><div class="sc">${right}<small>/10 right</small></div><p>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")} minutes${nb ? " · new personal best!" : best ? " · best: " + best.right + "/10 in " + best.secs + "s" : ""}</p></div><button class="btn pri" data-again style="--c:#C2410C;width:100%;justify-content:center">Another round</button>`;
+      body.querySelector("[data-again]").onclick = toolDrill; return; }
+    const d = set[rnd(0, set.length - 1)](); body.innerHTML = `<p class="note">Question ${k + 1} of 10 · ${right} right so far</p><div class="mis"><div class="t" style="font-size:18px"></div></div>
+      <input data-a inputmode="decimal" placeholder="Your answer" style="width:100%;font-size:20px;padding:12px;border-radius:12px;margin:12px 0;border:1px solid var(--line);background:var(--card);color:var(--ink)"><button class="btn pri" data-go style="--c:#C2410C;width:100%;justify-content:center">Check</button><div data-fb style="margin-top:12px"></div>`;
+    body.querySelector(".t").textContent = d.q; const inp = body.querySelector("[data-a]"); setTimeout(() => inp.focus(), 100);
+    const check = () => { const v = parseFloat(String(inp.value).replace(/[, ]/g, "").replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c))); if (isNaN(v)) return; const ok = Math.abs(v - d.a) <= Math.max(0.011, Math.abs(d.a) * 0.01); if (ok) right++;
+      body.querySelector("[data-fb]").innerHTML = `<div class="coach"><b>${ok ? "Correct ✓" : "Not quite. Answer: " + d.a.toLocaleString()}</b><span></span></div><button class="btn pri" data-n style="--c:#C2410C;width:100%;justify-content:center;margin-top:10px">${k === 9 ? "See my score" : "Next"}</button>`;
+      body.querySelector(".coach span").textContent = d.how; body.querySelector("[data-go]").remove(); inp.disabled = true; const nx = body.querySelector("[data-n]"); nx.onclick = () => { k++; show(); }; nx.focus(); };
+    body.querySelector("[data-go]").onclick = check; inp.addEventListener("keydown", e => { if (e.key === "Enter") check(); }); };
+  show(); }
+// spoken flashcards: hands-free, made for driving
+async function toolListen(){
+  const body = toolPage("Spoken flashcards", "hands-free: I read the question, you answer out loud, then I read the answer");
+  let d; try { d = await fcMake(body); } catch(e){ if (e && e.message === "nokey") return; d = ls.get("fc_" + CK, []); }
+  if (!d || !d.length){ body.innerHTML = '<p class="note">Watch a lesson first: its flashcards appear here automatically.</p>'; return; }
+  let due = d.filter(c => !c.due || c.due <= Date.now()); if (!due.length) due = d.slice(); due = due.sort(() => Math.random() - .5).slice(0, 15);
+  let k = 0, run = false, tok = 0; const gap = ls.get("lfGap", 6);
+  body.innerHTML = `<div class="mis" style="min-height:150px"><div class="t" data-f style="font-size:19px">Ready when you are.</div><div class="f" data-b style="font-size:16px;margin-top:10px;color:var(--ink)"></div></div><p class="note" data-st style="margin-top:8px">${due.length} cards. Each question is read aloud, then you get ${gap} seconds to answer out loud before the answer.</p>
+    <div class="row" style="gap:8px;margin-top:10px"><button class="btn pri" data-go style="--c:#0F766E;flex:1;justify-content:center;height:52px">Start</button><button class="btn" data-gap style="flex:1;justify-content:center">Thinking time: ${gap}s</button></div>`;
+  const say = t => new Promise(res => { try { SS.cancel(); } catch(e){} const u = mkUtter(t); u.onend = () => res(); u.onerror = () => res(); SS.speak(u); setTimeout(res, 3000 + t.length * 120); });
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const loop = async my => { while (run && my === tok && k < due.length){ const c = due[k]; body.querySelector("[data-f]").textContent = c.f; body.querySelector("[data-b]").textContent = ""; body.querySelector("[data-st]").textContent = `Card ${k + 1} of ${due.length}`;
+      await say(c.f); if (!run || my !== tok) return; await wait(ls.get("lfGap", 6) * 1000); if (!run || my !== tok) return;
+      body.querySelector("[data-b]").textContent = c.b; await say("The answer: " + c.b); if (!run || my !== tok) return; await wait(1500); k++; }
+    if (k >= due.length){ run = false; body.querySelector("[data-go]").textContent = "Start again"; k = 0; await say("That's all your cards. Well done."); addXP(due.length); } };
+  body.querySelector("[data-go]").onclick = () => { run = !run; tok++; body.querySelector("[data-go]").textContent = run ? "Pause" : "Resume"; if (run){ audUnlock(); loop(tok); } else { try { SS.cancel(); } catch(e){} } };
+  body.querySelector("[data-gap]").onclick = e => { const n = {4:6, 6:10, 10:4}[ls.get("lfGap", 6)] || 6; ls.set("lfGap", n); e.target.textContent = "Thinking time: " + n + "s"; };
+  const stop = () => { run = false; tok++; try { SS.cancel(); } catch(e){} }; body.closest("section").querySelector("[data-back]").addEventListener("click", stop);
+  document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", stop, {once:true})); }
 function toolInterview(){ const sc = SCEN.find(x => x.id === (CK === "mba" ? "mbacase" : "pmpint")); if (!sc) return; talkMode = "rp"; go("talk"); startRp(sc); }
 function remSetup(root){
   const t = root.querySelector("#remT"), add = root.querySelector("#remAdd"), gl = root.querySelector("#remG"); if (!t || !add) return;
@@ -2666,7 +2750,7 @@ function renderCourse(){
    <div class="pgrid" style="margin-top:12px">${co.mocks.map(([n, m, t, d2], k) => `<button data-mock="${n}" style="--c:${["#2D4BD8","#D2306A"][k % 2]}"><span class="d"></span><b>${t}</b><span>${d2}</span></button>`).join("")}</div>
    ${course.mock && course.mock.done ? `<p class="note" style="margin-top:8px">Last mock: ${course.mock.score}% (${course.mock.right}/${course.mock.n}).</p>` : course.mock && !course.mock.done ? `<p class="note" style="margin-top:8px">You have a mock exam in progress (${course.mock.a.filter(x => x != null).length}/${course.mock.n}). Tap it to continue.</p>` : ""}
    <div class="sec">Smart study tools</div>
-   <div class="pgrid" id="cTools">${[["warm","2-minute warm-up","3 quick questions on yesterday's lessons","#E85D12"],["cards","Flashcards","Made from every lesson you watch","#0C8A6E"],["teach","Teach it back","Explain it in your words, get marked","#2D4BD8"],["work","Work mode","A real problem from your job → the right tool","#5B45C2"],["cheat","Cheat sheets","One page per chapter: formulas and key ideas","#D2306A"],["week","Weekly summary","What you learned and where you're weak","#0E7490"],["badges","Badges & certificates","One per finished chapter, shareable","#B7791F"],["interview","Interview prep","Practise a real job interview out loud","#1F2937"]].map(([k, t, d2, c]) => `<button data-tool="${k}" style="--c:${c}"><span class="d"></span><b>${t}</b><span>${d2}</span></button>`).join("")}</div>
+   <div class="pgrid" id="cTools">${[["warm","2-minute warm-up","3 quick questions on yesterday's lessons","#E85D12"],["cards","Flashcards","Made from every lesson you watch","#0C8A6E"],["teach","Teach it back","Explain it in your words, get marked","#2D4BD8"],["work","Work mode","A real problem from your job → the right tool","#5B45C2"],["cheat","Cheat sheets","One page per chapter: formulas and key ideas","#D2306A"],["week","Weekly summary","What you learned and where you're weak","#0E7490"],["badges","Badges & certificates","One per finished chapter, shareable","#B7791F"],["interview","Interview prep","Practise a real job interview out loud","#1F2937"],["drill","Formula drills","Quick calculations against the clock","#C2410C"],["listen","Spoken flashcards","Hands-free: hear it, answer out loud","#0F766E"]].map(([k, t, d2, c]) => `<button data-tool="${k}" style="--c:${c}"><span class="d"></span><b>${t}</b><span>${d2}</span></button>`).join("")}</div>
    <div id="cChapters"></div>
    <p class="note" style="margin:18px 0 30px">${esc(co.note)}</p>`;
   fillPlan();
@@ -2722,6 +2806,11 @@ function startReview(){ const all = ls.get("rev_" + CK, []); if (!all.length){ t
   const due = revDue(CK); const d = due.length ? due : all; if (!due.length) toast("Nothing due today. Here's an early practice round.");
   const qs = d.slice().sort(() => Math.random() - .5).slice(0, 15).map(x => ({...x}));
   EX = {n:qs.length, cid:CK, chapter:-1, review:true, qs, a:[], flag:[], i:0, t0:Date.now(), mins:qs.length * 2, done:false}; go("exam"); renderExam(); }
+function examBreak(){ clearInterval(exTick); EX.brk = EX.brk || {}; EX.brk[EX.i] = true; saveCourse(); const v = $("#vExam"); const t0 = Date.now(); const pausedAt = Date.now();
+  v.innerHTML = `<div class="hello"><h1>Optional 10-minute break</h1><p>Just like the real PMP exam: section ${EX.i / 60} of 3 done. Your exam clock is paused. Stretch, drink water, breathe.</p></div><div class="result"><div class="sc" data-bt>10:00</div></div><button class="btn pri" data-go style="width:100%;justify-content:center;height:52px;--c:#0C8A6E">Resume the exam</button><p class="note" style="margin-top:10px">On the real exam you can't go back to earlier sections after a break.</p>`;
+  const bt = v.querySelector("[data-bt]"); exTick = setInterval(() => { const left = 600 - Math.floor((Date.now() - t0) / 1000); bt.textContent = left <= 0 ? "Break over" : Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"); if (left <= 0){ clearInterval(exTick); resume(); } }, 500);
+  const resume = () => { clearInterval(exTick); EX.t0 += Math.min(600000, Date.now() - pausedAt); saveCourse(); renderExam(); window.scrollTo({top:0}); fillExam(); };
+  v.querySelector("[data-go]").onclick = resume; }
 async function startExam(n, chapter){
   if (!sample){ openSettings(); toast("Add your free AI key first"); return; }
   if (n !== 10 && course.mock && !course.mock.done && course.mock.n === n && (course.mock.cid || "pmp") === CK){ EX = course.mock; }
@@ -2763,7 +2852,8 @@ function renderExam(){
   if (chapterMode && ans != null){ const w = document.createElement("div"); w.className = "coach"; w.innerHTML = `<b>${ans === q.a ? "Correct" : "Not quite. The best answer is " + String.fromCharCode(65 + q.a)}</b><span></span>`; w.querySelector("span").textContent = q.why; v.querySelector("[data-why]").append(w); }
   v.querySelector("[data-prev]").onclick = () => { EX.i--; renderExam(); };
   v.querySelector("[data-flag]").onclick = () => { EX.flag[EX.i] = !EX.flag[EX.i]; renderExam(); };
-  v.querySelector("[data-next]").onclick = () => { if (EX.i === EX.n - 1) return finishExam(); EX.i++; if (EX.n !== 10) saveCourse(); renderExam(); window.scrollTo({top:0}); fillExam(); };
+  v.querySelector("[data-next]").onclick = () => { if (EX.i === EX.n - 1) return finishExam(); EX.i++; if (EX.n !== 10) saveCourse();
+    if (EX.n === 180 && (EX.i === 60 || EX.i === 120) && !(EX.brk || {})[EX.i]) return examBreak(); renderExam(); window.scrollTo({top:0}); fillExam(); };
   v.querySelector("[data-quit]").onclick = () => { if (EX.n !== 10) saveCourse(); go("course"); };
   const tm = v.querySelector("[data-tm]"); const up = () => { const left = EX.mins * 60 - Math.floor((Date.now() - EX.t0) / 1000); tm.textContent = left <= 0 ? "Time's up" : Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"); tm.style.color = left < 300 ? "#d23a3a" : ""; }; up(); exTick = setInterval(up, 1000);
   if (tts || canSpeak()){ /* reading questions aloud follows the test voice setting */ if (testVoice) speakLines([q.q, ...q.o.map((o, j) => String.fromCharCode(65 + j) + ". " + o)]); }
@@ -2965,7 +3055,8 @@ Return only the voiceover text.${langRule}`, {fast:true})
       W.scripts[K] = out; const ks = Object.keys(W.scripts); if (ks.length > 150) ks.slice(0, ks.length - 150).forEach(k => delete W.scripts[k]); ls.set("vscripts", W.scripts); return out; })
     .catch(() => base);
 }
-setTimeout(() => { try { if (ls.get("videoFreeVoice", true) && !ls.get("piperReady", "") && !(navigator.connection && navigator.connection.saveData) && typeof piperBackground === "function") piperBackground(); } catch(e){} }, 9000);
+setTimeout(() => { try { kokoroBackground(); } catch(e){} }, 7000);
+setTimeout(() => { try { if (false && ls.get("videoFreeVoice", true) && !ls.get("piperReady", "") && !(navigator.connection && navigator.connection.saveData) && typeof piperBackground === "function") piperBackground(); } catch(e){} }, 9000);
 function piperBackground(){ if (piperBackground.on || !piperOn() || PV.ready) return; piperBackground.on = true;
   toast(AR() ? "جارٍ تنزيل صوتك المجاني غير المحدود في الخلفية (مرة واحدة)" : "Downloading your free unlimited voice in the background (one time, about 60 MB)");
   piperBuf("Ready.", SS.ctx()).then(() => toast(AR() ? "الصوت المجاني جاهز" : "Free unlimited voice ready. Next videos will use it.")).catch(() => { piperBackground.on = false; }); }
@@ -3077,7 +3168,7 @@ async function saveOffline(i, btn){
     if (SS.cloudOK()){ try { for (const [a, b] of wSegs(sents)) await SS.getBuf(sents.slice(a, b).join(" "), VSTYLE); kind = "cloud"; } catch(e){} }
     if (kind === "none" && groqVoiceOK()){ try { const c = SS.ctx(); for (const [a, b] of gvGroups(sents, 0)) await groqBuf(sents.slice(a, b).join(" "), c); kind = "groq"; } catch(e){} }
     await picDirect(i, sents); const ps = picSet(i, sents); const cache = await caches.open("ms-pics").catch(() => null);
-    if (cache) for (let gi = 0; gi < ps.n; gi++){ const u = ps.url(gi); if (!u) continue; if (!(await cache.match(u))){ try { const r = await fetch(u, {mode:"no-cors"}); await cache.put(u, r); } catch(e){} } }
+    for (let gi = 0; gi < ps.n; gi++){ const u = ps.url(gi); if (u) picGet(u, false).catch(()=>{}); } void cache;
     const idea = Object.assign({}, i); const l2 = ls.get("offl", []).filter(o => o.id !== i.id); l2.unshift({id: i.id, title: i.title, kind, at: Date.now(), idea, ar: videoAR(i)}); ls.set("offl", l2.slice(0, 60));
     if (btn) btn.setAttribute("aria-pressed", true);
     toast(kind === "none" ? (AR() ? "حُفظ الفيديو والصور. الصوت سيكون بالصوت المجاني على الهاتف" : "Saved with pictures. Offline it plays with the free voice on your phone.") : (AR() ? "تم التنزيل: تجده في المحفوظات" : "Downloaded with its voice. Find it in Saved, under Offline videos."));
@@ -3125,7 +3216,7 @@ async function wPlay(idx){
   const sents = wSents(text); W.sents = sents; W.item = i; const lens = sents.map(x => x.length + 8); const total = lens.reduce((a, b) => a + b, 0);
   const next = $("#wfeed").children[idx + 1];
   [1, 2].forEach(o => { const n2 = $("#wfeed").children[idx + o]; const ni = n2 && byId.get(n2.dataset.id); if (!ni) return;
-    wScript(ni).then(t => { toonBoard(ni, t).catch(()=>{}); if (o === 1){ wPrefetch(t); const ss2 = wSents(t); picDirect(ni, ss2).then(d => { if (!d) return; const u = picSet(ni, ss2).url(0); if (u) picGet(u, false).catch(()=>{}); }); } }).catch(()=>{}); });
+    wScript(ni).then(t => { toonBoard(ni, t).catch(()=>{}); if (o === 1){ wPrefetch(t); const ss2 = wSents(t); picDirect(ni, ss2).then(d => { if (!d) return; const ps2 = picSet(ni, ss2); [0, 1].forEach(gi => { const u = ps2.url(gi); if (u) picGet(u, false).catch(()=>{}); const it = PIC.q.find(x => x.url === u); if (it) it.keep = true; }); const u = null; if (u) picGet(u, false).catch(()=>{}); }); } }).catch(()=>{}); });
   const ended = () => { setTimeout(warm, 400); if (g !== W.gen) return; cancelAnimationFrame(W.raf); s.classList.remove("playing"); s.classList.add("ended"); bar.style.width = "100%"; wCount(i);
     if (ls.get("podcast", false)) setTimeout(() => { if (g !== W.gen || tab !== "watch") return; let j = idx + 1; const kids = $("#wfeed").children; while (kids[j] && kids[j].dataset.quiz != null) j++; const nx = kids[j]; if (nx){ nx.scrollIntoView({behavior: document.hidden ? "auto" : "smooth"}); wPlay(j); } }, 900); };
   try { if ("mediaSession" in navigator){ navigator.mediaSession.metadata = new MediaMetadata({title: i.title, artist: "Mind Stash", album: CATS[i.cat].full});
@@ -3142,7 +3233,7 @@ async function wPlay(idx){
   const queuePics = () => { for (let gi = 0; gi < pics.n; gi++){ const u = pics.url(gi); if (u) picGet(u, gi < 2).then(() => { ready.add(gi); }).catch(()=>{}); } };
   if (pics.dir) queuePics(); else picDirect(i, sents).then(d => { if (g !== W.gen || !d) return; pics = picSet(i, sents); queuePics(); });
   const picTick = () => { if (g !== W.gen || !pbox) return; const want = Math.min(pics.n - 1, Math.floor((W.k || 0) / pics.per)); let gi = want; while (gi >= 0 && !ready.has(gi)) gi--;
-    if (gi >= 0 && gi !== shownPic){ shownPic = gi; const im = document.createElement("img"); im.alt = ""; im.src = pics.url(gi); im.onload = () => { im.classList.add("on"); [...pbox.children].forEach(x => { if (x !== im){ x.classList.remove("on"); setTimeout(() => x.remove(), 1000); } }); }; pbox.append(im); }
+    if (gi >= 0 && gi !== shownPic){ shownPic = gi; const im = document.createElement("img"); im.alt = ""; im.src = PIC.res.get(pics.url(gi)) || ""; im.onload = () => { im.classList.add("on"); [...pbox.children].forEach(x => { if (x !== im){ x.classList.remove("on"); setTimeout(() => x.remove(), 1000); } }); }; pbox.append(im); }
     setTimeout(picTick, 400); };
   if (pbox){ pbox.innerHTML = ""; picTick(); }
   boardP.then(bd => { if (g !== W.gen || !bd) return; board = bd; });
@@ -3194,12 +3285,14 @@ async function wPlay(idx){
     E.kind = kind; stopSrc(); E.segs = [];
     if (kind === "cloud"){ wSegs(sents).filter(([a]) => a >= k0).forEach(([a, b], n) => E.segs.push({a, b, wait: n ? 45000 : 14000, make: () => SS.getBuf(sents.slice(a, b).join(" "), VSTYLE)})); }
     else if (kind === "groq"){ gvGroups(sents, k0).forEach(([aa, bb]) => E.segs.push({a: aa, b: bb, wait: aa === k0 ? 20000 : 45000, make: () => groqBuf(sents.slice(aa, bb).join(" "), ctx)})); }
+    else if (kind === "kokoro"){ for (let k = k0; k < sents.length; k++) E.segs.push({a:k, b:k + 1, wait: k === k0 ? (KV.ready ? 30000 : 240000) : 60000, make: () => kokoroBuf(sents[k], ctx)}); }
     else for (let k = k0; k < sents.length; k++) E.segs.push({a:k, b:k + 1, wait: PV.ready ? 9000 : 20000, make: () => piperBuf(sents[k], ctx)});
     E.fail = n => { const a = E.segs[n].a; E.segs = [];
       if (kind === "cloud" && groqVoiceOK()) startEngine("groq", a);
+      else if ((kind === "cloud" || kind === "groq") && kokoroOn() && !/[\u0600-\u06FF]/.test(sents.join(" "))) startEngine("kokoro", a);
       else if (kind !== "piper" && ls.get("videoFreeVoice", true) && piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", a); else { silentFrom(a); if (ls.get("videoFreeVoice", true)) piperBackground(); } };
     if (kind === "groq" && ls.get("videoFreeVoice", true)) piperBackground(); // get the third voice ready before Groq's allowance runs out
-    vb.textContent = kind === "cloud" ? (AR() ? "صوت طبيعي" : ls.get("cloudVoice", "Charon") + " · natural voice") : kind === "groq" ? (AR() ? "صوت طبيعي (Groq)" : "Natural voice · Groq") : (AR() ? "صوت مجاني" : "Free unlimited voice");
+    vb.textContent = kind === "cloud" ? (AR() ? "صوت طبيعي" : ls.get("cloudVoice", "Charon") + " · natural voice") : kind === "groq" ? (AR() ? "صوت طبيعي (Groq)" : "Natural voice · Groq") : kind === "kokoro" ? (AR() ? "صوت طبيعي على الهاتف" : (KV.ready ? "Natural voice · on your phone" : "Getting the natural phone voice ready (one time)…")) : (AR() ? "صوت مجاني" : "Free unlimited voice");
     getSeg(0).catch(()=>{}); if (E.segs[1]) getSeg(1).catch(()=>{});
     playAt(0, 0);
   };
@@ -3234,6 +3327,7 @@ async function wPlay(idx){
   else if (!navigator.onLine && offK === "groq") startEngine("groq", j0);
   else if (SS.cloudOK()) startEngine("cloud", j0);
   else if (groqVoiceOK()) startEngine("groq", j0);
+  else if (kokoroOn() && !/[\u0600-\u06FF]/.test(text)) startEngine("kokoro", j0);
   else if (ls.get("videoFreeVoice", true) && piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", j0);
   else { silentFrom(j0); if (ls.get("videoFreeVoice", true)) piperBackground(); }
 }
