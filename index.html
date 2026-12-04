@@ -552,7 +552,9 @@ nav.tabs .in{padding:6px}
   <b style="display:block">Natural phone voice (no daily limit)</b>
   <p class="note" style="margin-top:4px">A natural-sounding British man that runs on your phone. It takes over when Google's voice runs out. It downloads once (about 90 MB) and then works forever, even offline. Tap below to download it now.</p>
   <div class="row" style="margin:6px 0 4px"><button class="btn pri" id="kokTest" style="--c:#0C8A6E">Download and test the natural voice</button></div>
-  <p class="note" id="kokSt" style="margin:4px 0 14px">App version 60</p>
+  <p class="note" style="margin:8px 0 4px">Pick the voice you like best. Tap one to hear it:</p>
+  <div class="pgrid" id="kokVoices" style="margin-bottom:6px"></div>
+  <p class="note" id="kokSt" style="margin:4px 0 14px">App version 61</p>
   <b style="display:block">Old backup voice (last resort)</b>
   <p class="note" style="margin-top:4px">When the natural AI voice reaches its free daily limit, the app switches to a man's voice that runs on your phone itself: free, unlimited, works offline. It downloads once (about 60 MB, best on Wi-Fi).</p>
   <div class="seg" id="piperSeg"><button data-v="en_US-ryan-medium">Ryan</button><button data-v="en_GB-alan-medium">Alan</button><button data-v="en_GB-northern_english_male-medium">Jack</button><button data-v="off">Off</button></div>
@@ -2005,6 +2007,12 @@ $("#piperSeg").addEventListener("click", e => { const b = e.target.closest("butt
   if (PV.testSrc){ try { PV.testSrc.stop(); } catch(e){} PV.testSrc = null; } piperTry++;
   if (b.dataset.v !== "off") piperSample(); });
 $("#piperTest").addEventListener("click", piperSample);
+const KOK_VOICES = [["bm_fable","Fable","British man, warm storyteller"],["bm_george","George","British man, calm and deep"],["bm_lewis","Lewis","British man, relaxed"],["bm_daniel","Daniel","British man, clear"],["am_michael","Michael","American man, friendly"],["am_fenrir","Fenrir","American man, confident"],["af_heart","Heart","American woman, most natural"],["bf_emma","Emma","British woman, bright"]];
+function kokVoicesRender(){ const box = $("#kokVoices"); if (!box) return; const cur = ls.get("kokoroVoice", "bm_george");
+  box.innerHTML = KOK_VOICES.map(([id, n, d]) => `<button data-kv="${id}" style="--c:${id === cur ? "#0C8A6E" : "#9CA3AF"}" aria-pressed="${id === cur}"><span class="d"></span><b>${id === cur ? "✓ " : ""}${n}</b><span>${d}</span></button>`).join("");
+  box.querySelectorAll("[data-kv]").forEach(b => b.onclick = async () => { ls.set("kokoroVoice", b.dataset.kv); kokVoicesRender(); kokSt(KV.ready ? "Playing a sample…" : "Downloading the voice first (one time)…");
+    try { const c = SS.ctx(); try { SS.cancel(); } catch(e){} const buf = await kokoroBuf("Hello. I'm your study narrator. Let's make today's lesson stick, one idea at a time.", c); const src = c.createBufferSource(); src.buffer = buf; src.connect(c.destination); src.start(); kokSt("Chosen: this voice now reads your videos when Google's voice runs out."); } catch(e){} }); }
+kokVoicesRender();
 $("#kokTest").addEventListener("click", async () => { const b = $("#kokTest"); b.disabled = true; kokSt(KV.ready ? "Loading the voice…" : "Starting the download… keep the app open.");
   try { const c = SS.ctx(); try { SS.cancel(); } catch(e){} const buf = await kokoroBuf("Hello. This is your new natural voice. It runs on your phone, it never runs out, and it works offline.", c); const src = c.createBufferSource(); src.buffer = buf; src.connect(c.destination); src.start(); kokSt("The natural phone voice is ready. This is how it sounds."); }
   catch(e){} b.disabled = false; });
