@@ -211,6 +211,7 @@ html[dir=rtl] .wtime{right:auto;left:16px}
 .wqs{margin:0;font-weight:700;font-size:13px;opacity:.7;animation:bob 1.4s infinite}
 .wstage{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s}
 .wslide.toon .wstage{opacity:1}
+@media print{nav.tabs,header.top,.compose,.noprint,#toast{display:none!important}body{background:#fff!important;color:#000!important}}
 .wpic{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .wpic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s;animation:kbz 16s ease-in-out infinite alternate}
 .wpic img.on{opacity:1}
@@ -472,6 +473,7 @@ nav.tabs .in{padding:6px}
     <div class="msgs" id="msgs"></div>
   </section>
   <section id="vMissions" hidden></section>
+  <section id="vMore" hidden></section>
   <section id="vTests" hidden></section>
   <section id="vCourse" hidden></section>
   <section id="vExam" hidden></section>
@@ -492,10 +494,10 @@ nav.tabs .in{padding:6px}
 <nav class="tabs" aria-label="Main"><div class="in">
   <button class="tab" data-t="today" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>Today</button>
   <button class="tab" data-t="watch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M10 9v6l5-3z" fill="currentColor"/></svg>Watch</button>
+  <button class="tab" data-t="pmp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M3 9h18M8 2.5v3M16 2.5v3M7.5 14l2.5 2.5 6-5"/></svg>PMP</button>
+  <button class="tab" data-t="mba"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5M22 9v6"/></svg>MBA</button>
   <button class="tab" data-t="talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></svg>Talk</button>
-  <button class="tab" data-t="missions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>Missions<span class="n" id="misN"></span></button>
-  <button class="tab" data-t="saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>Saved</button>
-  <button class="tab" data-t="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4"/><path d="M12 7.5V12l3 2"/></svg>History</button>
+  <button class="tab" data-t="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg>More<span class="n" id="misN"></span></button>
 </div></nav>
 
 <article class="reader" id="reader" aria-hidden="true">
@@ -551,7 +553,7 @@ nav.tabs .in{padding:6px}
   <p class="note" style="margin-top:4px">When the natural AI voice reaches its free daily limit, the app switches to a man's voice that runs on your phone itself: free, unlimited, works offline. It downloads once (about 60 MB, best on Wi-Fi).</p>
   <div class="seg" id="piperSeg"><button data-v="en_US-ryan-medium">Ryan</button><button data-v="en_GB-alan-medium">Alan</button><button data-v="en_GB-northern_english_male-medium">Jack</button><button data-v="off">Off</button></div>
   <div class="row" style="margin:6px 0 4px"><button class="btn" id="piperTest">Download and test</button></div>
-  <label class="toggle"><input type="checkbox" id="podT"> Autoplay videos one after another, like a podcast (lock-screen controls work too)</label>
+  <label class="toggle"><input type="checkbox" id="podT"> Car mode: play lessons one after another, like a podcast, with the screen off (lock-screen and car controls work)</label>
   <label class="toggle"><input type="checkbox" id="vfv"> Use this free voice in videos when both natural voices (Google and Groq) run out, so videos never go silent</label>
   <p class="note" id="piperSt" style="margin:4px 0 14px"></p>
   <b style="display:block">Reading voice speed</b>
@@ -853,17 +855,18 @@ function moveOf(i){
 }
 
 /* ---------- tabs ---------- */
-document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => go(b.dataset.t)));
+document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => { const t = b.dataset.t; if (t === "pmp" || t === "mba"){ useCourse(t); go("course"); renderCourse(); } else go(t); }));
 let navStack = [];
 function go(t){
   if (!go.back && tab && tab !== t){ navStack.push(tab); if (navStack.length > 30) navStack.shift(); }
   tab = t;
-  const tt = (t === "tests" || t === "course" || t === "exam") ? "today" : t;
+  const tt = (t === "course" || t === "exam") ? CK : (t === "tests" || t === "missions" || t === "saved" || t === "history" || t === "more" || t === "feed") ? "more" : t;
   document.querySelectorAll(".tab").forEach(b => { if (b.dataset.t === tt) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
   $("#vToday").hidden = t !== "today"; $("#vFeed").hidden = t !== "feed"; $("#vMissions").hidden = t !== "missions"; $("#vSaved").hidden = t !== "saved";
   $("#vHistory").hidden = t !== "history"; $("#vTests").hidden = t !== "tests"; $("#vWatch").hidden = t !== "watch"; $("#vCourse").hidden = t !== "course"; $("#vExam").hidden = t !== "exam";
   if (t !== "exam") clearInterval(exTick);
   if (t !== "watch" && document.body.classList.contains("watching")) closeWatch();
+  $("#vMore").hidden = t !== "more"; if (t === "more") renderMore();
   $("#vTalk").hidden = t !== "talk"; $("#compose").hidden = t !== "talk";
   if (t === "talk") renderChat();
   $("#chips").hidden = t !== "feed";
@@ -961,6 +964,13 @@ function leagueHTML(){ const rows = league(); const me = rows.findIndex(r => r.m
    <div class="mis"><div class="t">${me <= 3 ? "You're in the top 3. Keep it up! 🏆" : `You're #${me}. Watch lessons and answer checks to climb.`}</div>
    <div class="f" style="margin-top:8px">${rows.map((r, k) => `<div style="display:flex;justify-content:space-between;padding:5px 8px;border-radius:8px;${r.me ? "background:var(--soft);font-weight:800" : ""}"><span>${k + 1}. ${esc(r.nm)}</span><span>${r.xp} XP</span></div>`).join("")}</div>
    <p class="note" style="margin-top:6px">Practice league: you race friendly AI rivals. +10 XP per video, +5 per right answer, up to +50 per test. Resets every Saturday.</p></div>`; }
+function renderMore(){
+  const v = $("#vMore"); const nOpen = [...missions.values()].filter(m => m.status === "open").length;
+  v.innerHTML = `<div class="hello"><h1>More</h1><p>Everything else, tidied away.</p></div><div class="pgrid big2" style="margin-bottom:14px">
+    ${[["saved","Saved","Ideas, notes and offline videos","#2D4BD8"],["history","History","Everything you've watched or read","#0E7490"],["missions","Missions" + (nOpen ? " (" + nOpen + ")" : ""),"Real-life challenges to try","#D2306A"],["feed","Explore ideas","Scroll short reads","#0C8A6E"],["night","Bedtime review","A calm audio recap of today's lessons","#3730A3"],["search","Smart search","Ask a question, jump to the lesson","#B7791F"],["notes","Export my notes","Your saved lines as a PDF","#6B7280"],["settings","Settings","Voices, keys, language","#1F2937"]].map(([k, t, d2, c]) => `<button data-mo="${k}" style="--c:${c}"><span class="d"></span><b>${t}</b><span>${d2}</span></button>`).join("")}</div><div id="moreTests"></div>`;
+  v.querySelector("#moreTests").append(testsCard());
+  v.querySelectorAll("[data-mo]").forEach(b => b.onclick = () => { const k = b.dataset.mo;
+    if (k === "settings") openSettings(); else if (k === "night") toolNight(); else if (k === "search") toolSearch(); else if (k === "notes") toolNotes(); else go(k); }); }
 function streak(){
   const s = new Set(state.days); let n = 0; const d = new Date();
   if (!s.has(dkey(d))) d.setDate(d.getDate()-1);
@@ -980,7 +990,7 @@ function renderToday(){
    <div class="hello"><p class="date">${new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}</p><h1>${hi}.</h1><p>${readsToday ? `You've read ${readsToday} idea${readsToday>1?"s":""} today. Keep the streak alive.` : "One idea a day, used, beats a hundred skimmed."}</p></div>
    <div class="stats"><div class="st s1"><b>${streak()}</b><span>day streak</span></div><div class="st s2"><b>${total}</b><span>ideas read</span></div><div class="st s3"><b>${done}</b><span>missions done</span></div></div>
    <div class="week" aria-label="Last 7 days">${wk.map((x,n) => `<div><i class="${x?"on":""}"></i><small>${wkL[n]}</small></div>`).join("")}</div></div>
-  ${leagueHTML()}
+
   <button class="talkcard" id="talkCard"><span class="miniorb"></span><div><b>Something on your mind?</b><span>Talk it through out loud. Someone talked down to you, a hard conversation, a bad day…</span></div></button>
   <button class="talkcard" id="watchCard" style="background:linear-gradient(120deg,#D2306A,#5B45C2);color:#fff"><span class="miniorb" style="background:#fff3;display:grid;place-items:center">${SV.play}</span><div><b>Watch instead of reading</b><span style="color:#fff;opacity:.85">Swipe through ideas as short videos, told out loud.</span></div></button>
   <div id="resume"></div>
@@ -1008,7 +1018,7 @@ function renderToday(){
     const li2 = byId.get(lastId); $("#resume").innerHTML = '<div class="sec">Continue reading</div>';
     const c = card(li2, {label: CATS[li2.cat].full + (lp ? " · " + Math.round(lp.p*100) + "% read" : "")}); const w = document.createElement("div"); w.className = "list"; w.style.paddingTop = "0"; w.append(c); $("#resume").append(w);
   }
-  $("#testsBox").append(courseCard("pmp")); $("#testsBox").append(courseCard("mba")); $("#testsBox").append(testsCard());
+  $("#testsBox").append(courseCard("pmp")); $("#testsBox").append(courseCard("mba"));
   due.slice(0,2).forEach(m => $("#checks").append(checkCard(m)));
   if (due.length){ const s = document.createElement("div"); s.className = "sec"; s.textContent = "Follow-up"; $("#checks").prepend(s); }
 }
@@ -1979,6 +1989,7 @@ const TOON_MOODS = ["happy","neutral","sad","angry","surprised","calm","smug"];
 /* ---------- Real cartoon pictures for each part of a video (free image AI, no key) ---------- */
 const TOON_NOPPL = true; // never draw stick people: real illustrations tell the story
 const PIC = {q:[], busy:false, last:0, done:new Map()};
+if (!ls.get("picV2", false)){ ls.set("picV2", true); try { caches.delete("ms-pics"); } catch(e){} }
 function picHash(t){ let h = 7; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) % 999983; return h; }
 function picPrompt(i, sents, gi, per){
   const ar = /[\u0600-\u06FF]/.test(sents.join(" ")); const part = ar ? "" : sents.slice(gi * per, gi * per + per).join(" ").slice(0, 330);
@@ -2003,8 +2014,19 @@ function picPump(){
   im.onload = () => fin(im.naturalWidth > 50); im.onerror = () => fin(false); im.src = it.url;
 }
 function picFlush(){ PIC.q = PIC.q.filter(x => { PIC.done.delete(x.url); x.rej(new Error("skip")); return false; }); }
+const PIC_STYLE = "clean flat 2D cartoon illustration, modern animated explainer style, bold simple shapes, soft colours, one clear scene, consistent characters, absolutely no text, no letters, no numbers, no signs, no labels, no writing";
 function picSet(i, sents){ const per = Math.max(3, Math.ceil(sents.length / 5)); const n = Math.ceil(sents.length / per); const base = picHash(i.id);
-  return {per, n, url: gi => picURL(picPrompt(i, sents, gi, per), base + gi)}; }
+  const dir = (ls.get("picDir", {})[vKey(i) + ":" + n]) || null;
+  return {per, n, dir, url: gi => dir && dir.scenes[gi] ? picURL(PIC_STYLE + ". Characters: " + dir.cast + ". Scene: " + dir.scenes[gi], base) : null}; }
+async function picDirect(i, sents){
+  const per = Math.max(3, Math.ceil(sents.length / 5)); const n = Math.ceil(sents.length / per); const k = vKey(i) + ":" + n; const all = ls.get("picDir", {}); if (all[k]) return all[k];
+  if (!sample) return null; picDirect.p = picDirect.p || {}; if (picDirect.p[k]) return picDirect.p[k];
+  const parts = []; for (let gi = 0; gi < n; gi++) parts.push(gi + ". " + sents.slice(gi * per, gi * per + per).join(" ").slice(0, 500));
+  picDirect.p[k] = sample(`You are the art director of an animated explainer video. For each numbered part of the narration below, describe ONE picture that shows exactly what that part is saying, as a concrete scene a cartoonist can draw: who is there (use the same recurring main character), where they are (a realistic setting that fits: e.g. a hospital ward, a building site, an office meeting, a kitchen, a gym, a factory floor), what they are doing and their expression, and one or two key objects. Show the idea through action and objects, never through written words, charts with text, or signs. Never show money or random crowds unless the part is about them. Keep each scene under 35 words.\nVideo title: ${(i.titleEn || i.title)}\nNarration parts:\n${parts.join("\n")}\nReturn ONLY JSON: {"cast":"short fixed description of the main character(s): age, gender, skin tone, hair, clothes","scenes":["scene for part 0","scene for part 1", ...]}`, {fast:true})
+    .then(r => { const t = r.text || ""; const j = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); if (!j.cast || !Array.isArray(j.scenes) || !j.scenes.length) throw 0;
+      const d = {cast: String(j.cast).slice(0, 200), scenes: j.scenes.map(x => String(x).replace(/["“”]/g, "").slice(0, 260))}; const a2 = ls.get("picDir", {}); a2[k] = d; const ks = Object.keys(a2); if (ks.length > 120) delete a2[ks[0]]; ls.set("picDir", a2); return d; })
+    .catch(() => { delete picDirect.p[k]; return null; });
+  return picDirect.p[k]; }
 async function toonBoard(i, text){
   W.boards = W.boards || ls.get("vboards", {});
   const sents = wSents(text); const key = vKey(i) + ":" + sents.length;
@@ -2436,9 +2458,42 @@ function dashHTML(){
 function readiness(){ const P = planInfo(); const les = P.done / Math.max(1, P.total) * 100; const t = P.tAvg == null ? 0 : P.tAvg; const q = P.qk.n ? P.qk.r / P.qk.n * 100 : 0;
   const m = course.mock && course.mock.done ? course.mock.score : t * 0.85; return Math.round(Math.min(100, les * 0.25 + t * 0.3 + q * 0.15 + m * 0.3)); }
 function mdLite(t){ return esc(String(t || "")).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").split(/\n/).map(l => /^#{1,4}\s/.test(l) ? `<h3 style="margin:14px 0 6px">${l.replace(/^#+\s*/, "")}</h3>` : /^\s*[-•*]\s+/.test(l) ? `<div style="padding-inline-start:16px;text-indent:-12px;margin:3px 0">• ${l.replace(/^\s*[-•*]\s+/, "")}</div>` : l.trim() ? `<p style="margin:6px 0">${l}</p>` : "").join(""); }
-function toolPage(title, sub){ go("exam"); clearInterval(exTick); const v = $("#vExam"); const co = CR();
-  v.innerHTML = `<div class="hello"><h1></h1><p></p></div><div data-body></div><button class="btn" data-back style="margin:18px 0 30px">Back to the course</button>`;
-  v.querySelector("h1").textContent = title; v.querySelector(".hello p").textContent = co.short + " · " + sub; v.querySelector("[data-back]").onclick = () => go("course"); return v.querySelector("[data-body]"); }
+function toolPage(title, sub, back){ go("exam"); clearInterval(exTick); const v = $("#vExam"); const co = CR();
+  v.innerHTML = `<div class="hello"><h1></h1><p></p></div><div data-body></div><button class="btn noprint" data-back style="margin:18px 0 30px">${back === "more" ? "Back" : "Back to the course"}</button>`;
+  v.querySelector("h1").textContent = title; v.querySelector(".hello p").textContent = back === "more" ? sub : co.short + " · " + sub; v.querySelector("[data-back]").onclick = () => go(back || "course"); return v.querySelector("[data-body]"); }
+function allLessons(){ return Object.values(COURSES).flatMap(co => co.lessons); }
+async function toolNight(){
+  const body = toolPage("Bedtime review", "a calm audio recap of what you studied", "more");
+  const today = dkey(); let ws = allLessons().filter(L => lessonDone(L.id) && dkey(new Date(state.opened[L.id])) === today);
+  if (!ws.length) ws = allLessons().filter(L => lessonDone(L.id)).sort((a, b) => state.opened[b.id] - state.opened[a.id]).slice(0, 5);
+  if (!ws.length){ body.innerHTML = '<p class="note">Watch a few lessons first. Tonight\'s review will recap them.</p>'; return; }
+  body.innerHTML = busyHTML("Writing tonight's calm review of " + ws.length + " lesson" + (ws.length > 1 ? "s" : ""));
+  try { const t = await aiText(`Write a calm, warm bedtime audio review (about 350 words, plain spoken sentences, no headings, no lists, no symbols) that gently recaps these lessons so they stick while the listener falls asleep: ${ws.map(L => `"${L.raw}"`).join("; ")}. For each lesson: the one big idea, one everyday example, and one line to remember. Slow, soothing rhythm, short sentences. End with a short peaceful sign-off.`);
+    const text = t.replace(/[*#_`]/g, "").replace(/\s+/g, " ").trim(); const id = "night-" + today + "-" + ws.length;
+    const idea = {id, title: AR() ? "مراجعة هادئة قبل النوم" : "Tonight's calm review", cat: "grow", body: text, gen: false};
+    if (!CATS[idea.cat]) idea.cat = Object.keys(CATS)[0];
+    addIdea(idea); W.scripts[vKey(byId.get(id) || idea)] = text; ls.set("podcast", false); watchFrom(byId.get(id) || idea, [id]); }
+  catch(e){ if (!(e && e.message === "nokey")) body.innerHTML = '<p class="note">Couldn\'t write it right now. Try again in a minute.</p>'; } }
+function toolSearch(){
+  const body = toolPage("Smart search", "ask a question and jump straight to the right lesson and moment", "more");
+  body.innerHTML = `<input data-q type="search" placeholder="E.g. what's earned value? How do I handle scope creep?" style="width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)"><button class="btn pri" data-go style="--c:#B7791F;margin-top:10px">Search</button><div data-ans style="margin-top:12px"></div><div data-res></div>`;
+  const run = async () => { const q = body.querySelector("[data-q]").value.trim(); if (q.length < 3) return; const res = body.querySelector("[data-res]"), ans = body.querySelector("[data-ans]");
+    const toks = q.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(w => w.length > 2 && !/^(what|whats|how|the|and|for|does|with|why|when|which|who|can|are|you|is|do|my|about|into)$/.test(w));
+    const score = txt => { const t = String(txt).toLowerCase(); return toks.reduce((a, w) => a + (t.includes(w) ? (w.length > 5 ? 3 : 2) : 0), 0); };
+    const scored = allLessons().map(L => { const idea = lessonIdea(L); const scr = W.scripts[vKey(idea)] || ""; return {L, idea, sc: score(String(L.raw).split(" — ")[0]) * 6 + score(L.raw) * 3 + score(scr), scr}; }).filter(x => x.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, 6);
+    res.innerHTML = scored.length ? `<div class="sec">Best lessons for this</div>` : '<p class="note">No lesson matched those words. Try other words, or read the answer above.</p>';
+    scored.forEach(x => { const sents = x.scr ? wSents(x.scr) : []; let k = 0, best = 0; sents.forEach((st, j) => { const v = score(st); if (v > best){ best = v; k = j; } });
+      const b = document.createElement("button"); b.className = "past"; b.style.cssText = "width:100%;text-align:start;margin-bottom:6px;cursor:pointer;display:block";
+      b.innerHTML = `<b></b><div class="note" style="margin-top:3px"></div>`; b.querySelector("b").textContent = (COURSES[x.L.cid].short) + " · " + lTitle(x.L); b.querySelector(".note").textContent = best ? "Jumps to: “" + sents[k].slice(0, 110) + "”" : "Plays the lesson from the start";
+      b.onclick = () => { useCourse(x.L.cid); W.jump = {id: x.idea.id, k}; watchFrom(x.idea, [x.idea.id]); }; res.append(b); });
+    if (sample){ ans.innerHTML = busyHTML("Answering"); try { const a = await aiText(`Answer this ${"PMP / MBA strategy and operations"} study question in 3 to 5 plain sentences with one practical example: ${q}`); ans.innerHTML = `<div class="mis"><div class="t">Quick answer</div><div class="f" style="color:var(--ink)">${mdLite(a)}</div></div>`; } catch(e){ ans.innerHTML = ""; } } };
+  body.querySelector("[data-go]").onclick = run; body.querySelector("[data-q]").addEventListener("keydown", e => { if (e.key === "Enter") run(); }); setTimeout(() => body.querySelector("[data-q]").focus(), 200); }
+function toolNotes(){
+  const body = toolPage("My notes", "every line you saved, ready to save as a PDF", "more"); const hl = ls.get("hl", []); const wl = ls.get("workLog", []);
+  if (!hl.length && !wl.length){ body.innerHTML = '<p class="note">No notes yet. Tap "Note line" on any video to save the sentence being said.</p>'; return; }
+  const byT = {}; hl.forEach(h => (byT[h.title] = byT[h.title] || []).push(h));
+  body.innerHTML = `<button class="btn pri noprint" data-print style="--c:#1F2937;margin-bottom:12px">Save as PDF / print</button>` + Object.entries(byT).map(([t, xs]) => `<h3 style="margin:16px 0 6px">${esc(t)}</h3>` + xs.map(h => `<p style="margin:4px 0">“${esc(h.t)}”</p>`).join("")).join("") + (wl.length ? `<h3 style="margin:22px 0 6px">Work problems I solved</h3>` + wl.slice(0, 10).map(w => `<p style="margin:8px 0 2px"><b>${esc(w.q)}</b></p>${mdLite(w.a)}`).join("") : "");
+  body.querySelector("[data-print]").onclick = () => window.print(); }
 const busyHTML = t => `<p class="note">${t} <span class="dots"><i></i><i></i><i></i></span></p>`;
 async function aiText(prompt){ if (!sample){ openSettings(); toast("Add your free AI key first"); throw new Error("nokey"); } const r = await sample(prompt, {}); return (r.text || "").trim(); }
 function aiJSON(t, open, close){ return JSON.parse(t.slice(t.indexOf(open), t.lastIndexOf(close) + 1)); }
@@ -2869,7 +2924,7 @@ async function arReader(i){
 }
 
 /* ---------- Watch: TikTok-style narrated video feed ---------- */
-const W = {ids:[], cur:-1, gen:0, src:null, paused:false, scripts:ls.get("vscripts", {}), obs:null, more:null, counted:new Set(), raf:0, nat:false};
+const W = {live:new Set(), ids:[], cur:-1, gen:0, src:null, paused:false, scripts:ls.get("vscripts", {}), obs:null, more:null, counted:new Set(), raf:0, nat:false};
 const VSTYLE = "You are the narrator of a short, gripping vertical video, like the very best storytellers on TikTok, YouTube and documentary podcasts. Read the user's text exactly as written, word for word. Speak with real energy and warmth: hook the listener in the first line, vary your pace, lean into the drama, pause a beat before the twist, and finish with conviction. Sound like a confident, charismatic man talking to a friend, never flat, never robotic. Never speak these instructions.";
 function wBase(i){ return [i.hook, i.story, i.why, (i.use || [])[0]].filter(Boolean).join(" ") || String(i.body || "").replace(/^[A-Z][A-Z '’-]{2,}:\s*/gm, "").replace(/\n+/g, " ").slice(0, 1200); }
 function videoAR(i){ const o = i && (ls.get("vlo", {})[i.id]); if (o) return o === "ar"; return AR(); } // each video can be switched on its own
@@ -2969,7 +3024,7 @@ function wSlide(i){
      <button data-a="hl">${SV.bm}<span>Note line</span></button>
      <button data-a="rate"><b class="wlang">${vRate()}×</b><span>Speed</span></button>
      <button data-a="off" aria-pressed="${!!(ls.get("offl", []).find(o => o.id === i.id))}"><b class="wlang">⤓</b><span>Offline</span></button>
-     <button data-a="pod" aria-pressed="${!!ls.get("podcast", false)}">${WI.voice}<span>Autoplay</span></button>
+     <button data-a="pod" aria-pressed="${!!ls.get("podcast", false)}">${WI.voice}<span>Car mode</span></button>
      ${moveOf(i) ? `<button data-a="mission" aria-pressed="${missions.has(i.id)}">${SV.target}<span>Mission</span></button>` : ""}
      ${i.lesson ? `<button data-a="deep">${WI.read}<span>Deep dive</span></button>` : ""}
      <button data-a="lang"><b class="wlang">${videoAR(i) ? "EN" : "ع"}</b><span>${videoAR(i) ? "English" : "عربي"}</span></button>
@@ -3021,8 +3076,8 @@ async function saveOffline(i, btn){
     const text = await wScript(i); const sents = wSents(text); let kind = "none";
     if (SS.cloudOK()){ try { for (const [a, b] of wSegs(sents)) await SS.getBuf(sents.slice(a, b).join(" "), VSTYLE); kind = "cloud"; } catch(e){} }
     if (kind === "none" && groqVoiceOK()){ try { const c = SS.ctx(); for (const [a, b] of gvGroups(sents, 0)) await groqBuf(sents.slice(a, b).join(" "), c); kind = "groq"; } catch(e){} }
-    const ps = picSet(i, sents); const cache = await caches.open("ms-pics").catch(() => null);
-    if (cache) for (let gi = 0; gi < ps.n; gi++){ const u = ps.url(gi); if (!(await cache.match(u))){ try { const r = await fetch(u, {mode:"no-cors"}); await cache.put(u, r); } catch(e){} } }
+    await picDirect(i, sents); const ps = picSet(i, sents); const cache = await caches.open("ms-pics").catch(() => null);
+    if (cache) for (let gi = 0; gi < ps.n; gi++){ const u = ps.url(gi); if (!u) continue; if (!(await cache.match(u))){ try { const r = await fetch(u, {mode:"no-cors"}); await cache.put(u, r); } catch(e){} } }
     const idea = Object.assign({}, i); const l2 = ls.get("offl", []).filter(o => o.id !== i.id); l2.unshift({id: i.id, title: i.title, kind, at: Date.now(), idea, ar: videoAR(i)}); ls.set("offl", l2.slice(0, 60));
     if (btn) btn.setAttribute("aria-pressed", true);
     toast(kind === "none" ? (AR() ? "حُفظ الفيديو والصور. الصوت سيكون بالصوت المجاني على الهاتف" : "Saved with pictures. Offline it plays with the free voice on your phone.") : (AR() ? "تم التنزيل: تجده في المحفوظات" : "Downloaded with its voice. Find it in Saved, under Offline videos."));
@@ -3035,9 +3090,11 @@ function wavBlob(b){ const n = b.length, ch = b.getChannelData(0), rate = b.samp
   return new Blob([buf], {type:"audio/wav"}); }
 function audUnlock(){ try { if (!W.aud){ W.aud = new Audio(); W.aud.setAttribute("playsinline", ""); W.aud.preload = "auto"; }
   if (!W.audOK){ const c = SS.ctx(); const sb = c.createBuffer(1, 2400, 24000); W.aud.src = URL.createObjectURL(wavBlob(sb)); W.aud.play().then(() => { W.audOK = true; }).catch(()=>{}); } } catch(e){} }
+// only one voice may ever speak: stop every other sound before a new part starts
+function voiceGuard(){ W.live.forEach(x => { try { x.onended = null; x.stop(); } catch(e){} }); W.live.clear(); try { SS.cancel(); } catch(e){} if (nativeSS) try { nativeSS.cancel(); } catch(e){} }
 function vRate(){ return +ls.get("vrate", 1) || 1; }
 function wStop(){
-  W.gen++; cancelAnimationFrame(W.raf); cancelAnimationFrame(W.draw); W.seek = null; W.seekNative = null; W.mode = "ctx";
+  W.gen++; cancelAnimationFrame(W.raf); cancelAnimationFrame(W.draw); W.seek = null; W.seekNative = null; W.mode = "ctx"; voiceGuard();
   if (W.aud){ try { W.aud.onended = null; W.aud.onloadedmetadata = null; W.aud.pause(); } catch(e){} }
   if (W.src){ try { W.src.onended = null; W.src.stop(); } catch(e){} W.src = null; }
   try { SS.cancel(); } catch(e){} if (nativeSS) try { nativeSS.cancel(); } catch(e){}
@@ -3064,12 +3121,13 @@ async function wPlay(idx){
   else text = await Promise.race([wScript(i), new Promise(r => setTimeout(() => r(wBase(i)), 1500))]);
   if (g !== W.gen) return;
   const boardP = toonBoard(i, text).catch(() => null);
+  if (!videoAR(i) && /[\u0600-\u06FF]/.test(text)) text = text.replace(/[\u0600-\u06FF\u0750-\u077F]+[\u0600-\u06FF\u0750-\u077F\s،؛؟]*/g, " ").replace(/\s+/g, " ").trim();
   const sents = wSents(text); W.sents = sents; W.item = i; const lens = sents.map(x => x.length + 8); const total = lens.reduce((a, b) => a + b, 0);
   const next = $("#wfeed").children[idx + 1];
   [1, 2].forEach(o => { const n2 = $("#wfeed").children[idx + o]; const ni = n2 && byId.get(n2.dataset.id); if (!ni) return;
-    wScript(ni).then(t => { toonBoard(ni, t).catch(()=>{}); if (o === 1){ wPrefetch(t); const ps = picSet(ni, wSents(t)); picGet(ps.url(0), false).catch(()=>{}); } }).catch(()=>{}); });
+    wScript(ni).then(t => { toonBoard(ni, t).catch(()=>{}); if (o === 1){ wPrefetch(t); const ss2 = wSents(t); picDirect(ni, ss2).then(d => { if (!d) return; const u = picSet(ni, ss2).url(0); if (u) picGet(u, false).catch(()=>{}); }); } }).catch(()=>{}); });
   const ended = () => { setTimeout(warm, 400); if (g !== W.gen) return; cancelAnimationFrame(W.raf); s.classList.remove("playing"); s.classList.add("ended"); bar.style.width = "100%"; wCount(i);
-    if (ls.get("podcast", false)) setTimeout(() => { if (g !== W.gen || tab !== "watch") return; const nx = $("#wfeed").children[idx + 1]; if (nx) nx.scrollIntoView({behavior:"smooth"}); }, 1200); };
+    if (ls.get("podcast", false)) setTimeout(() => { if (g !== W.gen || tab !== "watch") return; let j = idx + 1; const kids = $("#wfeed").children; while (kids[j] && kids[j].dataset.quiz != null) j++; const nx = kids[j]; if (nx){ nx.scrollIntoView({behavior: document.hidden ? "auto" : "smooth"}); wPlay(j); } }, 900); };
   try { if ("mediaSession" in navigator){ navigator.mediaSession.metadata = new MediaMetadata({title: i.title, artist: "Mind Stash", album: CATS[i.cat].full});
     navigator.mediaSession.setActionHandler("play", () => { if (W.paused) wToggle(s); }); navigator.mediaSession.setActionHandler("pause", () => { if (!W.paused) wToggle(s); });
     navigator.mediaSession.setActionHandler("nexttrack", () => { const nx = $("#wfeed").children[idx + 1]; if (nx) nx.scrollIntoView({behavior:"smooth"}); });
@@ -3080,8 +3138,9 @@ async function wPlay(idx){
   const draw = () => { if (g !== W.gen) return; if (board && !W.paused){ const now = performance.now(); stage.innerHTML = toonFrame(board[Math.min(W.k, board.length - 1)], (now - W.kT0) / 1000, (now - T0) / 1000, hex); } W.draw = requestAnimationFrame(draw); };
   cancelAnimationFrame(W.draw); draw();
   // real cartoon pictures: one per part of the story, faded in over the scene when ready
-  picFlush(); const pics = picSet(i, sents); const pbox = s.querySelector(".wpic"); let shownPic = -1; const ready = new Set();
-  for (let gi = 0; gi < pics.n; gi++){ const u = pics.url(gi); picGet(u, gi < 2).then(() => { ready.add(gi); }).catch(()=>{}); }
+  picFlush(); let pics = picSet(i, sents); const pbox = s.querySelector(".wpic"); let shownPic = -1; const ready = new Set();
+  const queuePics = () => { for (let gi = 0; gi < pics.n; gi++){ const u = pics.url(gi); if (u) picGet(u, gi < 2).then(() => { ready.add(gi); }).catch(()=>{}); } };
+  if (pics.dir) queuePics(); else picDirect(i, sents).then(d => { if (g !== W.gen || !d) return; pics = picSet(i, sents); queuePics(); });
   const picTick = () => { if (g !== W.gen || !pbox) return; const want = Math.min(pics.n - 1, Math.floor((W.k || 0) / pics.per)); let gi = want; while (gi >= 0 && !ready.has(gi)) gi--;
     if (gi >= 0 && gi !== shownPic){ shownPic = gi; const im = document.createElement("img"); im.alt = ""; im.src = pics.url(gi); im.onload = () => { im.classList.add("on"); [...pbox.children].forEach(x => { if (x !== im){ x.classList.remove("on"); setTimeout(() => x.remove(), 1000); } }); }; pbox.append(im); }
     setTimeout(picTick, 400); };
@@ -3105,18 +3164,18 @@ async function wPlay(idx){
   const stopSrc = () => { if (E.mode === "aud" && W.aud){ try { W.aud.onended = null; W.aud.onloadedmetadata = null; W.aud.pause(); } catch(e){} }
     if (E.src){ try { E.src.onended = null; E.src.stop && E.src.stop(); } catch(e){} E.src = null; } };
   async function playAt(n, off){
-    if (g !== W.gen) return; stopSrc(); E.n = n; E.off = off;
+    if (g !== W.gen) return; stopSrc(); E.n = n; E.off = off; const tk = E.tok = (E.tok || 0) + 1;
     if (n >= E.segs.length){ ended(); return; }
-    let b; try { b = await getSeg(n); } catch(e){ if (g !== W.gen) return; return E.fail(n); }
-    if (g !== W.gen || E.n !== n) return; getSeg(n + 1).catch(()=>{}); if (E.segs[n + 2] && E.kind !== "cloud") getSeg(n + 2).catch(()=>{});
-    if (vRate() !== 1 && W.aud){ // faster or slower, keeping the voice's natural pitch
+    let b; try { b = await getSeg(n); } catch(e){ if (g !== W.gen || E.tok !== tk) return; return E.fail(n); }
+    if (g !== W.gen || E.n !== n || E.tok !== tk) return; voiceGuard(); getSeg(n + 1).catch(()=>{}); if (E.segs[n + 2] && E.kind !== "cloud") getSeg(n + 2).catch(()=>{});
+    if ((vRate() !== 1 || ls.get("podcast", false)) && W.aud){ // speed change keeps natural pitch; car mode keeps playing with the screen off
       E.mode = W.mode = "aud"; const a = W.aud; if (!b._url) b._url = URL.createObjectURL(wavBlob(b)); E.src = {aud:true}; W.src = null; E.off = off;
-      a.onended = () => { if (g === W.gen && E.mode === "aud" && E.n === n){ E.src = null; playAt(n + 1, 0); } };
+      a.onended = () => { if (g === W.gen && E.mode === "aud" && E.n === n && E.tok === tk){ E.src = null; playAt(n + 1, 0); } };
       a.onloadedmetadata = () => { a.onloadedmetadata = null; try { a.currentTime = Math.min(off, Math.max(0, b.duration - 0.05)); } catch(e){} a.preservesPitch = true; a.webkitPreservesPitch = true; a.playbackRate = vRate(); if (!W.paused) a.play().catch(()=>{}); };
       a.src = b._url; a.load(); go1(); return; }
     E.mode = W.mode = "ctx";
     const src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); E.src = src; W.src = src; E.t0 = ctx.currentTime + 0.03;
-    src.onended = () => { if (g === W.gen && E.src === src){ E.src = null; playAt(n + 1, 0); } };
+    src.onended = () => { if (g === W.gen && E.src === src && E.tok === tk){ E.src = null; playAt(n + 1, 0); } }; W.live.add(src); src.addEventListener("ended", () => W.live.delete(src));
     src.start(E.t0, Math.min(off, Math.max(0, b.duration - 0.05))); go1();
   }
   const tick = () => { if (g !== W.gen) return;
@@ -3170,13 +3229,13 @@ async function wPlay(idx){
     W.seekNative = d => { k = Math.max(0, Math.min(sents.length - 1, W.k + (d > 0 ? 2 : -2))); step(); };
     step(); };
   W.seekNative = null; tick();
-  const offK = (ls.get("offl", []).find(o => o.id === i.id) || {}).kind;
-  if (!navigator.onLine && offK === "cloud") startEngine("cloud", 0);
-  else if (!navigator.onLine && offK === "groq") startEngine("groq", 0);
-  else if (SS.cloudOK()) startEngine("cloud", 0);
-  else if (groqVoiceOK()) startEngine("groq", 0);
-  else if (ls.get("videoFreeVoice", true) && piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", 0);
-  else { silentFrom(0); if (ls.get("videoFreeVoice", true)) piperBackground(); }
+  const offK = (ls.get("offl", []).find(o => o.id === i.id) || {}).kind; const j0 = W.jump && W.jump.id === i.id ? Math.max(0, Math.min(W.jump.k, sents.length - 1)) : 0; W.jump = null;
+  if (!navigator.onLine && offK === "cloud") startEngine("cloud", j0);
+  else if (!navigator.onLine && offK === "groq") startEngine("groq", j0);
+  else if (SS.cloudOK()) startEngine("cloud", j0);
+  else if (groqVoiceOK()) startEngine("groq", j0);
+  else if (ls.get("videoFreeVoice", true) && piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", j0);
+  else { silentFrom(j0); if (ls.get("videoFreeVoice", true)) piperBackground(); }
 }
 function wToggle(s){
   const idx = [...$("#wfeed").children].indexOf(s);
@@ -3240,7 +3299,7 @@ $("#wfeed").addEventListener("click", e => {
   else if (a === "rate"){ audUnlock(); const rs = [1, 1.25, 1.5, 1.75, 2]; const nx = rs[(rs.indexOf(vRate()) + 1) % rs.length]; ls.set("vrate", nx);
     document.querySelectorAll('[data-a="rate"] b').forEach(x => x.textContent = nx + "×"); toast(AR() ? "السرعة " + nx + "×" : "Speed " + nx + "×"); if (W.item === i && W.reRate) W.reRate(); }
   else if (a === "off"){ saveOffline(i, b); }
-  else if (a === "pod"){ const on = !ls.get("podcast", false); ls.set("podcast", on); document.querySelectorAll('[data-a="pod"]').forEach(x => x.setAttribute("aria-pressed", on)); toast(on ? "Autoplay on: videos play one after another, like a podcast" : "Autoplay off"); }
+  else if (a === "pod"){ const on = !ls.get("podcast", false); ls.set("podcast", on); document.querySelectorAll('[data-a="pod"]').forEach(x => x.setAttribute("aria-pressed", on)); if (on) audUnlock(); toast(on ? "Car mode on: lessons play one after another, even with the screen off. Connect Bluetooth and drive." : "Car mode off"); }
   else if (a === "mission"){ acceptMission(i); b.setAttribute("aria-pressed", true); }
   else if (a === "voice"){ wStop(); openSettings(); }
   else if (a === "lang"){ const lo = ls.get("vlo", {}); lo[i.id] = videoAR(i) ? "en" : "ar"; const ks = Object.keys(lo); if (ks.length > 500) delete lo[ks[0]]; ls.set("vlo", lo);
