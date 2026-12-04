@@ -643,7 +643,7 @@ textarea,input[type=search],select{border-radius:14px!important}
 </div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="in">
-  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 85</small></h3>
+  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 86</small></h3>
   <b>Language · اللغة</b>
   <div class="seg" id="langPick"><button data-l="en">English</button><button data-l="ar">العربية</button></div>
   <b>Look</b>
@@ -2348,11 +2348,30 @@ function vbNorm(b, i){ if (!b || typeof b !== "object") return null; const str =
 const VB_FB = new Map();
 function vbFallback(i, sents, gi, per){ if (VB_FB.has(i.id)) return VB_FB.get(i.id); const ic = {neg:"🤝", ppl:"💬", biz:"📊", res:"🛡️", grow:"🌱", mind:"🧠", phil:"🏛️"}[i.cat] || "💡";
   const b = {type: "title", title: i.title || "", icon: ic, sub: (i.lesson ? (i.lesson.chapter || "") : ((CATS[i.cat] || {}).full || ""))}; VB_FB.set(i.id, b); return b; }
+// a picture for every part, even with no AI: pulls the key idea out of the sentence itself
+const VB_ICONS = [[/risk|threat|danger|uncertain/i,"⚠️"],[/cost|budget|money|price|fund|finance|profit|revenue|cash/i,"💰"],[/time|schedule|deadline|late|week|day|month/i,"⏱️"],[/team|people|stakeholder|customer|client|user/i,"👥"],[/quality|defect|test|standard/i,"✅"],[/plan|strategy|goal|vision|objective/i,"🎯"],[/change|adapt|agile|iterat|sprint|flexib/i,"🔄"],[/scope|requirement|feature|deliverable/i,"📦"],[/lead|manager|decision|govern|sponsor/i,"🧭"],[/data|measure|metric|kpi|report|chart/i,"📊"],[/communicat|meeting|talk|feedback/i,"💬"],[/build|construct|site|engineer/i,"🏗️"],[/health|hospital|patient/i,"🏥"],[/factory|manufactur|production|operation|process/i,"🏭"],[/learn|exam|question|study|tip/i,"📝"],[/value|benefit|outcome|result/i,"💎"],[/contract|procure|vendor|supplier/i,"📃"],[/conflict|negotiat/i,"🤝"]];
+function vbIconFor(t){ const m = VB_ICONS.find(([re]) => re.test(t)); return m ? m[1] : "💡"; }
+function vbLocal(i, part, gi){ const t = part.replace(/\s+/g, " ").trim(); const ic = vbIconFor(t);
+  const num = t.match(/(\d+(?:[.,]\d+)?\s?(?:%|percent|per cent|days?|weeks?|months?|years?|hours?|minutes?|k|million|billion)?)/i);
+  const vs = t.match(/([A-Za-z][\w-]*(?: [\w-]+){0,2})\s+(?:vs\.?|versus|instead of|rather than|compared (?:to|with))\s+([\w-]+(?: [\w-]+){0,2})/i);
+  const clauses = t.split(/[,;:]|\band\b|\bor\b|\bthen\b/i).map(x => x.trim()).filter(x => x.split(" ").length >= 2 && x.split(" ").length <= 9);
+  const s1 = (t.match(/[^.!?]+[.!?]?/) || [t])[0].trim(); const w1 = s1.replace(/[.!?]$/, "").split(" ");
+  const words = t.split(" "); const title = s1.length <= 46 ? s1.replace(/[.!?]$/, "") : w1.slice(0, 6).join(" ").replace(/[,;:]$/, "") + "…";
+  if (vs) return {type: "balance", title: vs[1] + " vs " + vs[2], a: {icon: vbIconFor(vs[1]), t: vs[1]}, b: {icon: vbIconFor(vs[2]), t: vs[2]}, heavy: "none", note: t.slice(0, 90)};
+  if (num && /\d/.test(num[1]) && gi % 2 === 0) return {type: "stat", title, value: num[1].replace(/ ?percent| ?per cent/i, "%").slice(0, 10), caption: t.slice(0, 80), icon: ic};
+  if (clauses.length >= 3) return {type: gi % 2 ? "steps" : "checklist", title, items: clauses.slice(0, 4).map(c => ({icon: vbIconFor(c), t: c.split(" ").slice(0, 5).join(" ")}))};
+  return {type: "title", title, icon: ic, sub: s1.length <= 46 ? (t.slice(s1.length).trim().split(" ").slice(0, 16).join(" ")) : w1.slice(6).join(" ")}; }
 async function visDirect(i, sents){
-  const per = Math.max(1, Math.ceil(sents.length / 12)); const n = Math.ceil(sents.length / per); const k = "vb3|" + vKey(i) + ":" + n; const all = ls.get("visDir", {}); if (all[k]) return {per, n, boards: all[k].map(x => vbNorm(x, i)).filter(Boolean)};
-  if (!sample) return null; VB.p = VB.p || {}; if (VB.p[k]) return VB.p[k];
-  const ar = /[؀-ۿ]/.test(sents.join(" ")); const parts = []; for (let gi = 0; gi < n; gi++) parts.push(gi + ". " + sents.slice(gi * per, gi * per + per).join(" ").slice(0, 600));
-  VB.p[k] = sample(`You are the visual director of a top-quality animated explainer video (like Kurzgesagt or a great business-school explainer). For EACH numbered narration part below (each is only a sentence or two, so the picture changes every few seconds like a fast, modern ad), design ONE animated teaching board that SHOWS the idea being said, so a learner understands it at a glance. Pick the best type for that exact part:
+  const per = Math.max(1, Math.ceil(sents.length / 12)); const n = Math.ceil(sents.length / per); const k = "vb4|" + vKey(i) + ":" + n; const all = ls.get("visDir", {});
+  const local = () => { const bs = []; for (let gi = 0; gi < n; gi++) bs.push(vbNorm(vbLocal(i, sents.slice(gi * per, gi * per + per).join(" "), gi), i)); return bs; };
+  if (all[k]) return {per, n, boards: all[k].map(x => vbNorm(x, i)).filter(Boolean)};
+  if (!sample) return {per, n, boards: local(), local: true};
+  VB.p = VB.p || {}; if (VB.p[k]) return VB.p[k];
+  const ar = /[؀-ۿ]/.test(sents.join(" ")); const parts = []; for (let gi = 0; gi < n; gi++) parts.push(sents.slice(gi * per, gi * per + per).join(" ").slice(0, 600));
+  // small batches in parallel: fast, and one slow or broken answer never blanks the whole video
+  const B = 4; const jobs = [];
+  for (let st = 0; st < n; st += B){ const chunk = parts.slice(st, st + B);
+    const ask = fast => sample(`You are the visual director of a top-quality animated explainer video (like Kurzgesagt or a great business-school explainer). For EACH numbered narration part below (each is only a sentence or two, so the picture changes every few seconds like a fast, modern ad), design ONE animated teaching board that SHOWS the idea being said, so a learner understands it at a glance. Pick the best type for that exact part:
 - "steps": a process or sequence (items 3-5)
 - "checklist": key points, tips or criteria (items 3-5)
 - "compare": two options side by side, e.g. predictive vs agile (a and b, each with icon, t and items: 2-3 short points)
@@ -2368,11 +2387,12 @@ async function visDirect(i, sents){
 Every board has "title" (max 5 words). Labels must be SHORT: item t max 4 words, d max 6 words, points max 6 words. Every item has an "icon" that is ONE fitting emoji. Use concrete, correct content from the narration (real terms, real formulas, real numbers). Vary the types across the video. ${ar ? "Write all text in Arabic." : "Write all text in English."}
 Video title: ${(i.titleEn || i.title)}
 Narration parts:
-${parts.join("\n")}
-Return ONLY JSON: {"boards":[{...board for part 0...},{...part 1...}]} with exactly ${n} boards in order.`, {fast:true})
-    .then(r => { const t = r.text || ""; const j = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); const bs = (j.boards || []).map(x => vbNorm(x, i)).filter(Boolean); if (!bs.length) throw 0;
-      const a2 = ls.get("visDir", {}); a2[k] = bs.slice(0, n); const ks = Object.keys(a2); if (ks.length > 150) delete a2[ks[0]]; ls.set("visDir", a2); return {per, n, boards: a2[k]}; })
-    .catch(() => { delete VB.p[k]; return null; });
+${chunk.map((p, q) => q + ". " + p).join("\n")}
+Return ONLY JSON: {"boards":[...]} with exactly ${chunk.length} boards in order.`, {fast}).then(r => { const t = r.text || ""; const j = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); const bs = (j.boards || []).map(x => vbNorm(x, i)); if (!bs.filter(Boolean).length) throw 0; return bs; });
+    jobs.push(ask(true).catch(() => ask(false)).catch(() => []).then(bs => chunk.map((p, q) => bs[q] || vbNorm(vbLocal(i, p, st + q), i)))); }
+  VB.p[k] = Promise.all(jobs).then(res => { const bs = res.flat(); const good = bs.filter(Boolean).length;
+      if (good) { const a2 = ls.get("visDir", {}); a2[k] = bs; const ks = Object.keys(a2); if (ks.length > 150) delete a2[ks[0]]; ls.set("visDir", a2); }
+      delete VB.p[k]; return {per, n, boards: bs.map((b2, q) => b2 || vbNorm(vbLocal(i, parts[q], q), i))}; });
   return VB.p[k]; }
 async function toonBoard(i, text){
   W.boards = W.boards || ls.get("vboards", {});
@@ -3579,7 +3599,8 @@ async function wPlay(idx){
   s.classList.add("toon"); const pbox = s.querySelector(".wpic"); if (pbox) pbox.innerHTML = "";
   // teaching visuals: one animated board per part of the narration, drawn on the phone (instant, sharp, never a broken picture)
   let vis = null, vGi = -1, vT0 = performance.now(), prevB = null; const perF = Math.max(1, Math.ceil(sents.length / 12));
-  visDirect(i, sents).then(v => { if (g !== W.gen || !v) return; vis = v; vGi = -1; });
+  { const perL = Math.max(1, Math.ceil(sents.length / 12)), nL = Math.ceil(sents.length / perL); vis = {per: perL, n: nL, boards: Array.from({length: nL}, (_, q) => vbNorm(vbLocal(i, sents.slice(q * perL, q * perL + perL).join(" "), q), i))}; }
+  visDirect(i, sents).then(v => { if (g !== W.gen || !v || !v.boards || !v.boards.length) return; vis = v; vGi = -1; });
   let lastDraw = 0; const draw = () => { if (g !== W.gen) return; const now = performance.now();
     if (!W.paused && now - lastDraw > 40){ lastDraw = now; const per = vis ? vis.per : perF; const gi = Math.floor((W.k || 0) / per); if (gi !== vGi){ prevB = W.curBoard || null; vGi = gi; vT0 = now; }
       const b = vis && vis.boards.length ? vis.boards[Math.min(gi, vis.boards.length - 1)] : vbFallback(i, sents, 0, per); W.curBoard = b; W.curItem = i;
