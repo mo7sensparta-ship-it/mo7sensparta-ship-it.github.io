@@ -653,7 +653,7 @@ textarea,input[type=search],select{border-radius:14px!important}
 </div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="in">
-  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 93</small></h3>
+  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 95</small></h3>
   <b>Language · اللغة</b>
   <div class="seg" id="langPick"><button data-l="en">English</button><button data-l="ar">العربية</button></div>
   <b>Look</b>
@@ -2318,7 +2318,7 @@ function sceneSVG(b, t, hex, gt){ const c = hex || "#4F46E5"; let g = flatSettin
 const SCENE_RX = [[/build|construct|site|engineer|crane|contractor|mep|concrete/i, "site"], [/hospital|patient|doctor|nurse|clinic|health/i, "hospital"], [/factory|manufactur|production line|plant|assembly|warehouse|supply/i, "factory"], [/meeting|stakeholder|team|present|workshop|review|board|sponsor/i, "meeting"], [/learn|exam|study|class|teach|course/i, "classroom"], [/city|market|customer|competitor|retail/i, "city"], [/home|family|personal|life/i, "home"]];
 function sceneFor(t){ const m = SCENE_RX.find(([re]) => re.test(t)); return m ? m[1] : "office"; }
 function poseFor(t, q){ return /celebrat|success|win|achiev|finish|done/i.test(t) ? "celebrate" : /think|decid|consider|why|question|\?/i.test(t) ? "think" : /explain|present|show|plan|report/i.test(t) ? (q ? "talk" : "present") : /build|work|do|execute|deliver/i.test(t) ? "work" : /talk|meet|negotiat|discuss|ask/i.test(t) ? "talk" : (q ? "talk" : "point"); }
-function boardSVG(b, t, hex, gt, hl){ if (b && b.type === "scene"){ VB.gt = gt; const z = 1 + Math.min(0.04, t * 0.006); return `<g transform="translate(${(-(z - 1) * 180).toFixed(1)} ${(-(z - 1) * 320).toFixed(1)}) scale(${z.toFixed(4)})">${sceneSVG(b, t, hex, gt)}</g>`; } const on = k => hl === k; VB.gt = gt;
+function boardSVG(b, t, hex, gt, hl, ages){ const IP = (k, d) => ages ? (ages[k] == null ? {o: 0, s: 0.85, y: 18} : vbPop(ages[k], 0)) : vbPop(t, d); if (b && b.type === "scene"){ VB.gt = gt; const z = 1 + Math.min(0.04, t * 0.006); return `<g transform="translate(${(-(z - 1) * 180).toFixed(1)} ${(-(z - 1) * 320).toFixed(1)}) scale(${z.toFixed(4)})">${sceneSVG(b, t, hex, gt)}</g>`; } const on = k => hl === k; VB.gt = gt;
   const c = hex || "#2D4BD8"; const soft = `color-mix(in srgb, ${c} 14%, #fff)`; const items = (b.items || []).slice(0, 6);
   let g = `<defs><linearGradient id="vbbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${soft}"/><stop offset="1" stop-color="#ffffff"/></linearGradient><filter id="vbsh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000" flood-opacity=".12"/></filter></defs>`;
   g += `<rect width="360" height="640" fill="url(#vbbg)"/>`;
@@ -2329,7 +2329,7 @@ function boardSVG(b, t, hex, gt, hl){ if (b && b.type === "scene"){ VB.gt = gt; 
   const top = 160 + TL.length * 30 + 14; const ty = b.type;
   if (ty === "steps" || ty === "checklist"){
     const n = Math.max(1, items.length), avail = 560 - top, h = Math.min(86, avail / n - 12);
-    items.forEach((it, k) => { const y = top + k * (h + 12); const p = vbPop(t, 0.35 + k * 0.45); const L = vbWrap(it.t, 20, 2), D = it.d ? vbWrap(it.d, 30, 1) : [];
+    items.forEach((it, k) => { const y = top + k * (h + 12); const p = IP(k, 0.35 + k * 0.45); const L = vbWrap(it.t, 20, 2), D = it.d ? vbWrap(it.d, 30, 1) : [];
       const badge = ty === "checklist" ? `<circle cx="52" cy="${y + h / 2}" r="15" fill="${t > 0.6 + k * 0.45 ? "#0C8A6E" : "#d9dbe3"}"/><path d="M45 ${y + h / 2}l5 5 10-11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/>` : `<circle cx="52" cy="${y + h / 2}" r="15" fill="${c}"/><text x="52" y="${y + h / 2 + 6}" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="900" font-size="16" fill="#fff">${k + 1}</text>`;
       g += vbG(0, 0, p, `<g>${vbCard(26, y, 308, h, on(k) ? `color-mix(in srgb, ${c} 9%, #fff)` : "#fff", on(k) ? c : "none")}</g>${badge}${vbIcon(96, y + h / 2, it.icon, Math.min(30, h * 0.45))}` + vbTxt(122, y + h / 2 - (L.length - 1) * 10 + (D.length ? -6 : 6), L, 17, 800, "#14141c", "start", 20) + (D.length ? vbTxt(122, y + h / 2 + L.length * 10 + 8, D, 13, 600, "#6b6f7a", "start") : ""));
       if (ty === "steps" && k < n - 1) g += `<path d="M180 ${y + h + 1}v10" stroke="${c}" stroke-width="3" opacity="${vbPop(t, 0.6 + k * 0.45).o}"/>`; }); }
@@ -2344,7 +2344,7 @@ function boardSVG(b, t, hex, gt, hl){ if (b && b.type === "scene"){ VB.gt = gt; 
     const n = Math.max(2, items.length), cx = 180, cy = top + 175, R = 128; const rot = ty === "cycle" ? gt * 12 : 0;
     if (ty === "cycle") g += `<g transform="rotate(${rot} ${cx} ${cy})" opacity=".35"><circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${c}" stroke-width="5" stroke-dasharray="20 14"/></g>`;
     const cp = vbPop(t, 0.2); g += vbG(0, 0, cp, `<circle cx="${cx}" cy="${cy}" r="58" fill="${c}"/>` + vbIcon(cx, cy - 16, b.icon || "🎯", 28) + vbTxt(cx, cy + 22, vbWrap(b.center || "", 12, 2), 13, 800, "#fff"));
-    items.forEach((it, k) => { const a = -Math.PI / 2 + k * 2 * Math.PI / n; const x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R; const p = vbPop(t, 0.5 + k * 0.35);
+    items.forEach((it, k) => { const a = -Math.PI / 2 + k * 2 * Math.PI / n; const x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R; const p = IP(k, 0.5 + k * 0.35);
       if (ty === "hub") g += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${c}" stroke-width="3" opacity="${0.4 * p.o}"/>`;
       g += vbG(0, 0, p, `<g><circle cx="${x}" cy="${y}" r="${on(k) ? 46 : 40}" fill="#fff" stroke="${on(k) ? c : "none"}" stroke-width="4"/></g>` + vbIcon(x, y - 8, it.icon, 26) + vbTxt(x, y + 58, vbWrap(it.t, 13, 2), 13, 800, "#14141c")); }); }
   else if (ty === "chart"){
@@ -2363,21 +2363,21 @@ function boardSVG(b, t, hex, gt, hl){ if (b && b.type === "scene"){ VB.gt = gt; 
     if (b.note) g += vbG(0, 0, p3, vbIcon(180, top + 300, b.icon || "💡", 40) + vbTxt(180, top + 350, vbWrap(b.note, 26, 3), 16, 700, "#2a2a33")); }
   else if (ty === "grid"){
     const x0 = 40, y0 = top + 10, S = 140; const cols = [c, "#0C8A6E", "#E85D12", "#7c5cbf"];
-    items.slice(0, 4).forEach((it, k) => { const x = x0 + (k % 2) * (S + 8), y = y0 + Math.floor(k / 2) * (S + 8); const p = vbPop(t, 0.4 + k * 0.4);
+    items.slice(0, 4).forEach((it, k) => { const x = x0 + (k % 2) * (S + 8), y = y0 + Math.floor(k / 2) * (S + 8); const p = IP(k, 0.4 + k * 0.4);
       g += vbG(0, 0, p, `<rect x="${x}" y="${y}" width="${S}" height="${S}" rx="16" fill="${cols[k]}" opacity="${hl == null || hl < 0 || on(k) ? .95 : .55}" stroke="${on(k) ? "#14141c" : "none"}" stroke-width="4"/>` + vbIcon(x + S / 2, y + 44, it.icon, 30) + vbTxt(x + S / 2, y + 92, vbWrap(it.t, 12, 2), 14, 800, "#fff") + (it.d ? vbTxt(x + S / 2, y + 126, vbWrap(it.d, 16, 1), 11, 600, "#ffffffcc") : "")); });
     if (b.y) g += `<text x="${x0 - 12}" y="${y0 + S}" transform="rotate(-90 ${x0 - 12} ${y0 + S})" text-anchor="middle" font-family="Archivo,sans-serif" font-size="13" font-weight="800" fill="#6b6f7a">${vbE(b.y)} →</text>`;
     if (b.x) g += vbTxt(x0 + S + 4, y0 + 2 * S + 34, [b.x + " →"], 13, 800, "#6b6f7a"); }
   else if (ty === "hierarchy"){
-    const n = Math.max(1, items.length); items.forEach((it, k) => { const w = 210 + k * (100 / Math.max(1, n - 1)), y = top + 10 + k * 92; const p = vbPop(t, 0.3 + k * 0.45);
+    const n = Math.max(1, items.length); items.forEach((it, k) => { const w = 210 + k * (100 / Math.max(1, n - 1)), y = top + 10 + k * 92; const p = IP(k, 0.3 + k * 0.45);
       g += vbG(0, 0, p, `<g><rect x="${180 - w / 2}" y="${y}" width="${w}" height="78" rx="16" fill="${k ? "#fff" : c}" stroke="${on(k) ? (k ? c : "#14141c") : "none"}" stroke-width="4"/></g>` + vbIcon(180 - w / 2 + 34, y + 39, it.icon, 26) + vbTxt(180 - w / 2 + 62, y + 36, vbWrap(it.t, 16, 1), 16, 900, k ? "#14141c" : "#fff", "start") + (it.d ? vbTxt(180 - w / 2 + 62, y + 56, vbWrap(it.d, 24, 1), 12, 600, k ? "#6b6f7a" : "#ffffffcc", "start") : "")); }); }
   else if (ty === "stat"){
     const p = vbPop(t, 0.2); const raw = String(b.value || ""); const m = raw.match(/[\d.]+/); const num = m ? parseFloat(m[0]) : null; const pr = vbEase((t - 0.2) / 1.4);
     const shown = num != null ? raw.replace(m[0], (num % 1 ? (num * pr).toFixed(1) : Math.round(num * pr)).toString()) : raw;
     g += vbG(0, 0, p, vbIcon(180, top + 40, b.icon || "📈", 50) + vbTxt(180, top + 170, [shown], raw.length > 6 ? 60 : 86, 900, c) + vbTxt(180, top + 230, vbWrap(b.caption || "", 24, 3), 18, 800, "#2a2a33"));
-    items.slice(0, 3).forEach((it, k) => { const pp = vbPop(t, 1.2 + k * 0.35); g += vbG(0, 0, pp, `<g>${vbCard(34, top + 320 + k * 58, 292, 46)}</g>` + vbIcon(64, top + 343 + k * 58, it.icon, 20) + vbTxt(88, top + 349 + k * 58, vbWrap(it.t, 24, 1), 15, 700, "#14141c", "start")); }); }
+    items.slice(0, 3).forEach((it, k) => { const pp = IP(k, 1.2 + k * 0.35); g += vbG(0, 0, pp, `<g>${vbCard(34, top + 320 + k * 58, 292, 46)}</g>` + vbIcon(64, top + 343 + k * 58, it.icon, 20) + vbTxt(88, top + 349 + k * 58, vbWrap(it.t, 24, 1), 15, 700, "#14141c", "start")); }); }
   else if (ty === "timeline"){
     const n = Math.max(2, items.length), y = top + 80; g += `<line x1="36" y1="${y}" x2="${36 + 288 * vbEase((t - 0.2) / 1.2)}" y2="${y}" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`;
-    items.forEach((it, k) => { const x = 50 + k * (260 / (n - 1)); const p = vbPop(t, 0.5 + k * 0.4); const up = k % 2 === 0;
+    items.forEach((it, k) => { const x = 50 + k * (260 / (n - 1)); const p = IP(k, 0.5 + k * 0.4); const up = k % 2 === 0;
       g += vbG(0, 0, p, `<circle cx="${x}" cy="${y}" r="${on(k) ? 15 : 12}" fill="${on(k) ? c : "#fff"}" stroke="${c}" stroke-width="5"/>` + vbIcon(x, up ? y - 44 : y + 44, it.icon, 28) + vbTxt(x, up ? y + 40 : y + 90, vbWrap(it.t, 10, 2), 13, 800, "#14141c")); });
     if (b.note) g += vbG(0, 0, vbPop(t, 0.6 + n * 0.4), `<g>${vbCard(30, top + 220, 300, 120)}</g>` + vbTxt(180, top + 266, vbWrap(b.note, 26, 3), 16, 700, "#2a2a33")); }
   else if (ty === "balance"){
@@ -2428,7 +2428,7 @@ function vbLocal(i, part, gi){ const t = part.replace(/\s+/g, " ").trim(); const
   if (gi % 2 === 0 || /for example|imagine|story|picture this|case|when a|in a |at a |team|client|manager/i.test(t)){ const set = sceneFor(t); const n2 = /team|stakeholder|meeting|client|discuss|negotiat/i.test(t) ? 2 : 1; return {type: "scene", title, setting: set, people: Array.from({length: n2}, (_, q) => ({pose: poseFor(t, q)})), icons: [ic, ...clauses.slice(0, 2).map(vbIconFor)].filter((v, q, a) => a.indexOf(v) === q), caption: w1.slice(6, 14).join(" ")}; }
   return {type: "title", title, icon: ic, sub: s1.length <= 46 ? (t.slice(s1.length).trim().split(" ").slice(0, 16).join(" ")) : w1.slice(6).join(" ")}; }
 async function visDirect(i, sents){
-  const per = Math.max(1, Math.ceil(sents.length / 12)); const n = Math.ceil(sents.length / per); const k = "vb6|" + vKey(i) + ":" + n; const all = ls.get("visDir", {});
+  const per = Math.max(1, Math.ceil(sents.length / 20)); const n = Math.ceil(sents.length / per); const k = "vb7|" + vKey(i) + ":" + n; const all = ls.get("visDir", {});
   const local = () => { const bs = []; for (let gi = 0; gi < n; gi++) bs.push(vbNorm(vbLocal(i, sents.slice(gi * per, gi * per + per).join(" "), gi), i)); return bs; };
   if (all[k]) return {per, n, boards: all[k].map(x => vbNorm(x, i)).filter(Boolean)};
   if (!sample) return {per, n, boards: local(), local: true};
@@ -3619,10 +3619,11 @@ function audUnlock(){ try { if (!W.aud){ W.aud = new Audio(); W.aud.setAttribute
 // only one voice may ever speak: stop every other sound before a new part starts
 function voiceGuard(){ W.live.forEach(x => { try { x.onended = null; x.stop(); } catch(e){} }); W.live.clear(); try { SS.cancel(); } catch(e){} if (nativeSS) try { nativeSS.cancel(); } catch(e){} }
 // cut the long silences voices leave at the start and end of each part, so the narration flows without gaps
+function fadeEdges(b){ try { const d = b.getChannelData(0), n = Math.min(Math.round(b.sampleRate * 0.012), d.length >> 2); for (let k = 0; k < n; k++){ const g = k / n; d[k] *= g; d[d.length - 1 - k] *= g; } } catch(e){} return b; } // no clicks or static between parts
 function trimSil(b, ctx){ try { if (!b || !b.getChannelData || b._trim) return b; const d = b.getChannelData(0), r = b.sampleRate, th = 0.012; let a = 0, z = d.length - 1;
     while (a < d.length && Math.abs(d[a]) < th) a++; while (z > a && Math.abs(d[z]) < th) z--;
-    const s0 = Math.max(0, a - Math.round(r * 0.06)), s1 = Math.min(d.length, z + Math.round(r * 0.18)); if (s1 - s0 < r * 0.2 || (s0 < r * 0.05 && d.length - s1 < r * 0.05)) { b._trim = 1; return b; }
-    const nb = ctx.createBuffer(1, s1 - s0, r); nb.getChannelData(0).set(d.subarray(s0, s1)); nb._trim = 1; return nb; } catch(e){ return b; } }
+    const s0 = Math.max(0, a - Math.round(r * 0.06)), s1 = Math.min(d.length, z + Math.round(r * 0.18)); if (s1 - s0 < r * 0.2 || (s0 < r * 0.05 && d.length - s1 < r * 0.05)) { b._trim = 1; return fadeEdges(b); }
+    const nb = ctx.createBuffer(1, s1 - s0, r); nb.getChannelData(0).set(d.subarray(s0, s1)); nb._trim = 1; return fadeEdges(nb); } catch(e){ return b; } }
 function vRate(){ return +ls.get("vrate", 1) || 1; }
 function wStop(){
   W.gen++; cancelAnimationFrame(W.raf); cancelAnimationFrame(W.draw); W.seek = null; W.seekNative = null; W.mode = "ctx"; voiceGuard();
@@ -3632,7 +3633,7 @@ function wStop(){
   W.paused = false; document.querySelectorAll(".wslide.playing,.wslide.paused,.wslide.loading").forEach(s => s.classList.remove("playing","paused","loading"));
 }
 function wCount(i){ if (W.counted.has(i.id)) return; W.counted.add(i.id); addXP(10); state.opened[i.id] = Date.now(); markSeen(i.id); countRead(); }
-function wCaption(s, sents, k, frac){ // short captions: a few words at a time, like TikTok subtitles, never a big block
+function wCaption(s, sents, k, frac){ W.frac = frac; // short captions: a few words at a time, like TikTok subtitles, never a big block
   const cap = s.querySelector(".wcap"); const st = sents[k] || ""; const all = st.split(/\s+/).filter(Boolean); const N = 6;
   const pos = Math.min(all.length - 1, Math.floor(frac * all.length)); const ch = Math.max(0, Math.floor(pos / N)); const key = k + ":" + ch;
   if (cap.dataset.k !== key){ cap.dataset.k = key; cap.textContent = ""; all.slice(ch * N, ch * N + N).forEach((w, j) => { if (j) cap.append(" "); const sp = document.createElement("span"); sp.textContent = w; cap.append(sp); }); cap.classList.remove("in"); void cap.offsetWidth; cap.classList.add("in"); }
@@ -3668,15 +3669,17 @@ async function wPlay(idx){
   const stage = s.querySelector(".wstage"); const hex = CATS[i.cat].hex; W.k = 0; W.kT0 = performance.now(); const T0 = performance.now();
   s.classList.add("toon"); stage.setAttribute("preserveAspectRatio", "xMidYMid meet"); const pbox = s.querySelector(".wpic"); if (pbox) pbox.innerHTML = "";
   // teaching visuals: one animated board per part of the narration, drawn on the phone (instant, sharp, never a broken picture)
-  let vis = null, vGi = -1, vT0 = performance.now(), prevB = null; const perF = Math.max(1, Math.ceil(sents.length / 12));
-  { const perL = Math.max(1, Math.ceil(sents.length / 12)), nL = Math.ceil(sents.length / perL); vis = {per: perL, n: nL, boards: Array.from({length: nL}, (_, q) => vbNorm(vbLocal(i, sents.slice(q * perL, q * perL + perL).join(" "), q), i))}; }
+  let vis = null, vGi = -1, vT0 = performance.now(), prevB = null; const perF = Math.max(1, Math.ceil(sents.length / 20));
+  { const perL = Math.max(1, Math.ceil(sents.length / 20)), nL = Math.ceil(sents.length / perL); vis = {per: perL, n: nL, boards: Array.from({length: nL}, (_, q) => vbNorm(vbLocal(i, sents.slice(q * perL, q * perL + perL).join(" "), q), i))}; }
   visDirect(i, sents).then(v => { if (g !== W.gen || !v || !v.boards || !v.boards.length) return; vis = v; vGi = -1; });
   let lastDraw = 0; const draw = () => { if (g !== W.gen) return; const now = performance.now();
-    const busy = now - vT0 < 3800; if (!W.paused && now - lastDraw > (busy ? 45 : 400)){ lastDraw = now; const per = vis ? vis.per : perF; const gi = Math.floor((W.k || 0) / per); if (gi !== vGi){ prevB = W.curBoard || null; vGi = gi; vT0 = now; }
+    const busy = now - vT0 < 3800 || (W.revAt || []).some(x => x != null && now - x < 900); if (!W.paused && now - lastDraw > (busy ? 45 : 400)){ lastDraw = now; const per = vis ? vis.per : perF; const gi = Math.floor((W.k || 0) / per); if (gi !== vGi){ prevB = W.curBoard || null; vGi = gi; vT0 = now; }
       const b = vis && vis.boards.length ? vis.boards[Math.min(gi, vis.boards.length - 1)] : vbFallback(i, sents, 0, per); W.curBoard = b; W.curItem = i;
-      const nIt = (b.items || []).length; const within = (W.k || 0) - gi * per; const hl = nIt && (now - vT0) / 1000 > 0.4 + nIt * 0.45 ? Math.min(nIt - 1, Math.floor((within + 0.5) / per * nIt)) : -1;
+      const nIt = (b.items || []).length; const within = (W.k || 0) - gi * per; const prog = Math.max(0, Math.min(1, (within + Math.max(0, Math.min(1, W.frac || 0))) / per));
+      if (W.revB !== b){ W.revB = b; W.revAt = []; } const shown = nIt ? Math.min(nIt, 1 + Math.floor(prog * nIt * 1.05)) : 0; for (let q = 0; q < shown; q++) if (W.revAt[q] == null) W.revAt[q] = now;
+      const ages = nIt ? W.revAt.map(x => x == null ? null : (now - x) / 1000) : null; const hl = nIt && shown > 1 ? shown - 1 : -1;
       const tr = Math.min(1, (now - vT0) / 450); const e = 1 - Math.pow(1 - tr, 3); // smooth slide between pictures
-      stage.innerHTML = (prevB && tr < 1 && prevB !== b ? `<g opacity="${(1 - e).toFixed(3)}" transform="translate(${(-120 * e).toFixed(1)} 0)">${boardSVG(prevB, 9, hex, (now - T0) / 1000, -1)}</g>` : "") + `<g opacity="${prevB && prevB !== b ? e.toFixed(3) : 1}" transform="translate(${prevB && prevB !== b ? (120 * (1 - e)).toFixed(1) : 0} 0)">${boardSVG(b, (now - vT0) / 1000, hex, (now - T0) / 1000, hl)}</g>`; }
+      stage.innerHTML = (prevB && tr < 1 && prevB !== b ? `<g opacity="${(1 - e).toFixed(3)}" transform="translate(${(-120 * e).toFixed(1)} 0)">${boardSVG(prevB, 9, hex, (now - T0) / 1000, -1)}</g>` : "") + `<g opacity="${prevB && prevB !== b ? e.toFixed(3) : 1}" transform="translate(${prevB && prevB !== b ? (120 * (1 - e)).toFixed(1) : 0} 0)">${boardSVG(b, (now - vT0) / 1000, hex, (now - T0) / 1000, hl, ages)}</g>`; }
     W.draw = requestAnimationFrame(draw); };
   cancelAnimationFrame(W.draw); draw();
   const ctx = SS.ctx(); let started = false; const tm = s.querySelector(".wtime");
