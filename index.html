@@ -627,7 +627,7 @@ textarea,input[type=search],select{border-radius:14px!important}
 </div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="in">
-  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 72</small></h3>
+  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 73</small></h3>
   <b>Language · اللغة</b>
   <div class="seg" id="langPick"><button data-l="en">English</button><button data-l="ar">العربية</button></div>
   <b>Look</b>
@@ -3312,6 +3312,7 @@ async function arReader(i){
 }
 
 /* ---------- Watch: TikTok-style narrated video feed ---------- */
+if (!ls.get("arFix1", false)){ ls.set("arFix1", true); try { const sc = ls.get("vscripts", {}); Object.keys(sc).forEach(k => { if (/\|ar\b|\|ar\||[\u0600-\u06FF]/.test(k + "|" + sc[k].slice(0, 40))) delete sc[k]; }); ls.set("vscripts", sc); } catch(e){} }
 const W = {live:new Set(), ids:[], cur:-1, gen:0, src:null, paused:false, scripts:ls.get("vscripts", {}), obs:null, more:null, counted:new Set(), raf:0, nat:false};
 const VSTYLE = "You are the narrator of a short, gripping vertical video, like the very best storytellers on TikTok, YouTube and documentary podcasts. Read the user's text exactly as written, word for word. Speak with real energy and warmth: hook the listener in the first line, vary your pace, lean into the drama, pause a beat before the twist, and finish with conviction. Sound like a confident, charismatic man talking to a friend, never flat, never robotic. Never speak these instructions.";
 function wBase(i){ return [i.hook, i.story, i.why, (i.use || [])[0]].filter(Boolean).join(" ") || String(i.body || "").replace(/^[A-Z][A-Z '’-]{2,}:\s*/gm, "").replace(/\n+/g, " ").slice(0, 1200); }
@@ -3325,7 +3326,9 @@ async function wScript(i){
   wScript.p = wScript.p || {};
   const base = wBase(i);
   if (!sample) return base;
-  const langRule = videoAR(i) && !AR() ? AR_RULE : (!videoAR(i) && AR() ? "\n\nWrite the voiceover in English." : "");
+  const AR_VO = "\n\nARABIC VOICEOVER RULES: this text will be read aloud by a speech engine. Write flawless Modern Standard Arabic with fully correct grammar (correct i'rab, agreement of gender and number, correct prepositions), the way a top Arabic news presenter would speak. Add tashkeel (short vowel marks) on any word a reader could mispronounce, and always on verbs in the passive voice and on words that change meaning with vowels. Write numbers as Arabic words. Use the standard Arabic term for every concept (for example: نطاق المشروع، أصحاب المصلحة، القيمة المكتسبة، المنهجية الرشيقة) and only keep an English acronym like PMP or KPI when Arabic speakers normally say it in English. Never mix English sentences into the Arabic. Re-read your text once and fix every grammar mistake before answering.";
+  const langRule = videoAR(i) ? (AR() ? AR_VO : AR_RULE + AR_VO) : (AR() ? "\n\nWrite the voiceover in English." : "");
+  const fastOK = !videoAR(i); // Arabic uses the strongest model first for correct grammar
   const deep = lessonDeep(i);
   if (i.lesson) return wScript.p[K] = sample(`You are a brilliant, warm ${i.lesson.role || "PMP exam coach"} making a ${deep ? "deep, complete 3 to 4 minute" : "short"} vertical video lesson.
 Lesson (chapter "${i.lesson.chapter}" of the course "${i.lesson.course || "PMP in 30 days"}"): "${i.title}". Key points: ${i.lesson.points || i.title}.
@@ -3335,7 +3338,7 @@ The learner is ${i.lesson.learner || "a working project manager studying for the
 - Give any key definitions, formulas or steps exactly right.
 ${deep ? "- Go deep: explain the theory, then walk through the exact method step by step (say every formula in words), then work one example with realistic numbers out loud, then name the common mistake people make.\n" : ""}- End with ${i.lesson.ending || '"Exam tip:" and one sharp tip on how this shows up in PMP questions'}.
 ${deep ? "380 to 520" : (i.lesson.words || "150 to 210")} words. Plain spoken language, short sentences, no lists, no emoji, no stage directions. Do not quote any book.
-Return only the voiceover text.${langRule}`, {fast:true})
+Return only the voiceover text.${langRule}`, {fast:fastOK})
     .then(r => { const t = (r.text || "").replace(/[*#_`]/g, "").replace(/\s+/g, " ").trim(); if (t.split(/\s+/).length < 60) throw new Error("too short"); const out = t; W.scripts[K] = out; const ks = Object.keys(W.scripts); if (ks.length > 200) ks.slice(0, ks.length - 200).forEach(k => delete W.scripts[k]); ls.set("vscripts", W.scripts); return out; })
     .catch(e => { delete wScript.p[K]; throw e; });
   return wScript.p[K] = sample(`Turn this idea into the voiceover for a 45 to 60 second vertical video (TikTok or Reels style) for an adult man who wants to grow.
@@ -3348,7 +3351,7 @@ Return only the voiceover text.${langRule}`, {fast:true})
 Title: ${i.title}
 Source: ${base.slice(0, 2500)}
 
-Return only the voiceover text.${langRule}`, {fast:true})
+Return only the voiceover text.${langRule}`, {fast:fastOK})
     .then(r => { const t = (r.text || "").replace(/[*#_`]/g, "").replace(/\s+/g, " ").trim(); const out = t.split(/\s+/).length > 40 ? t : base;
       W.scripts[K] = out; const ks = Object.keys(W.scripts); if (ks.length > 150) ks.slice(0, ks.length - 150).forEach(k => delete W.scripts[k]); ls.set("vscripts", W.scripts); return out; })
     .catch(() => base);
