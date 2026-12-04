@@ -451,6 +451,36 @@ nav.tabs .in{padding:6px}
 .vchip b{font-size:14px}.vchip small{font-size:11.5px;opacity:.65}
 .vchip.on{border-color:#2D4BD8;background:color-mix(in srgb,#2D4BD8 12%,var(--soft))}
 .tcard.ytc{background-size:cover;background-position:center}
+/* ===== Design v2: calmer, richer, more "app" ===== */
+:root{--accent:#4F46E5;--accent2:#0EA5A4;--bg2:light-dark(#f6f7fb,#0c0d10)}
+body{background:radial-gradient(1200px 500px at 85% -10%,color-mix(in srgb,var(--accent) 10%,transparent),transparent 60%),radial-gradient(900px 420px at -10% 10%,color-mix(in srgb,var(--accent2) 9%,transparent),transparent 60%),var(--bg2);background-attachment:fixed}
+header.top{border-bottom:0;background:color-mix(in srgb,var(--bg2) 78%,transparent)}
+.mark{border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+.ib{border-radius:13px;background:color-mix(in srgb,var(--card) 70%,transparent);border:1px solid var(--line);width:40px;height:40px}
+.streak{background:linear-gradient(135deg,#FF8A3D,#E85D12);color:#fff}
+.sec{font:900 13px/1.2 Archivo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:24px 2px 10px}
+.sec small{text-transform:none;letter-spacing:0;font-weight:600}
+.hello h1{letter-spacing:-.03em}
+.btn{border-radius:14px;border:1px solid var(--line);background:var(--card);box-shadow:0 1px 2px rgb(0 0 0/.05)}
+.btn.pri{background:linear-gradient(135deg,var(--c,var(--accent)),color-mix(in srgb,var(--c,var(--accent)) 70%,#000));color:#fff;border:0;box-shadow:0 10px 24px -12px var(--c,var(--accent))}
+.pgrid{gap:10px}
+.pgrid button{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 22px -18px rgb(0 0 0/.45);position:relative;overflow:hidden;transition:transform .15s}
+.pgrid button::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--c,var(--accent))}
+.pgrid button:active{transform:scale(.97)}
+.mis,.result{border-radius:20px;background:var(--card);border:1px solid var(--line);box-shadow:0 10px 26px -20px rgb(0 0 0/.45)}
+.card{border-radius:26px}
+.nxt{border-radius:24px;border:0;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,var(--accent),var(--accent2)) border-box;border:1.5px solid transparent}
+.nxt i{box-shadow:0 8px 16px -8px var(--c)}
+.qa button{background:var(--card);box-shadow:0 6px 16px -14px rgb(0 0 0/.5)}
+nav.tabs{border-radius:26px;background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4)}
+.tab[aria-current=page]{color:#fff;background:none}
+.tab[aria-current=page]::before{content:"";position:absolute;inset:7px 6px;border-radius:18px;background:linear-gradient(135deg,var(--accent),var(--accent2));z-index:-1;box-shadow:0 8px 18px -8px var(--accent)}
+.tab{position:relative;z-index:0}
+details > summary{list-style:none}details > summary::-webkit-details-marker{display:none}
+#themeBtn,#freshBtn,#helpBtn{display:none!important}
+.logo{flex:none}.bar .streak{margin-inline-start:auto}
+details.dash{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:2px 14px 10px}
+textarea,input[type=search],select{border-radius:14px!important}
 </style>
 <script>try{const th=localStorage.getItem("ms.theme");if(th==="light"||th==="dark")document.documentElement.dataset.theme=th}catch(e){}</script>
 </head>
@@ -565,7 +595,7 @@ nav.tabs .in{padding:6px}
   <div class="row" style="margin:6px 0 4px"><button class="btn pri" id="kokTest" style="--c:#0C8A6E">Download and test the natural voice</button></div>
   <p class="note" style="margin:8px 0 4px">Pick the voice you like best. Tap one to hear it:</p>
   <div class="pgrid" id="kokVoices" style="margin-bottom:6px"></div>
-  <p class="note" id="kokSt" style="margin:4px 0 14px">App version 66</p>
+  <p class="note" id="kokSt" style="margin:4px 0 14px">App version 67</p>
   <b style="display:block">Old backup voice (last resort)</b>
   <p class="note" style="margin-top:4px">When the natural AI voice reaches its free daily limit, the app switches to a man's voice that runs on your phone itself: free, unlimited, works offline. It downloads once (about 60 MB, best on Wi-Fi).</p>
   <div class="seg" id="piperSeg"><button data-v="en_US-ryan-medium">Ryan</button><button data-v="en_GB-alan-medium">Alan</button><button data-v="en_GB-northern_english_male-medium">Jack</button><button data-v="off">Off</button></div>
@@ -1032,9 +1062,10 @@ function nextStepGo(id){ const [a, k] = id.split(":");
 function renderMore(){
   const v = $("#vMore"); const nOpen = [...missions.values()].filter(m => m.status === "open").length;
   v.innerHTML = `<div class="hello"><h1>More</h1><p>Everything else, tidied away.</p></div><div class="pgrid big2" style="margin-bottom:14px">
-    ${[["saved","Saved","Ideas, notes and offline videos","#2D4BD8"],["history","History","Everything you've watched or read","#0E7490"],["missions","Missions" + (nOpen ? " (" + nOpen + ")" : ""),"Real-life challenges to try","#D2306A"],["feed","Explore ideas","Scroll short reads","#0C8A6E"],["night","Bedtime review","A calm audio recap of today's lessons","#3730A3"],["search","Smart search","Ask a question, jump to the lesson","#B7791F"],["notes","Export my notes","Your saved lines as a PDF","#6B7280"],["settings","Settings","Voices, keys, language","#1F2937"]].map(([k, t, d2, c]) => `<button data-mo="${k}" style="--c:${c}"><span class="d"></span><b>${t}</b><span>${d2}</span></button>`).join("")}</div><div id="moreTests"></div>`;
+    ${[["saved","Saved","Ideas, notes and offline videos","#2D4BD8"],["history","History","Everything you've watched or read","#0E7490"],["missions","Missions" + (nOpen ? " (" + nOpen + ")" : ""),"Real-life challenges to try","#D2306A"],["feed","Explore ideas","Scroll short reads","#0C8A6E"],["night","Bedtime review","A calm audio recap of today's lessons","#3730A3"],["search","Smart search","Ask a question, jump to the lesson","#B7791F"],["notes","Export my notes","Your saved lines as a PDF","#6B7280"],["settings","Settings","Voices, keys, language","#1F2937"],["theme","Dark / light mode","Switch the look","#334155"],["fresh","Write fresh ideas","New reads for the feed","#0A84B8"],["install","Install & reminders","Home screen and notifications","#475569"]].map(([k, t, d2, c]) => `<button data-mo="${k}" style="--c:${c}"><span class="d"></span><b>${t}</b><span>${d2}</span></button>`).join("")}</div><div id="moreTests"></div>`;
   v.querySelector("#moreTests").append(testsCard());
   v.querySelectorAll("[data-mo]").forEach(b => b.onclick = () => { const k = b.dataset.mo;
+    if (k === "theme") $("#themeBtn").click(); else if (k === "fresh") $("#freshBtn").click(); else if (k === "install") $("#helpBtn").click(); else
     if (k === "settings") openSettings(); else if (k === "night") toolNight(); else if (k === "search") toolSearch(); else if (k === "notes") toolNotes(); else go(k); }); }
 function streak(){
   const s = new Set(state.days); let n = 0; const d = new Date();
