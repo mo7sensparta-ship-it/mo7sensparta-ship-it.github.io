@@ -643,7 +643,7 @@ textarea,input[type=search],select{border-radius:14px!important}
 </div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="in">
-  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 82</small></h3>
+  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 83</small></h3>
   <b>Language · اللغة</b>
   <div class="seg" id="langPick"><button data-l="en">English</button><button data-l="ar">العربية</button></div>
   <b>Look</b>
@@ -791,6 +791,7 @@ async function piperWav(text){
 async function piperBuf(text, ctx){ const blob = await Promise.race([piperWav(text), new Promise((_, rej) => setTimeout(() => { if (!PV.ready) PV.failed = true; rej(new Error("piper timeout")); }, PV.ready ? 25000 : 180000))]); const ab = await blob.arrayBuffer(); return await new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)); }
 /* ---------- Third voice: Kokoro, a natural-sounding free voice that runs on the phone (no account, no limit) ---------- */
 const KV = {p:null, failed:false, ready:!!ls.get("kokoroReady", 0)};
+if (!ls.get("kokWorkerRetry", false)){ ls.set("kokWorkerRetry", true); ls.set("kokMain", false); }
 function kokoroOn(){ return !KV.failed && typeof WebAssembly === "object" && ls.get("kokoroOff", false) !== true; }
 function kokSt(t){ const el = document.getElementById("kokSt"); if (el) el.textContent = t; const vb = document.querySelector(".wslide.playing .wvb"); if (vb && /natural phone voice|Downloading/.test(t)) vb.textContent = t; }
 // runs in a background worker so the app never freezes while the voice loads or speaks
@@ -2171,8 +2172,8 @@ $("#piperTest").addEventListener("click", piperSample);
 const KOK_VOICES = [["bm_fable","Fable","British man, warm storyteller"],["bm_george","George","British man, calm and deep"],["bm_lewis","Lewis","British man, relaxed"],["bm_daniel","Daniel","British man, clear"],["am_michael","Michael","American man, friendly"],["am_fenrir","Fenrir","American man, confident"],["af_heart","Heart","American woman, most natural"],["bf_emma","Emma","British woman, bright"]];
 function kokVoicesRender(){ const box = $("#kokVoices"); if (!box) return; const cur = ls.get("kokoroVoice", "bm_george");
   box.innerHTML = KOK_VOICES.map(([id, n, d]) => `<button data-kv="${id}" style="--c:${id === cur ? "#0C8A6E" : "#9CA3AF"}" aria-pressed="${id === cur}"><span class="d"></span><b>${id === cur ? "✓ " : ""}${n}</b><span>${d}</span></button>`).join("");
-  box.querySelectorAll("[data-kv]").forEach(b => b.onclick = async () => { ls.set("kokoroVoice", b.dataset.kv); kokVoicesRender(); kokSt(KV.ready ? "Playing a sample…" : "Downloading the voice first (one time)…");
-    try { const c = SS.ctx(); try { SS.cancel(); } catch(e){} const vv = KOK_VOICES.find(x => x[0] === b.dataset.kv) || [0, ""]; const buf = await kokoroBuf("Hello, I'm " + vv[1] + ". I'm your study narrator. Let's make today's lesson stick, one idea at a time.", c); const src = c.createBufferSource(); src.buffer = buf; src.connect(c.destination); src.start(); kokSt("Chosen: " + vv[1] + " now reads your videos when Google's voice runs out (" + (KV.mode === "main" ? "direct" : "background") + " mode)."); } catch(e){ kokSt("That voice couldn't play: " + String(e && e.message || e).slice(0, 140) + ". Tap it again in a moment."); } }); }
+  box.querySelectorAll("[data-kv]").forEach(b => b.onclick = async () => { const tok = KV.sampleTok = (KV.sampleTok || 0) + 1; try { KV.sampleSrc && KV.sampleSrc.stop(); } catch(e){} ls.set("kokoroVoice", b.dataset.kv); kokVoicesRender(); kokSt(KV.ready ? "Playing a sample…" : "Downloading the voice first (one time)…");
+    try { const c = SS.ctx(); try { SS.cancel(); } catch(e){} const vv = KOK_VOICES.find(x => x[0] === b.dataset.kv) || [0, ""]; const buf = await kokoroBuf("Hello, I'm " + vv[1] + ". I'm your study narrator. Let's make today's lesson stick, one idea at a time.", c); if (tok !== KV.sampleTok || !$("#sheet").classList.contains("on")) return; const src = c.createBufferSource(); KV.sampleSrc = src; src.buffer = buf; src.connect(c.destination); src.start(); kokSt("Chosen: " + vv[1] + " now reads your videos when Google's voice runs out (" + (KV.mode === "main" ? "direct" : "background") + " mode)."); } catch(e){ kokSt("That voice couldn't play: " + String(e && e.message || e).slice(0, 140) + ". Tap it again in a moment."); } }); }
 kokVoicesRender();
 $("#kokTest").addEventListener("click", async () => { const b = $("#kokTest"); b.disabled = true; kokSt(KV.ready ? "Loading the voice…" : "Starting the download… keep the app open.");
   try { const c = SS.ctx(); try { SS.cancel(); } catch(e){} const buf = await kokoroBuf("Hello. This is your new natural voice. It runs on your phone, it never runs out, and it works offline.", c); const src = c.createBufferSource(); src.buffer = buf; src.connect(c.destination); src.start(); kokSt("The natural phone voice is ready. This is how it sounds."); }
@@ -3608,7 +3609,7 @@ async function wPlay(idx){
     if (g !== W.gen) return; stopSrc(); E.n = n; E.off = off; const tk = E.tok = (E.tok || 0) + 1;
     if (n >= E.segs.length){ ended(); return; }
     let b; try { b = await getSeg(n); } catch(e){ if (g !== W.gen || E.tok !== tk) return; return E.fail(n); }
-    if (g !== W.gen || E.n !== n || E.tok !== tk) return; voiceGuard(); getSeg(n + 1).catch(()=>{}); if (E.kind !== "cloud") for (let q = 2; q <= 4; q++) if (E.segs[n + q]) getSeg(n + q).catch(()=>{});
+    if (g !== W.gen || E.n !== n || E.tok !== tk) return; voiceGuard(); getSeg(n + 1).catch(()=>{}); if (E.kind !== "cloud") for (let q = 2; q <= (E.kind === "kokoro" && KV.mode === "main" ? 1 : 4); q++) if (E.segs[n + q]) getSeg(n + q).catch(()=>{});
     if ((vRate() !== 1 || ls.get("podcast", false)) && W.aud){ // speed change keeps natural pitch; car mode keeps playing with the screen off
       E.mode = W.mode = "aud"; const a = W.aud; if (!b._url) b._url = URL.createObjectURL(wavBlob(b)); E.src = {aud:true}; W.src = null; E.off = off;
       a.onended = () => { if (g === W.gen && E.mode === "aud" && E.n === n && E.tok === tk){ E.src = null; playAt(n + 1, 0); } };
@@ -3770,7 +3771,7 @@ $("#wfeed").addEventListener("click", e => {
 /* ---------- misc ---------- */
 let tT; function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tT); tT = setTimeout(() => t.classList.remove("on"), 2600); }
 $("#helpBtn").addEventListener("click", () => $("#sheet").classList.add("on"));
-$("#sheetClose").addEventListener("click", () => $("#sheet").classList.remove("on"));
+$("#sheetClose").addEventListener("click", () => { $("#sheet").classList.remove("on"); KV.sampleTok = (KV.sampleTok || 0) + 1; try { KV.sampleSrc && KV.sampleSrc.stop(); } catch(e){} });
 $("#sheet").addEventListener("click", e => { if (e.target.id === "sheet") $("#sheet").classList.remove("on"); });
 
 /* ---------- boot ---------- */
