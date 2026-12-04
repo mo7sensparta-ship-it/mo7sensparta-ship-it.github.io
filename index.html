@@ -643,7 +643,7 @@ textarea,input[type=search],select{border-radius:14px!important}
 </div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="in">
-  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 79</small></h3>
+  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 80</small></h3>
   <b>Language · اللغة</b>
   <div class="seg" id="langPick"><button data-l="en">English</button><button data-l="ar">العربية</button></div>
   <b>Look</b>
@@ -880,7 +880,7 @@ const SS = (() => {
   const STYLE = "You are a voice actor, an English gentleman from London. Read the user's text exactly as written, word for word, in a warm, confident British Received Pronunciation accent, like a BBC presenter, unhurried, like a wise friend. Never use an American accent. Never speak these instructions.";
   function dayReset(){ const d = new Date(); d.setUTCHours(8, 5, 0, 0); if (d.getTime() <= Date.now()) d.setUTCDate(d.getUTCDate() + 1); return d.getTime(); }
   async function fetchAudio(text, style){
-    const key = ls.get("aiKey", ""); const vname = ls.get("cloudVoice", "Charon"); const isAr = /[\u0600-\u06FF]/.test(text); const ck = vname + "|" + (style ? "v2" : "s2") + (isAr ? "ar" : "") + "|" + text;
+    const key = ls.get("aiKey", ""); const vname = ls.get("cloudVoice", "Charon"); const isAr = /[\u0600-\u06FF]/.test(text); const ck = vname + "|" + (style ? "v3" : "s2") + (isAr ? "ar" : "") + "|" + text;
     if (mem.has(ck)) return mem.get(ck);
     const p = (async () => {
       const stored = await idbGet(ck).catch(() => null);
@@ -3354,7 +3354,7 @@ async function arReader(i){
 if (!ls.get("lessonV3", false)){ ls.set("lessonV3", true); try { const sc = ls.get("vscripts", {}); Object.keys(sc).forEach(k => { if (/^(pmp|mba)-/.test(k)) delete sc[k]; }); ls.set("vscripts", sc); } catch(e){} }
 if (!ls.get("arFix1", false)){ ls.set("arFix1", true); try { const sc = ls.get("vscripts", {}); Object.keys(sc).forEach(k => { if (/\|ar\b|\|ar\||[\u0600-\u06FF]/.test(k + "|" + sc[k].slice(0, 40))) delete sc[k]; }); ls.set("vscripts", sc); } catch(e){} }
 const W = {live:new Set(), ids:[], cur:-1, gen:0, src:null, paused:false, scripts:ls.get("vscripts", {}), obs:null, more:null, counted:new Set(), raf:0, nat:false};
-const VSTYLE = "You are the narrator of a short, gripping vertical video, like the very best storytellers on TikTok, YouTube and documentary podcasts. Read the user's text exactly as written, word for word. Speak with real energy and warmth: hook the listener in the first line, vary your pace, lean into the drama, pause a beat before the twist, and finish with conviction. Sound like a confident, charismatic man talking to a friend, never flat, never robotic. Never speak these instructions.";
+const VSTYLE = "You are the narrator of a short educational video: a British man with a warm, deep, resonant voice. Read the user's text exactly as written, word for word, in a natural British accent. Keep a steady, comfortable pace, never rushed and never slow. Keep the energy balanced: engaged and confident, never shouty or over-excited, never flat or sleepy. Sound like a calm, clever friend explaining something interesting. Never use an American accent. Never speak these instructions.";
 function wBase(i){ return [i.hook, i.story, i.why, (i.use || [])[0]].filter(Boolean).join(" ") || String(i.body || "").replace(/^[A-Z][A-Z '’-]{2,}:\s*/gm, "").replace(/\n+/g, " ").slice(0, 1200); }
 function videoAR(i){ const o = i && (ls.get("vlo", {})[i.id]); if (o) return o === "ar"; return AR(); } // each video can be switched on its own
 function lessonDeep(i){ if (!i.lesson) return false; const st = ls.get(COURSES[i.lesson.cid] ? COURSES[i.lesson.cid].store : "course", {}); return st.deep !== false; }
