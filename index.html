@@ -647,7 +647,7 @@ if (!ls.get("ttsFix2", false)){ ls.set("ttsFix2", true); ls.set("ttsPlain", fals
 let idbP = null;
 function idb(){ if (!idbP) idbP = new Promise((res, rej) => { try { const q = indexedDB.open("ms-audio", 1); q.onupgradeneeded = () => q.result.createObjectStore("a"); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); } catch(e){ rej(e); } }); return idbP; }
 async function idbGet(k){ const d = await idb(); return new Promise((res, rej) => { const t = d.transaction("a").objectStore("a").get(k); t.onsuccess = () => res(t.result || null); t.onerror = () => rej(t.error); }); }
-async function idbPut(k, v){ const d = await idb(); const keys = ls.get("audKeys", []).filter(x => x !== k); keys.push(k); const drop = keys.splice(0, Math.max(0, keys.length - 40)); ls.set("audKeys", keys);
+async function idbPut(k, v){ const d = await idb(); const keys = ls.get("audKeys", []).filter(x => x !== k); keys.push(k); const drop = keys.splice(0, Math.max(0, keys.length - 260)); ls.set("audKeys", keys);
   return new Promise((res, rej) => { const tx = d.transaction("a", "readwrite"); const st = tx.objectStore("a"); drop.forEach(x => st.delete(x)); st.put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
 /* ---------- Unlimited free voice: a neural voice that runs on the phone itself (Piper) ---------- */
 const PIPER_VOICES = [["en_GB-alan-medium","Alan","British man, calm"],["en_US-ryan-medium","Ryan","American man, rich and clear"],["en_GB-northern_english_male-medium","Jack","Northern English man, warm"]];
@@ -1075,13 +1075,18 @@ function renderSaved(){
   const q = $("#search").value.trim().toLowerCase(); const el = $("#savedList");
   const list = [...saved.values()].sort((a,b) => b.at - a.at).map(s => s.idea).filter(i => i && (!q || (i.title+" "+(i.body||"")).toLowerCase().includes(q)));
   el.textContent = "";
+  const offl = ls.get("offl", []).filter(o => !q || o.title.toLowerCase().includes(q));
+  if (offl.length){ const box = document.createElement("div"); box.innerHTML = `<div class="sec">Offline videos<small>${offl.length} saved · play without internet</small></div>`;
+    offl.forEach(o => { const r = document.createElement("button"); r.className = "past"; r.style.cssText = "width:100%;text-align:start;margin-bottom:6px;cursor:pointer"; r.textContent = "⤓  " + o.title;
+      r.onclick = () => { if (!byId.has(o.id) && o.idea) addIdea(Object.assign({}, o.idea)); const it = byId.get(o.id); if (it) watchFrom(it, offl.map(x => x.id).filter(x => byId.has(x) || (offl.find(y => y.id === x).idea && (addIdea(Object.assign({}, offl.find(y => y.id === x).idea)), true)))); }; box.append(r); });
+    el.append(box); }
   const hl = ls.get("hl", []).filter(h => !q || (h.t + " " + h.title).toLowerCase().includes(q));
   if (hl.length){ const box = document.createElement("div"); box.innerHTML = `<div class="sec">Your notes<small>${hl.length} line${hl.length > 1 ? "s" : ""}</small></div>`;
     hl.slice(0, 60).forEach(h => { const r = document.createElement("div"); r.className = "mis"; r.style.marginBottom = "8px"; r.innerHTML = `<div class="t" style="font-weight:600"></div><div class="f"></div><button class="btn" style="margin-top:6px">Remove</button>`;
       r.querySelector(".t").textContent = "“" + h.t + "”"; r.querySelector(".f").textContent = h.title + " · " + new Date(h.at).toLocaleDateString();
       r.querySelector("button").onclick = () => { ls.set("hl", ls.get("hl", []).filter(x => x.at !== h.at)); renderSaved(); }; box.append(r); });
     el.append(box); }
-  if (!list.length){ if (hl.length) return; el.innerHTML = `<div class="empty"><b>${saved.size?"No matches":"Nothing saved yet"}</b>${saved.size?"Try another word.":"Tap the bookmark on any idea to keep it here forever."}</div>`; return; }
+  if (!list.length){ if (hl.length || offl.length) return; el.innerHTML = `<div class="empty"><b>${saved.size?"No matches":"Nothing saved yet"}</b>${saved.size?"Try another word.":"Tap the bookmark on any idea to keep it here forever."}</div>`; return; }
   list.forEach(i => { if (!byId.has(i.id)) addIdea(Object.assign({}, i)); el.append(card(byId.get(i.id) || i)); });
 }
 $("#search").addEventListener("input", renderSaved);
@@ -1784,6 +1789,8 @@ const SCEN = [
   {id:"wife",cat:"ppl",t:"Your wife is upset",who:"Your wife, who feels you've been distant and on your phone too much lately",setup:"You come home and she's quiet. When you ask what's wrong she says 'Nothing.'",goal:"Get her to open up and feel heard, not defended against."},
   {id:"no",cat:"ppl",t:"Say no to a friend",who:"An old friend who keeps asking to borrow money and hasn't paid back the last loan",setup:"He calls asking for another 5,000 riyals, 'just until next month'.",goal:"Say no clearly while keeping the friendship."},
   {id:"insult",cat:"res",t:"The public insult",who:"A relative at a family gathering who makes jokes at your expense",setup:"Everyone's at dinner. He laughs and says loudly that you've 'gotten soft' and 'never finish anything'.",goal:"Respond with calm confidence; don't get angry, don't shrink."},
+  {id:"pmpint",cat:"grow",t:"Project manager job interview",who:"A hiring manager at a large company interviewing you for a Project Manager role. She asks real PMP-style behavioural and situational questions (scope creep, a failing project, a difficult stakeholder, earned value, agile vs predictive, conflict in the team, risk), one at a time, and digs into your answers with follow-ups",setup:"A formal interview room. She smiles and says: 'Thanks for coming. Let's start: walk me through a project you managed from start to finish.'",goal:"Answer with clear STAR stories (situation, task, action, result), use the right PMP terms naturally and show judgement."},
+  {id:"mbacase",cat:"grow",t:"MBA-style case interview",who:"A strategy consultant giving you a business case interview. He presents a case (for example a company with falling profits, a market entry decision, or an operations bottleneck), gives data only when asked, and expects a structured approach",setup:"He says: 'Our client is a regional retailer whose profits fell 20% in two years while revenue grew. Where would you start?'",goal:"Structure the problem, ask for the right data, do the maths out loud and land a clear recommendation."},
   {id:"interview",cat:"grow",t:"The tough interview",who:"A sharp interviewer for a job you really want",setup:"She opens with: 'Tell me why I shouldn't hire someone with more experience than you.'",goal:"Come across confident, specific and memorable."},
   {id:"mistake",cat:"biz",t:"Admit a big mistake",who:"Your manager, who hasn't heard yet that your error cost the company money",setup:"You walk into his office to tell him before he hears it from someone else.",goal:"Own it with integrity and come out more trusted."},
   {id:"car",cat:"neg",t:"Haggle for a car",who:"A smooth, experienced used-car salesman",setup:"You like a car listed at 68,000 riyals. Your budget is 58,000.",goal:"Get the best price you can."}
@@ -2417,7 +2424,7 @@ function dashHTML(){
     <p class="note" style="margin:4px 0 0">The dark line shows where the plan says you should be at the start of today.</p>
     <p style="margin:10px 0 0;font-weight:700">${esc(status)}</p></div>
    <div class="stats"><div class="st"><b>${Math.min(P.day, P.plan)}</b><span>day of ${P.plan}</span></div><div class="st"><b>${P.done}/${P.total}</b><span>lessons done</span></div><div class="st"><b>${P.mins}</b><span>min a day needed</span></div></div>
-   <div class="stats"><div class="st"><b>${P.tAvg == null ? "–" : P.tAvg + "%"}</b><span>chapter test average</span></div><div class="st"><b>${P.qk.n ? Math.round(P.qk.r / P.qk.n * 100) + "%" : "–"}</b><span>quick checks right</span></div><div class="st"><b>${P.finish ? fmt(P.finish) : "–"}</b><span>finish at this pace</span></div></div>
+   <div class="stats"><div class="st"><b>${readiness()}%</b><span>exam readiness</span></div><div class="st"><b>${P.tAvg == null ? "–" : P.tAvg + "%"}</b><span>chapter test average</span></div><div class="st"><b>${P.qk.n ? Math.round(P.qk.r / P.qk.n * 100) + "%" : "–"}</b><span>quick checks right</span></div><div class="st"><b>${P.finish ? fmt(P.finish) : "–"}</b><span>finish at this pace</span></div></div>
    ${P.weak && P.weak.score < 75 ? `<p class="note" style="margin-top:10px">Weakest chapter so far: <b>${esc(CD()[P.weak.c].t)}</b> (${P.weak.score}%). Rewatch it and retake the test.</p>` : ""}
    <div class="sec">Today's plan<small>${fmt(dkey())}</small></div>
    <div class="mis" style="--c:${P.co.color}"><div class="t">${P.left ? `Watch ${P.perDay} lesson${P.perDay > 1 ? "s" : ""} (about ${P.mins} minutes)` : "All lessons done: take the final exam"}</div><div class="f" id="todayPlan"></div></div>
@@ -2425,6 +2432,125 @@ function dashHTML(){
     <div class="row" style="margin-top:8px;align-items:center;gap:8px;flex-wrap:wrap"><input type="time" id="remT" value="${ls.get("remT", "20:00")}" style="font-size:16px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)"><button class="btn pri" id="remAdd" style="--c:${P.co.color}">Add to my calendar</button><a class="btn" id="remG" target="_blank" rel="noopener">Google Calendar</a></div></div>
    <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;padding:8px 0">Full study schedule (${fmt(P.start)} to ${fmt(P.end)})</summary><div id="planList"></div></details>`;
 }
+/* ---------- Smart study tools ---------- */
+function readiness(){ const P = planInfo(); const les = P.done / Math.max(1, P.total) * 100; const t = P.tAvg == null ? 0 : P.tAvg; const q = P.qk.n ? P.qk.r / P.qk.n * 100 : 0;
+  const m = course.mock && course.mock.done ? course.mock.score : t * 0.85; return Math.round(Math.min(100, les * 0.25 + t * 0.3 + q * 0.15 + m * 0.3)); }
+function mdLite(t){ return esc(String(t || "")).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").split(/\n/).map(l => /^#{1,4}\s/.test(l) ? `<h3 style="margin:14px 0 6px">${l.replace(/^#+\s*/, "")}</h3>` : /^\s*[-•*]\s+/.test(l) ? `<div style="padding-inline-start:16px;text-indent:-12px;margin:3px 0">• ${l.replace(/^\s*[-•*]\s+/, "")}</div>` : l.trim() ? `<p style="margin:6px 0">${l}</p>` : "").join(""); }
+function toolPage(title, sub){ go("exam"); clearInterval(exTick); const v = $("#vExam"); const co = CR();
+  v.innerHTML = `<div class="hello"><h1></h1><p></p></div><div data-body></div><button class="btn" data-back style="margin:18px 0 30px">Back to the course</button>`;
+  v.querySelector("h1").textContent = title; v.querySelector(".hello p").textContent = co.short + " · " + sub; v.querySelector("[data-back]").onclick = () => go("course"); return v.querySelector("[data-body]"); }
+const busyHTML = t => `<p class="note">${t} <span class="dots"><i></i><i></i><i></i></span></p>`;
+async function aiText(prompt){ if (!sample){ openSettings(); toast("Add your free AI key first"); throw new Error("nokey"); } const r = await sample(prompt, {}); return (r.text || "").trim(); }
+function aiJSON(t, open, close){ return JSON.parse(t.slice(t.indexOf(open), t.lastIndexOf(close) + 1)); }
+function watchedLessons(){ return CL().filter(L => lessonDone(L.id)).sort((a, b) => (state.opened[a.id] || 0) - (state.opened[b.id] || 0)); }
+function lTitle(L){ return L.title || (lessonIdea(L) || {}).title || String(L.raw || "").split(" — ")[0]; }
+function lessonCtx(L){ const ch = CD()[L.c]; return `"${String(L.raw || lTitle(L))}" (chapter: ${ch ? ch.t : ""})`; }
+function openTool(k){ const f = {warm: toolWarm, cards: toolCards, teach: toolTeach, work: toolWork, cheat: toolCheat, week: toolWeek, badges: toolBadges, interview: toolInterview}[k]; if (f) f(); }
+async function toolWarm(){
+  const ws = watchedLessons(); if (!ws.length){ toast("Watch a lesson first, then warm up on it tomorrow."); return; }
+  const today = dkey(); let prev = ws.filter(L => dkey(new Date(state.opened[L.id])) !== today); if (!prev.length) prev = ws; const lastDay = dkey(new Date(state.opened[prev[prev.length - 1].id])); const set = prev.filter(L => dkey(new Date(state.opened[L.id])) === lastDay).slice(-4);
+  const body = toolPage("2-minute warm-up", "3 questions on your last study day"); body.innerHTML = busyHTML("Writing your warm-up");
+  try { const t = await aiText(`Write 3 multiple-choice practice questions ${CR().style} that test these lessons the learner studied: ${set.map(lessonCtx).join("; ")}. Mix one recall question, one scenario question and one tricky "most likely/first" question. Use examples from varied industries. Return ONLY JSON: [{"q":"...","o":["A","B","C","D"],"a":0,"why":"one or two sentences"}]`);
+    const qs = aiJSON(t, "[", "]").filter(x => x && x.q && Array.isArray(x.o) && x.o.length >= 2).slice(0, 3).map(x => Object.assign({domain: "Warm-up", approach: "Yesterday's lessons", a: 0}, x)); if (!qs.length) throw 0;
+    EX = {n:qs.length, cid:CK, chapter:-1, review:true, warm:true, qs, a:[], flag:[], i:0, t0:Date.now(), mins:3, done:false}; renderExam(); }
+  catch(e){ if (e && e.message === "nokey") return; body.innerHTML = '<p class="note">Couldn\'t write the warm-up right now. Try again in a minute.</p>'; }
+}
+const FC_GAP = [1, 3, 7, 16, 35];
+async function fcMake(body){
+  const d = ls.get("fc_" + CK, []); const have = new Set(d.map(c => c.lid)); const todo = watchedLessons().filter(L => !have.has(L.id)).slice(-8); if (!todo.length) return d;
+  if (body) body.innerHTML = busyHTML(`Making flashcards from ${todo.length} new lesson${todo.length > 1 ? "s" : ""}`);
+  const t = await aiText(`Make study flashcards for these ${CR().short} lessons: ${todo.map((L, k) => k + ". " + lessonCtx(L)).join("; ")}. For EACH lesson write 3 cards: a crisp question or term on the front, a short exact answer on the back (definitions, formulas with what each letter means, steps in order, or the key distinction). Return ONLY JSON: [{"n":0,"f":"front","b":"back"}] where n is the lesson number.`);
+  const arr = aiJSON(t, "[", "]"); const add = arr.filter(x => x && x.f && x.b && todo[x.n]).map(x => ({f:String(x.f).slice(0, 300), b:String(x.b).slice(0, 600), lid: todo[x.n].id, ok:0, due:0}));
+  todo.forEach(L => { if (!add.some(c => c.lid === L.id)) add.push({f:"Main idea of: " + lTitle(L), b:"Rewatch the lesson and say it in one sentence.", lid:L.id, ok:0, due:0}); });
+  const all = d.concat(add).slice(-600); ls.set("fc_" + CK, all); return all; }
+async function toolCards(){
+  const body = toolPage("Flashcards", "made from every lesson you watch, they come back just before you'd forget");
+  let d; try { d = await fcMake(body); } catch(e){ if (e && e.message === "nokey") return; d = ls.get("fc_" + CK, []); if (!d.length){ body.innerHTML = '<p class="note">Couldn\'t make cards right now. Try again in a minute.</p>'; return; } }
+  if (!d.length){ body.innerHTML = '<p class="note">Watch a lesson first: its flashcards appear here automatically.</p>'; return; }
+  let due = d.filter(c => !c.due || c.due <= Date.now()); const early = !due.length; if (early) due = d.slice().sort(() => Math.random() - .5).slice(0, 10);
+  due = due.sort(() => Math.random() - .5).slice(0, 20); let k = 0, right = 0;
+  const show = () => { if (k >= due.length){ body.innerHTML = `<div class="result"><div class="sc">${right}<small>/${due.length} remembered</small></div><p>${d.length} cards in your deck. Come back tomorrow for the next ones that are due.</p></div>`; addXP(right * 2); return; }
+    const c = due[k]; body.innerHTML = `<p class="note">${early && !k ? "Nothing due today, so here's an early practice round. " : ""}Card ${k + 1} of ${due.length}</p><div class="mis" data-card style="min-height:170px;cursor:pointer;display:flex;flex-direction:column;justify-content:center"><div class="t" data-f style="font-size:19px"></div><div class="f" data-b hidden style="font-size:16px;margin-top:12px;color:var(--ink)"></div><p class="note" data-tap style="margin-top:12px">Tap to flip</p></div>
+      <div class="row" data-btns hidden style="margin-top:10px;gap:8px"><button class="btn" data-again style="flex:1;justify-content:center">Again</button><button class="btn pri" data-got style="flex:1;justify-content:center;--c:#0C8A6E">Got it</button></div>`;
+    body.querySelector("[data-f]").textContent = c.f; body.querySelector("[data-b]").textContent = c.b;
+    body.querySelector("[data-card]").onclick = () => { body.querySelector("[data-b]").hidden = false; body.querySelector("[data-tap]").hidden = true; body.querySelector("[data-btns]").hidden = false; };
+    const mark = ok => { const all = ls.get("fc_" + CK, []); const x = all.find(y => y.f === c.f && y.lid === c.lid); if (x){ if (ok){ x.ok = Math.min(FC_GAP.length, (x.ok || 0) + 1); x.due = Date.now() + FC_GAP[x.ok - 1] * 864e5 - 3600e3; } else { x.ok = 0; x.due = 0; } ls.set("fc_" + CK, all); } if (ok) right++; k++; show(); };
+    body.querySelector("[data-again]").onclick = () => mark(false); body.querySelector("[data-got]").onclick = () => mark(true); };
+  show(); }
+function toolTeach(){
+  const ws = watchedLessons(); const body = toolPage("Teach it back", "explain a lesson in your own words, like teaching a friend");
+  const opts = (ws.length ? ws.slice().reverse() : CL().slice(0, 30)).slice(0, 60);
+  body.innerHTML = `<label class="note">Which lesson?</label><select data-l style="width:100%;font-size:16px;padding:10px;border-radius:12px;margin:6px 0 12px;border:1px solid var(--line);background:var(--card);color:var(--ink)">${opts.map(L => `<option value="${L.id}">${esc(lTitle(L))}</option>`).join("")}</select>
+    <textarea data-ans placeholder="Explain it in your own words. Tip: tap the microphone on your keyboard to speak instead of typing." style="min-height:170px"></textarea>
+    <button class="btn pri" data-go style="--c:#2D4BD8;margin-top:10px">Mark my explanation</button><div data-fb style="margin-top:12px"></div>`;
+  body.querySelector("[data-go]").onclick = async () => { const L = CL().find(x => x.id === body.querySelector("[data-l]").value); const ans = body.querySelector("[data-ans]").value.trim(); const fb = body.querySelector("[data-fb]");
+    if (ans.split(/\s+/).length < 12){ toast("Write or say a bit more first: at least two or three sentences."); return; }
+    fb.innerHTML = busyHTML("Your coach is reading it");
+    try { const t = await aiText(`You are a warm but demanding ${CR().short} professor. The learner tried to teach back the lesson ${lessonCtx(L)} in their own words:\n"""${ans.slice(0, 3000)}"""\nMark it like a real exam marker. Return ONLY JSON: {"score":0-100,"right":["what they got right"],"missing":["key points or terms they missed or got wrong"],"better":"a model explanation in 4-6 plain sentences with one everyday example"}`);
+      const j = aiJSON(t, "{", "}"); addXP(Math.round((+j.score || 0) / 10));
+      fb.innerHTML = `<div class="result"><div class="sc">${+j.score || 0}<small>/100</small></div></div><div class="sec">What you nailed</div>${(j.right || []).map(x => `<div>✓ ${esc(x)}</div>`).join("")}<div class="sec">What to add</div>${(j.missing || []).map(x => `<div>• ${esc(x)}</div>`).join("")}<div class="sec">A model explanation</div><p>${esc(j.better || "")}</p>`; }
+    catch(e){ if (!(e && e.message === "nokey")) fb.innerHTML = '<p class="note">Couldn\'t mark it right now. Try again in a minute.</p>'; } }; }
+function toolWork(){
+  const body = toolPage("Work mode", "describe a real problem from your job and get the right tool for it");
+  const hist = ls.get("workLog", []);
+  body.innerHTML = `<textarea data-q placeholder="E.g. My project is 3 weeks late and the client keeps adding changes. Or: our maintenance team is always firefighting and costs are up 15%." style="min-height:140px"></textarea>
+    <button class="btn pri" data-go style="--c:#5B45C2;margin-top:10px">Show me how to handle it</button><div data-out style="margin-top:14px"></div>${hist.length ? `<div class="sec">Earlier problems</div>` + hist.slice(0, 8).map((h, k) => `<button class="past" data-h="${k}" style="width:100%;text-align:start;margin-bottom:6px">${esc(h.q.slice(0, 90))}</button>`).join("") : ""}`;
+  const out = body.querySelector("[data-out]");
+  body.querySelectorAll("[data-h]").forEach(b => b.onclick = () => { const h = hist[+b.dataset.h]; body.querySelector("[data-q]").value = h.q; out.innerHTML = mdLite(h.a); });
+  body.querySelector("[data-go]").onclick = async () => { const q = body.querySelector("[data-q]").value.trim(); if (q.length < 15){ toast("Describe the problem in a sentence or two."); return; }
+    out.innerHTML = busyHTML("Thinking it through like a senior consultant");
+    try { const a = await aiText(`You are a senior PMP-certified project manager and MBA strategy & operations consultant coaching a working professional in Saudi Arabia. Their real work problem:\n"""${q.slice(0, 2500)}"""\nAnswer in this structure with short headings (## ) and bullets:\n## What's really going on (diagnosis in 2-3 bullets)\n## The tools to use (name 2-4 specific PMP / PMBOK 8 or MBA frameworks, e.g. change control, earned value, root cause / 5 whys, RACI, risk register, critical path, Lean, Theory of Constraints, Porter, unit economics, and say why each fits)\n## Step by step (numbered, concrete, what to do this week)\n## Worked example (apply one tool with realistic numbers from their situation)\n## What to say (a short script for the key conversation)\nBe practical and specific. No fluff.`);
+      out.innerHTML = mdLite(a); hist.unshift({q, a, at: Date.now()}); ls.set("workLog", hist.slice(0, 20)); addXP(5); }
+    catch(e){ if (!(e && e.message === "nokey")) out.innerHTML = '<p class="note">Couldn\'t answer right now. Try again in a minute.</p>'; } }; }
+function toolCheat(){
+  const body = toolPage("Cheat sheets", "one page per chapter: formulas, key ideas and exam traps");
+  body.innerHTML = `<select data-c style="width:100%;font-size:16px;padding:10px;border-radius:12px;margin:0 0 12px;border:1px solid var(--line);background:var(--card);color:var(--ink)">${CD().map((ch, c) => `<option value="${c}">${c + 1}. ${esc(ch.t)}</option>`).join("")}</select><div data-out></div>
+    <div class="row" style="gap:8px;margin-top:10px"><button class="btn" data-print>Save as PDF / print</button><button class="btn" data-redo>Rewrite it</button></div>`;
+  const sel = body.querySelector("[data-c]"), out = body.querySelector("[data-out]"); const cache = ls.get("cheat_" + CK, {});
+  const last = ls.get("cheatLast_" + CK, null); if (last != null) sel.value = last;
+  const load = async force => { const c = +sel.value; ls.set("cheatLast_" + CK, c); if (cache[c] && !force){ out.innerHTML = mdLite(cache[c]); return; } out.innerHTML = busyHTML("Writing your one-page cheat sheet");
+    try { const ch = CD()[c]; const a = await aiText(`Write a ONE-PAGE ${CR().short} cheat sheet for the chapter "${ch.t}" covering: ${ch.days.flat().join("; ")}. Use short headings (## ) and tight bullets. Include: ## Key ideas, ## Formulas (each with what every letter means and a one-line example), ## Processes and steps in order, ## Exam traps and how to spot the right answer, ## Remember this (5 one-liners). Max about 450 words.`);
+      cache[c] = a; ls.set("cheat_" + CK, cache); out.innerHTML = mdLite(a); } catch(e){ if (!(e && e.message === "nokey")) out.innerHTML = '<p class="note">Couldn\'t write it right now. Try again in a minute.</p>'; } };
+  sel.onchange = () => load(false); body.querySelector("[data-redo]").onclick = () => load(true); body.querySelector("[data-print]").onclick = () => window.print(); load(false); }
+async function toolWeek(){
+  const body = toolPage("Weekly summary", "the last 7 days of your study"); const since = Date.now() - 7 * 864e5;
+  const ws = watchedLessons().filter(L => state.opened[L.id] >= since); const tests = Object.entries(course.tests || {}).filter(([c, t]) => t.at >= since).map(([c, t]) => CD()[c].t + ": " + t.score + "%");
+  const P = planInfo(); const key = wkKey() + "|" + ws.length + "|" + tests.length; const cache = ls.get("weekSum_" + CK, {});
+  const head = `<div class="stats"><div class="st"><b>${ws.length}</b><span>lessons this week</span></div><div class="st"><b>${xpWeek()}</b><span>XP this week</span></div><div class="st"><b>${readiness()}%</b><span>exam readiness</span></div></div>`;
+  if (!ws.length && !tests.length){ body.innerHTML = head + '<p class="note">No lessons in the last 7 days yet. Watch a few and your summary appears here.</p>'; return; }
+  if (cache.key === key){ body.innerHTML = head + mdLite(cache.text); return; }
+  body.innerHTML = head + busyHTML("Writing your weekly summary");
+  try { const a = await aiText(`Write a personal weekly study summary for a ${CR().title} learner. Lessons watched this week: ${ws.map(lessonCtx).join("; ")}. Tests this week: ${tests.join("; ") || "none"}. Overall: ${P.done}/${P.total} lessons, plan status ${P.done - P.target >= 0 ? "on or ahead of plan" : (P.target - P.done) + " lessons behind"}, quick-check accuracy ${P.qk.n ? Math.round(P.qk.r / P.qk.n * 100) + "%" : "n/a"}. Use short headings (## ) and bullets: ## What you learned (one crisp takeaway per lesson), ## Where you're strong, ## Where you're weak and exactly what to redo, ## Next week's plan (specific, realistic, with daily minutes). Encouraging, honest, under 400 words.`);
+    ls.set("weekSum_" + CK, {key, text: a}); body.innerHTML = head + mdLite(a); }
+  catch(e){ if (!(e && e.message === "nokey")) body.innerHTML = head + '<p class="note">Couldn\'t write it right now. Try again in a minute.</p>'; } }
+function toolBadges(){
+  const body = toolPage("Badges & certificates", "earn one for each chapter: watch every lesson and score 70% or more on its test");
+  const co = CR(); const name = ls.get("certName", "");
+  const rows = CD().map((ch, c) => { const t = (course.tests || {})[c]; const ok = chapterDone(c) && t && t.score >= 70; return {c, t: ch.t, ok, score: t ? t.score : null, done: chapterDone(c)}; });
+  const n = rows.filter(r => r.ok).length; const all = n === rows.length;
+  body.innerHTML = `<div class="result"><div class="sc">${n}<small>/${rows.length} badges</small></div></div>
+    <label class="note">Name on your certificates</label><input data-name value="${esc(name)}" placeholder="Your full name" style="width:100%;font-size:16px;padding:10px;border-radius:12px;margin:6px 0 12px;border:1px solid var(--line);background:var(--card);color:var(--ink)">
+    ${all ? `<button class="btn pri" data-cert="all" style="--c:${co.color};width:100%;justify-content:center;margin-bottom:12px">Get your full course certificate</button>` : ""}
+    <div class="pgrid">${rows.map(r => `<button ${r.ok ? `data-cert="${r.c}"` : ""} style="--c:${r.ok ? "#B7791F" : "#9CA3AF"};${r.ok ? "" : "opacity:.6"}"><span class="d"></span><b>${r.ok ? "🏅 " : "🔒 "}${esc(r.t)}</b><span>${r.ok ? "Tap for your certificate" : r.done ? (r.score == null ? "Take the chapter test" : "Test " + r.score + "%: get 70%+") : "Finish the chapter's lessons"}</span></button>`).join("")}</div>
+    <p class="note" style="margin-top:12px">Mind Stash study certificates celebrate your progress. They aren't official PMI or university credentials.</p>`;
+  body.querySelector("[data-name]").onchange = e => ls.set("certName", e.target.value.trim());
+  body.querySelectorAll("[data-cert]").forEach(b => b.onclick = () => { const nm = body.querySelector("[data-name]").value.trim(); if (!nm){ toast("Type your name first"); return; } ls.set("certName", nm); const c = b.dataset.cert; makeCert(nm, c === "all" ? co.title : CD()[+c].t, c === "all"); }); }
+async function makeCert(name, what, full){
+  const co = CR(); const cv = document.createElement("canvas"); cv.width = 1600; cv.height = 1130; const x = cv.getContext("2d");
+  x.fillStyle = "#fffdf7"; x.fillRect(0, 0, 1600, 1130); x.strokeStyle = co.color; x.lineWidth = 18; x.strokeRect(40, 40, 1520, 1050); x.strokeStyle = "#B7791F"; x.lineWidth = 3; x.strokeRect(78, 78, 1444, 974);
+  x.textAlign = "center"; x.fillStyle = "#1b1b22"; x.font = "800 40px Archivo, sans-serif"; x.fillText("MIND STASH", 800, 190);
+  x.font = "700 72px Georgia, serif"; x.fillText(full ? "Certificate of Completion" : "Chapter Certificate", 800, 320);
+  x.font = "400 34px Georgia, serif"; x.fillStyle = "#555"; x.fillText("This certifies that", 800, 420);
+  x.font = "700 80px Georgia, serif"; x.fillStyle = co.color; x.fillText(name.slice(0, 40), 800, 530);
+  x.font = "400 34px Georgia, serif"; x.fillStyle = "#555"; x.fillText(full ? "has completed every lesson, test and exam of" : "has completed the lessons and passed the test for", 800, 620);
+  x.font = "700 50px Georgia, serif"; x.fillStyle = "#1b1b22"; const words = what.split(" "); let line = "", y = 710; for (const w of words){ if (x.measureText(line + " " + w).width > 1250){ x.fillText(line.trim(), 800, y); line = w; y += 62; } else line += " " + w; } x.fillText(line.trim(), 800, y);
+  x.font = "400 30px Georgia, serif"; x.fillStyle = "#555"; x.fillText(co.title + "  ·  " + new Date().toLocaleDateString(undefined, {day:"numeric", month:"long", year:"numeric"}), 800, 900);
+  x.font = "400 22px Archivo, sans-serif"; x.fillStyle = "#888"; x.fillText("A Mind Stash study certificate. Not an official PMI or university credential.", 800, 1000);
+  x.beginPath(); x.arc(1370, 880, 70, 0, 7); x.fillStyle = "#B7791F"; x.fill(); x.fillStyle = "#fff"; x.font = "900 34px Archivo, sans-serif"; x.fillText(co.short, 1370, 892);
+  cv.toBlob(async blob => { const file = new File([blob], "Mind-Stash-certificate.png", {type:"image/png"});
+    try { if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:"My certificate"}); return; } } catch(e){ if (e && e.name === "AbortError") return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.append(a); a.click(); a.remove(); toast("Certificate saved. Share it on LinkedIn!"); }, "image/png"); }
+function toolInterview(){ const sc = SCEN.find(x => x.id === (CK === "mba" ? "mbacase" : "pmpint")); if (!sc) return; talkMode = "rp"; go("talk"); startRp(sc); }
 function remSetup(root){
   const t = root.querySelector("#remT"), add = root.querySelector("#remAdd"), gl = root.querySelector("#remG"); if (!t || !add) return;
   const app = location.href.split("#")[0].split("?")[0];
@@ -2484,12 +2610,15 @@ function renderCourse(){
    ${(() => { const n = ls.get("rev_" + co.key, []).length, due = revDue(co.key).length; return n ? `<button class="btn${due ? " pri" : ""}" id="cReview" style="width:100%;justify-content:center;margin-top:10px;--c:${co.color}">${due ? `Review due today: ${due} question${due > 1 ? "s" : ""}` : `Mistakes deck: ${n} · nothing due today`} · each comes back after 1, 3, 7 and 16 days, just before you'd forget</button>` : ""; })()}
    <div class="pgrid" style="margin-top:12px">${co.mocks.map(([n, m, t, d2], k) => `<button data-mock="${n}" style="--c:${["#2D4BD8","#D2306A"][k % 2]}"><span class="d"></span><b>${t}</b><span>${d2}</span></button>`).join("")}</div>
    ${course.mock && course.mock.done ? `<p class="note" style="margin-top:8px">Last mock: ${course.mock.score}% (${course.mock.right}/${course.mock.n}).</p>` : course.mock && !course.mock.done ? `<p class="note" style="margin-top:8px">You have a mock exam in progress (${course.mock.a.filter(x => x != null).length}/${course.mock.n}). Tap it to continue.</p>` : ""}
+   <div class="sec">Smart study tools</div>
+   <div class="pgrid" id="cTools">${[["warm","2-minute warm-up","3 quick questions on yesterday's lessons","#E85D12"],["cards","Flashcards","Made from every lesson you watch","#0C8A6E"],["teach","Teach it back","Explain it in your words, get marked","#2D4BD8"],["work","Work mode","A real problem from your job → the right tool","#5B45C2"],["cheat","Cheat sheets","One page per chapter: formulas and key ideas","#D2306A"],["week","Weekly summary","What you learned and where you're weak","#0E7490"],["badges","Badges & certificates","One per finished chapter, shareable","#B7791F"],["interview","Interview prep","Practise a real job interview out loud","#1F2937"]].map(([k, t, d2, c]) => `<button data-tool="${k}" style="--c:${c}"><span class="d"></span><b>${t}</b><span>${d2}</span></button>`).join("")}</div>
    <div id="cChapters"></div>
    <p class="note" style="margin:18px 0 30px">${esc(co.note)}</p>`;
   fillPlan();
   v.querySelectorAll("#modeSeg button").forEach(b => b.onclick = () => { course.deep = b.dataset.m === "deep"; saveCourse(); renderCourse(); });
   v.querySelector("#cGo").onclick = () => { if (!course.start){ course.start = dkey(); saveCourse(); } const ls2 = dayLessons(Math.min(d, CN())); const first = ls2.find(i => !lessonDone(i.id)) || ls2[0]; watchFrom(first, ls2.map(i => i.id)); };
   v.querySelectorAll("[data-mock]").forEach(b => b.onclick = () => startExam(+b.dataset.mock));
+  v.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => openTool(b.dataset.tool));
   const rv = v.querySelector("#cReview"); if (rv) rv.onclick = startReview; remSetup(v);
   const box = v.querySelector("#cChapters"); let day = 0;
   PMP.forEach((ch, c) => {
@@ -2556,7 +2685,7 @@ let exTick = null;
 function renderExam(){
   const v = $("#vExam"); clearInterval(exTick); if (!EX) return go("course");
   if (EX.cid && EX.cid !== CK) useCourse(EX.cid); const mk = CR().mocks.find(m => m[0] === EX.n);
-  const title = EX.review ? "Review your mistakes" : EX.chapter != null ? "Chapter test: " + CD()[EX.chapter].t : CR().short + " · " + (mk ? mk[2] : "Exam");
+  const title = EX.warm ? "2-minute warm-up" : EX.review ? "Review your mistakes" : EX.chapter != null ? "Chapter test: " + CD()[EX.chapter].t : CR().short + " · " + (mk ? mk[2] : "Exam");
   if (EX.i >= EX.qs.length){
     v.innerHTML = `<div class="hello"><h1></h1><p>Writing your questions… <span class="dots"><i></i><i></i><i></i></span></p></div>`; v.querySelector("h1").textContent = title; fillExam(); return; }
   const q = EX.qs[EX.i]; const ans = EX.a[EX.i];
@@ -2838,6 +2967,8 @@ function wSlide(i){
      <button data-a="read">${WI.read}<span>Read</span></button>
      <button data-a="ask">${WI.ask}<span>Ask</span></button>
      <button data-a="hl">${SV.bm}<span>Note line</span></button>
+     <button data-a="rate"><b class="wlang">${vRate()}×</b><span>Speed</span></button>
+     <button data-a="off" aria-pressed="${!!(ls.get("offl", []).find(o => o.id === i.id))}"><b class="wlang">⤓</b><span>Offline</span></button>
      <button data-a="pod" aria-pressed="${!!ls.get("podcast", false)}">${WI.voice}<span>Autoplay</span></button>
      ${moveOf(i) ? `<button data-a="mission" aria-pressed="${missions.has(i.id)}">${SV.target}<span>Mission</span></button>` : ""}
      ${i.lesson ? `<button data-a="deep">${WI.read}<span>Deep dive</span></button>` : ""}
@@ -2881,8 +3012,33 @@ function wFill(n){
     const i = wPick(); if (!i) break; W.ids.push(i.id); const s = wSlide(i); f.append(s); W.obs.observe(s); }
   if (W.more) W.more.observe(f.lastElementChild);
 }
+function gvGroups(sents, k0){ const out = []; let a = k0 || 0; while (a < sents.length){ let b = a + 1, len = sents[a].length; while (b < sents.length && len + sents[b].length + 1 <= 185){ len += sents[b].length + 1; b++; } out.push([a, b]); a = b; } return out; }
+async function saveOffline(i, btn){
+  const list = ls.get("offl", []); if (list.find(o => o.id === i.id)){ ls.set("offl", list.filter(o => o.id !== i.id)); if (btn) btn.setAttribute("aria-pressed", false); toast(AR() ? "أُزيل من التنزيلات" : "Removed from offline videos"); return; }
+  if (!navigator.onLine){ toast("You're offline. Download when you have internet."); return; }
+  toast(AR() ? "جارٍ تنزيل الفيديو للمشاهدة بلا إنترنت…" : "Downloading this video for offline… keep the app open a moment");
+  try {
+    const text = await wScript(i); const sents = wSents(text); let kind = "none";
+    if (SS.cloudOK()){ try { for (const [a, b] of wSegs(sents)) await SS.getBuf(sents.slice(a, b).join(" "), VSTYLE); kind = "cloud"; } catch(e){} }
+    if (kind === "none" && groqVoiceOK()){ try { const c = SS.ctx(); for (const [a, b] of gvGroups(sents, 0)) await groqBuf(sents.slice(a, b).join(" "), c); kind = "groq"; } catch(e){} }
+    const ps = picSet(i, sents); const cache = await caches.open("ms-pics").catch(() => null);
+    if (cache) for (let gi = 0; gi < ps.n; gi++){ const u = ps.url(gi); if (!(await cache.match(u))){ try { const r = await fetch(u, {mode:"no-cors"}); await cache.put(u, r); } catch(e){} } }
+    const idea = Object.assign({}, i); const l2 = ls.get("offl", []).filter(o => o.id !== i.id); l2.unshift({id: i.id, title: i.title, kind, at: Date.now(), idea, ar: videoAR(i)}); ls.set("offl", l2.slice(0, 60));
+    if (btn) btn.setAttribute("aria-pressed", true);
+    toast(kind === "none" ? (AR() ? "حُفظ الفيديو والصور. الصوت سيكون بالصوت المجاني على الهاتف" : "Saved with pictures. Offline it plays with the free voice on your phone.") : (AR() ? "تم التنزيل: تجده في المحفوظات" : "Downloaded with its voice. Find it in Saved, under Offline videos."));
+  } catch(e){ toast("Couldn't download it right now. Try again in a minute."); }
+}
+function wavBlob(b){ const n = b.length, ch = b.getChannelData(0), rate = b.sampleRate; const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (o, t) => { for (let k = 0; k < t.length; k++) v.setUint8(o + k, t.charCodeAt(k)); };
+  w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
+  for (let k = 0; k < n; k++) v.setInt16(44 + k * 2, Math.max(-32768, Math.min(32767, ch[k] * 32768)), true);
+  return new Blob([buf], {type:"audio/wav"}); }
+function audUnlock(){ try { if (!W.aud){ W.aud = new Audio(); W.aud.setAttribute("playsinline", ""); W.aud.preload = "auto"; }
+  if (!W.audOK){ const c = SS.ctx(); const sb = c.createBuffer(1, 2400, 24000); W.aud.src = URL.createObjectURL(wavBlob(sb)); W.aud.play().then(() => { W.audOK = true; }).catch(()=>{}); } } catch(e){} }
+function vRate(){ return +ls.get("vrate", 1) || 1; }
 function wStop(){
-  W.gen++; cancelAnimationFrame(W.raf); cancelAnimationFrame(W.draw); W.seek = null; W.seekNative = null;
+  W.gen++; cancelAnimationFrame(W.raf); cancelAnimationFrame(W.draw); W.seek = null; W.seekNative = null; W.mode = "ctx";
+  if (W.aud){ try { W.aud.onended = null; W.aud.onloadedmetadata = null; W.aud.pause(); } catch(e){} }
   if (W.src){ try { W.src.onended = null; W.src.stop(); } catch(e){} W.src = null; }
   try { SS.cancel(); } catch(e){} if (nativeSS) try { nativeSS.cancel(); } catch(e){}
   W.paused = false; document.querySelectorAll(".wslide.playing,.wslide.paused,.wslide.loading").forEach(s => s.classList.remove("playing","paused","loading"));
@@ -2943,24 +3099,33 @@ async function wPlay(idx){
   const est = sg => sg.buf ? sg.buf.duration : segLen(sg) * E.rate;
   const before = n => E.segs.slice(0, n).reduce((x, sg) => x + est(sg), 0);
   const totalT = () => E.segs.reduce((x, sg) => x + est(sg), 0);
-  const nowT = () => before(E.n) + (E.src ? Math.max(0, (ctx.currentTime - E.t0)) + E.off : E.off);
+  const segPos = () => E.mode === "aud" && W.aud ? (W.aud.currentTime || E.off) : (E.src ? Math.max(0, (ctx.currentTime - E.t0)) + E.off : E.off);
+  const nowT = () => before(E.n) + segPos();
   const getSeg = n => { const sg = E.segs[n]; if (!sg) return Promise.reject(new Error("end")); if (!sg.p){ sg.p = withT(sg.make(), sg.wait).then(b => { sg.buf = b; if (b && b.duration) E.rate = b.duration / Math.max(1, segLen(sg)); return b; }); sg.p.catch(()=>{}); } return sg.p; };
-  const stopSrc = () => { if (E.src){ try { E.src.onended = null; E.src.stop(); } catch(e){} E.src = null; } };
+  const stopSrc = () => { if (E.mode === "aud" && W.aud){ try { W.aud.onended = null; W.aud.onloadedmetadata = null; W.aud.pause(); } catch(e){} }
+    if (E.src){ try { E.src.onended = null; E.src.stop && E.src.stop(); } catch(e){} E.src = null; } };
   async function playAt(n, off){
     if (g !== W.gen) return; stopSrc(); E.n = n; E.off = off;
     if (n >= E.segs.length){ ended(); return; }
     let b; try { b = await getSeg(n); } catch(e){ if (g !== W.gen) return; return E.fail(n); }
     if (g !== W.gen || E.n !== n) return; getSeg(n + 1).catch(()=>{}); if (E.segs[n + 2] && E.kind !== "cloud") getSeg(n + 2).catch(()=>{});
+    if (vRate() !== 1 && W.aud){ // faster or slower, keeping the voice's natural pitch
+      E.mode = W.mode = "aud"; const a = W.aud; if (!b._url) b._url = URL.createObjectURL(wavBlob(b)); E.src = {aud:true}; W.src = null; E.off = off;
+      a.onended = () => { if (g === W.gen && E.mode === "aud" && E.n === n){ E.src = null; playAt(n + 1, 0); } };
+      a.onloadedmetadata = () => { a.onloadedmetadata = null; try { a.currentTime = Math.min(off, Math.max(0, b.duration - 0.05)); } catch(e){} a.preservesPitch = true; a.webkitPreservesPitch = true; a.playbackRate = vRate(); if (!W.paused) a.play().catch(()=>{}); };
+      a.src = b._url; a.load(); go1(); return; }
+    E.mode = W.mode = "ctx";
     const src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); E.src = src; W.src = src; E.t0 = ctx.currentTime + 0.03;
     src.onended = () => { if (g === W.gen && E.src === src){ E.src = null; playAt(n + 1, 0); } };
     src.start(E.t0, Math.min(off, Math.max(0, b.duration - 0.05))); go1();
   }
   const tick = () => { if (g !== W.gen) return;
-    if (E.segs.length){ const sg = E.segs[E.n]; if (sg){ const inSeg = E.src ? Math.max(0, ctx.currentTime - E.t0) + E.off : E.off; const fr = sg.buf ? Math.min(1, inSeg / sg.buf.duration) : 0;
+    if (E.segs.length){ const sg = E.segs[E.n]; if (sg){ const inSeg = segPos(); const fr = sg.buf ? Math.min(1, inSeg / sg.buf.duration) : 0;
         const L2 = chars.slice(sg.a, sg.b), T2 = L2.reduce((x, y) => x + y, 0); let acc = 0, k = 0; const pos = fr * T2; while (k < L2.length - 1 && acc + L2[k] < pos){ acc += L2[k]; k++; }
         setK(sg.a + k); wCaption(s, sents, sg.a + k, (pos - acc) / L2[k]); }
       const T = totalT(), t = Math.min(T, nowT()); bar.style.width = (T ? t / T * 100 : 0) + "%"; if (tm) tm.textContent = fmt(t) + " / " + fmt(T); if (T && t / T > .6) wCount(i); }
     W.raf = requestAnimationFrame(tick); };
+  W.reRate = () => { if (!E.segs.length || !E.segs[E.n]) return; const p = segPos(); playAt(E.n, p); };
   W.seek = d => { if (!E.segs.length){ return W.seekNative && W.seekNative(d); }
     const T = totalT(); let tgt = Math.max(0, Math.min(T - 0.3, nowT() + d)); let n = 0, acc = 0;
     while (n < E.segs.length - 1 && acc + est(E.segs[n]) <= tgt){ acc += est(E.segs[n]); n++; }
@@ -2969,8 +3134,7 @@ async function wPlay(idx){
   const startEngine = (kind, k0) => {
     E.kind = kind; stopSrc(); E.segs = [];
     if (kind === "cloud"){ wSegs(sents).filter(([a]) => a >= k0).forEach(([a, b], n) => E.segs.push({a, b, wait: n ? 45000 : 14000, make: () => SS.getBuf(sents.slice(a, b).join(" "), VSTYLE)})); }
-    else if (kind === "groq"){ let a = k0; while (a < sents.length){ let b = a + 1, len = sents[a].length; while (b < sents.length && len + sents[b].length + 1 <= 185){ len += sents[b].length + 1; b++; }
-        const aa = a, bb = b; E.segs.push({a: aa, b: bb, wait: aa === k0 ? 20000 : 45000, make: () => groqBuf(sents.slice(aa, bb).join(" "), ctx)}); a = b; } }
+    else if (kind === "groq"){ gvGroups(sents, k0).forEach(([aa, bb]) => E.segs.push({a: aa, b: bb, wait: aa === k0 ? 20000 : 45000, make: () => groqBuf(sents.slice(aa, bb).join(" "), ctx)})); }
     else for (let k = k0; k < sents.length; k++) E.segs.push({a:k, b:k + 1, wait: PV.ready ? 9000 : 20000, make: () => piperBuf(sents[k], ctx)});
     E.fail = n => { const a = E.segs[n].a; E.segs = [];
       if (kind === "cloud" && groqVoiceOK()) startEngine("groq", a);
@@ -2999,14 +3163,17 @@ async function wPlay(idx){
   };
   // no robotic phone voice in videos: if no good voice is available, play the cartoon with captions and say why
   const silentFrom = k0 => { go1(); E.segs = []; vb.textContent = ls.get("gvTerms", false) ? (AR() ? "لتشغيل صوت Groq: افتح console.groq.com وجرّب نموذج orpheus مرة واحدة ووافق على الشروط" : "To switch on the Groq voice: open console.groq.com, try the Orpheus voice once and accept its terms") : (AR() ? "الصوتان الطبيعيان وصلا لحدهما المجاني مؤقتًا: ترجمة نصية فقط، وسيعودان تلقائيًا" : "Both natural voices hit their free limit for now: captions only. They come back by themselves.");
-    const secs = sents.map(x => Math.max(2.5, x.split(/\s+/).length / 2.5)); let k = k0;
+    const secs = sents.map(x => Math.max(2.5, x.split(/\s+/).length / 2.5) / vRate()); let k = k0;
     const step = () => { if (g !== W.gen) return; if (k >= sents.length) return ended(); setK(k); const kk = k, t0 = performance.now(), d = secs[kk] * 1000;
       const tk = () => { if (g !== W.gen || W.k !== kk) return; const fr = Math.min(1, (performance.now() - t0) / d); wCaption(s, sents, kk, fr); bar.style.width = ((kk + fr) / sents.length * 100) + "%"; if (fr < 1) requestAnimationFrame(tk); }; tk();
       setTimeout(() => { if (g === W.gen && W.k === kk && !W.paused){ k++; step(); } else if (g === W.gen && W.paused){ const wait = setInterval(() => { if (g !== W.gen){ clearInterval(wait); return; } if (!W.paused){ clearInterval(wait); k++; step(); } }, 300); } }, d); };
     W.seekNative = d => { k = Math.max(0, Math.min(sents.length - 1, W.k + (d > 0 ? 2 : -2))); step(); };
     step(); };
   W.seekNative = null; tick();
-  if (SS.cloudOK()) startEngine("cloud", 0);
+  const offK = (ls.get("offl", []).find(o => o.id === i.id) || {}).kind;
+  if (!navigator.onLine && offK === "cloud") startEngine("cloud", 0);
+  else if (!navigator.onLine && offK === "groq") startEngine("groq", 0);
+  else if (SS.cloudOK()) startEngine("cloud", 0);
   else if (groqVoiceOK()) startEngine("groq", 0);
   else if (ls.get("videoFreeVoice", true) && piperOn() && (PV.ready || ls.get("piperReady", ""))) startEngine("piper", 0);
   else { silentFrom(0); if (ls.get("videoFreeVoice", true)) piperBackground(); }
@@ -3015,10 +3182,11 @@ function wToggle(s){
   const idx = [...$("#wfeed").children].indexOf(s);
   if (s.classList.contains("loading") && idx === W.cur){ toast(AR() ? "جارٍ التحضير، لحظات…" : "Getting it ready, one moment…"); return; }
   if (idx !== W.cur || s.classList.contains("ended") || !s.classList.contains("playing") && !s.classList.contains("paused")) return wPlay(idx);
-  if (!W.paused){ W.paused = true; s.classList.add("paused"); if (W.nat){ try { nativeSS.pause(); } catch(e){} } else SS.ctx().suspend().catch(()=>{}); }
-  else { W.paused = false; s.classList.remove("paused"); if (W.nat){ try { nativeSS.resume(); } catch(e){} } else SS.ctx().resume().catch(()=>{}); }
+  if (!W.paused){ W.paused = true; s.classList.add("paused"); if (W.nat){ try { nativeSS.pause(); } catch(e){} } else SS.ctx().suspend().catch(()=>{}); if (W.mode === "aud" && W.aud) W.aud.pause(); }
+  else { W.paused = false; s.classList.remove("paused"); if (W.nat){ try { nativeSS.resume(); } catch(e){} } else SS.ctx().resume().catch(()=>{}); if (W.mode === "aud" && W.aud) W.aud.play().catch(()=>{}); }
 }
 function openWatch(){
+  audUnlock();
   try { const c = SS.ctx(); if (c.state === "suspended") c.resume().catch(()=>{}); } catch(e){}
   if (nativeSS) try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; nativeSS.speak(u); } catch(e){}
   document.body.classList.add("watching");
@@ -3069,6 +3237,9 @@ $("#wfeed").addEventListener("click", e => {
   else if (a === "ask"){ wStop(); chatCtx = i; if (sample && (SR || glWanted())) openLive("What did you make of that one? Ask me anything about it."); else { go("talk"); } }
   else if (a === "hl"){ const line = W.item === i && W.sents ? W.sents[W.k] : i.title; const hl = ls.get("hl", []); if (!hl.some(h => h.t === line)){ hl.unshift({t: line, title: i.title, id: i.id, at: Date.now()}); ls.set("hl", hl.slice(0, 500)); }
     toast(AR() ? "حُفظت الجملة في ملاحظاتك (المحفوظات)" : "Line saved to your notes (Saved tab)"); }
+  else if (a === "rate"){ audUnlock(); const rs = [1, 1.25, 1.5, 1.75, 2]; const nx = rs[(rs.indexOf(vRate()) + 1) % rs.length]; ls.set("vrate", nx);
+    document.querySelectorAll('[data-a="rate"] b').forEach(x => x.textContent = nx + "×"); toast(AR() ? "السرعة " + nx + "×" : "Speed " + nx + "×"); if (W.item === i && W.reRate) W.reRate(); }
+  else if (a === "off"){ saveOffline(i, b); }
   else if (a === "pod"){ const on = !ls.get("podcast", false); ls.set("podcast", on); document.querySelectorAll('[data-a="pod"]').forEach(x => x.setAttribute("aria-pressed", on)); toast(on ? "Autoplay on: videos play one after another, like a podcast" : "Autoplay off"); }
   else if (a === "mission"){ acceptMission(i); b.setAttribute("aria-pressed", true); }
   else if (a === "voice"){ wStop(); openSettings(); }
