@@ -564,6 +564,33 @@ body.capoff .wslide.toon .wcap{display:none}
 .wslide.toon .wcap{background:none!important;border:0!important;box-shadow:none!important;color:#14141c!important;text-shadow:none!important}
 .wslide.toon .wcap span.now{background:none!important;color:var(--accent)!important;padding:0!important}
 .wkpl{max-height:46vh;overflow:auto;margin-top:8px;display:flex;flex-direction:column;gap:8px}.wkpi b{display:block;font:800 14px Archivo,sans-serif}.wkpi span{display:block;font-size:13px;opacity:.85;margin-top:2px}
+/* presentation mode: the exact words being spoken, as slides that turn with the voice */
+.wdeck{display:none}
+.wslide.deck .wdeck{display:flex;flex-direction:column;position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 126px);left:14px;right:82px;bottom:calc(env(safe-area-inset-bottom) + 126px);background:#fff;border-radius:24px;box-shadow:0 18px 40px -22px rgb(0 0 0/.45);padding:14px 18px 12px;color:#14141c;overflow:hidden}
+html[dir=rtl] .wslide.deck .wdeck{left:82px;right:14px}
+.wslide.deck .wstage,.wslide.deck .wcap,.wslide.deck .wpic{display:none!important}
+.dk-top{display:flex;align-items:center;gap:9px;min-height:32px;margin-bottom:10px}
+.dk-ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:17px;line-height:1;background:color-mix(in srgb,var(--c,#4F46E5) 13%,#fff);flex:none}
+.dk-h{flex:1;font:800 12.5px/1.25 Archivo,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--c,#4F46E5);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.dk-n{flex:none;font:700 12px Inter,sans-serif;color:#8a8f9c;direction:ltr}
+.dk-body{position:relative;flex:1;min-height:0;overflow:hidden;font:500 var(--dkfs,18px)/1.55 Inter,system-ui,sans-serif;letter-spacing:-.005em;text-wrap:pretty}
+.dk-body p{margin:0}
+.dk-s{color:rgb(20 20 28/.34);transition:color .25s}
+.dk-s.said{color:rgb(20 20 28/.74)}
+.dk-s.now{color:#14141c;background:linear-gradient(transparent 60%,color-mix(in srgb,var(--c,#4F46E5) 24%,transparent) 60%);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.dk-s.now .w{opacity:.5;transition:opacity .12s}.dk-s.now .w.on{opacity:1}
+.dk-s .kw{font-weight:800}
+.wdeck[dir=rtl] .dk-body{font-family:Cairo,Inter,sans-serif;line-height:1.8}
+.dk-dots{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;padding-top:10px}
+.dk-dots i{width:6px;height:6px;border-radius:3px;background:#dfe1e8;transition:width .3s,background .3s}
+.dk-dots i.was{background:color-mix(in srgb,var(--c,#4F46E5) 40%,#fff)}
+.dk-dots i.on{width:18px;background:var(--c,#4F46E5)}
+.wdeck.in .dk-body,.wdeck.in .dk-top{animation:dkin .38s ease-out}
+@keyframes dkin{from{opacity:0;transform:translateY(12px)}}
+.wslide.deck.paused .wplay{top:auto;bottom:calc(env(safe-area-inset-bottom) + 112px);transform:translateX(-50%);flex-direction:row;gap:8px;background:#fff;color:#14141c;padding:6px 14px 6px 6px;border-radius:99px;box-shadow:0 10px 24px -12px rgb(0 0 0/.5);z-index:4}
+.wslide.deck.paused .wplay svg{width:30px!important;height:30px!important;padding:7px!important;margin:0!important}
+.wkp .wkpi{display:block;width:100%;text-align:start;padding:8px 10px;border-radius:12px;background:rgb(255 255 255/.08)}
+.wslide.deck [data-a="cc"]{display:none}
 .wbar{cursor:pointer;touch-action:none}.wbar::before{content:"";position:absolute;left:0;right:0;top:-14px;bottom:-14px}
 details.dash{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:2px 14px 10px}
 textarea,input[type=search],select{border-radius:14px!important}
@@ -661,7 +688,7 @@ textarea,input[type=search],select{border-radius:14px!important}
 </div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="in">
-  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 105</small></h3>
+  <h3 id="sheetTitle">Settings <small style="font-size:12px;font-weight:700;color:var(--mute);margin-inline-start:8px">App version 106</small></h3>
   <b>Language · اللغة</b>
   <div class="seg" id="langPick"><button data-l="en">English</button><button data-l="ar">العربية</button></div>
   <b>Look</b>
@@ -3453,6 +3480,7 @@ if (!ls.get("lessonV4", false)){ ls.set("lessonV4", true); try { const sc = ls.g
 if (!ls.get("lessonV3", false)){ ls.set("lessonV3", true); try { const sc = ls.get("vscripts", {}); Object.keys(sc).forEach(k => { if (/^(pmp|mba)-/.test(k)) delete sc[k]; }); ls.set("vscripts", sc); } catch(e){} }
 if (!ls.get("arFix1", false)){ ls.set("arFix1", true); try { const sc = ls.get("vscripts", {}); Object.keys(sc).forEach(k => { if (/\|ar\b|\|ar\||[\u0600-\u06FF]/.test(k + "|" + sc[k].slice(0, 40))) delete sc[k]; }); ls.set("vscripts", sc); } catch(e){} }
 const W = {live:new Set(), ids:[], cur:-1, gen:0, src:null, paused:false, scripts:ls.get("vscripts", {}), obs:null, more:null, counted:new Set(), raf:0, nat:false};
+window.MSW = W; // lets the test scripts check timing
 const VSTYLE = "You are the narrator of a short educational video: a British man with a warm, deep, resonant voice. Read the user's text exactly as written, word for word, in a natural British accent. Keep a steady, comfortable pace, never rushed and never slow. Keep the energy balanced: engaged and confident, never shouty or over-excited, never flat or sleepy. Sound like a calm, clever friend explaining something interesting. Never use an American accent. Never speak these instructions.";
 function wBase(i){ return [i.hook, i.story, i.why, (i.use || [])[0]].filter(Boolean).join(" ") || String(i.body || "").replace(/^[A-Z][A-Z '’-]{2,}:\s*/gm, "").replace(/\n+/g, " ").slice(0, 1200); }
 function videoAR(i){ const o = i && (ls.get("vlo", {})[i.id]); if (o) return o === "ar"; return AR(); } // each video can be switched on its own
@@ -3547,7 +3575,7 @@ const WI = {
 function wSlide(i){
   const s = document.createElement("div"); s.className = "wslide"; s.dataset.id = i.id; s.style.setProperty("--c", C(i.cat));
   const c = C(i.cat), n = W.ids.length;
-  s.innerHTML = `<div class="wbg"><div class="lay show kb${1 + n % 3}" style="background:radial-gradient(circle at ${20 + (n*37)%60}% ${25 + (n*23)%40}%, color-mix(in srgb,${c} 70%,#fff), transparent 55%),linear-gradient(${140 + n*35}deg, ${c}, color-mix(in srgb,${c} 45%,#000))"><svg viewBox="0 0 200 200">${ICONS[i.icon] || ""}</svg></div></div><svg class="wstage" viewBox="0 0 360 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="wpic"></div><div class="wshade"></div>
+  s.innerHTML = `<div class="wbg"><div class="lay show kb${1 + n % 3}" style="background:radial-gradient(circle at ${20 + (n*37)%60}% ${25 + (n*23)%40}%, color-mix(in srgb,${c} 70%,#fff), transparent 55%),linear-gradient(${140 + n*35}deg, ${c}, color-mix(in srgb,${c} 45%,#000))"><svg viewBox="0 0 200 200">${ICONS[i.icon] || ""}</svg></div></div><svg class="wstage" viewBox="0 0 360 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="wpic"></div><div class="wdeck"></div><div class="wshade"></div>
    <div class="wtop"><span class="wcat"></span>${i.gen ? '<span class="wnew">New</span>' : ""}<span class="wvb" hidden></span></div>
    <h2 class="wt"></h2>
    <div class="wcap" aria-live="polite"></div>
@@ -3557,7 +3585,7 @@ function wSlide(i){
      <button data-a="pod" aria-pressed="${!!ls.get("podcast", false)}">${WI.voice}<span>Car mode</span></button>
      ${i.lesson ? `<button data-a="deep">${WI.read}<span>Deep dive</span></button>` : `<button data-a="read">${WI.read}<span>Read</span></button>`}
      <button data-a="lang"><b class="wlang">${videoAR(i) ? "EN" : "ع"}</b><span>${videoAR(i) ? "English" : "عربي"}</span></button>
-     <button data-a="kp"><b class="wlang">☰</b><span>Key points</span></button>
+     <button data-a="kp"><b class="wlang">☰</b><span>${deckOn() ? "Slides" : "Key points"}</span></button>
      <button data-a="xmore"><b class="wlang">⋯</b><span>More</span></button>
    </div>
    <div class="wmore">
@@ -3567,6 +3595,7 @@ function wSlide(i){
      <button data-a="off" aria-pressed="${!!(ls.get("offl", []).find(o => o.id === i.id))}"><b class="wlang">⤓</b><span>Offline</span></button>
      ${i.lesson ? `<button data-a="read">${WI.read}<span>Read</span></button>` : ""}
      <button data-a="cc"><b class="wlang">CC</b><span>Captions</span></button>
+     <button data-a="deckmode"><b class="wlang">▤</b><span>${deckOn() ? "Pictures" : "Slides"}</span></button>
      <button data-a="voice">${WI.voice}<span>Change voice</span></button>
      ${moveOf(i) ? `<button data-a="mission" aria-pressed="${missions.has(i.id)}">${SV.target}<span>Mission</span></button>` : ""}
    </div>
@@ -3641,14 +3670,84 @@ function trimSil(b, ctx){ try { if (!b || !b.getChannelData || b._trim) return b
     const nb = ctx.createBuffer(1, s1 - s0, r); nb.getChannelData(0).set(d.subarray(s0, s1)); nb._trim = 1; return fadeEdges(nb); } catch(e){ return b; } }
 function vRate(){ return +ls.get("vrate", 1) || 1; }
 function wStop(){
-  W.gen++; cancelAnimationFrame(W.raf); cancelAnimationFrame(W.draw); W.seek = null; W.seekTo = null; W.seekNative = null; W.tShow = 0; W.Tshow = 0; W.mode = "ctx"; voiceGuard();
+  W.gen++; cancelAnimationFrame(W.raf); cancelAnimationFrame(W.draw); W.seek = null; W.seekTo = null; W.seekNative = null; W.seekK = null; W.tShow = 0; W.Tshow = 0; W.mode = "ctx"; voiceGuard();
   if (W.aud){ try { W.aud.onended = null; W.aud.onloadedmetadata = null; W.aud.pause(); } catch(e){} }
   if (W.src){ try { W.src.onended = null; W.src.stop(); } catch(e){} W.src = null; }
   try { SS.cancel(); } catch(e){} if (nativeSS) try { nativeSS.cancel(); } catch(e){}
   W.paused = false; document.querySelectorAll(".wslide.playing,.wslide.paused,.wslide.loading").forEach(s => s.classList.remove("playing","paused","loading"));
 }
 function wCount(i){ if (W.counted.has(i.id)) return; W.counted.add(i.id); addXP(10); state.opened[i.id] = Date.now(); markSeen(i.id); countRead(); }
-function wCaption(s, sents, k, frac){ W.frac = frac; // short captions: a few words at a time, like TikTok subtitles, never a big block
+// ---------- presentation mode: you read exactly what the voice is saying, slide by slide, in sync ----------
+function deckOn(){ return ls.get("deck", true); }
+const DK_STOP = /^(this|that|it|there|here|what|which|who|these|those|they|he|she|we|you|i|one|each|every|your|our|its|their|today|why|how|when|where|everything|nothing|something|someone|anyone|everyone|all|most|many|some|both|either|neither|another|other|such|so|now|then|and|but|or|if|because|key|point|idea|goal|answer|question|reason|problem|truth|trick|secret|rule|result|difference|lesson|thing|part|step|first|second|third|next|last|best|aim|catch|job|role|bottom|takeaway|exam|story|example|good|bad|real|short|big|main|whole|same|only|final|my|his|her|let|more|less|time|way)$/i;
+function dkTerm(x){ if (!x || /[؀-ۿ]/.test(x)) return "";
+  const m = x.match(/^(?:(?:So|Now|First|Second|Third|Fourth|Fifth|Next|Finally|Then|Also|Simply put|In short),?\s+)?(?:(?:A|An|The)\s+)?([A-Za-z][\w'’-]*(?:\s+[A-Za-z][\w'’-]*){0,3}?)(?:,?\s+(?:or|also called|known as)\s+(?:the\s+)?([A-Z][\w-]{1,9}),?)?\s+(means|refers to|stands for|is defined as|is called|is|are)\s+([\w'’]+)/);
+  if (!m) return ""; const ws = m[1].split(/\s+/);
+  if (DK_STOP.test(ws[0]) || ws.some(w => /^(is|are|was|were|be|been|do|does|did|has|have|had|can|will|would|should|could|may|might|must|not|no|you|we|they|it)$/i.test(w))) return "";
+  if (/^(is|are)$/.test(m[3]) && !/^(a|an|the|any|anyone|anything|someone|something|how|what|when|where|whatever|your|one|simply|basically|essentially|just|really|all|every|each|our|its|their|made|used|defined|called|known|about|like|not|where|why)$/i.test(m[4])) return "";
+  const t = m[1].charAt(0).toUpperCase() + m[1].slice(1); if (t.length < 3 || t.length > 34) return ""; return m[2] ? t + " (" + m[2] + ")" : t; }
+const DK_ROLES = [
+  [/\bexam tip\b|\bon the (?:pmp |real |actual )?exam\b|\bexam questions?\b|نصيحة|الامتحان|الاختبار/i, "📝", "Exam tip", "نصيحة للامتحان", 1],
+  [/\btrap\b|\bcommon mistake|\bclassic mistake|\bbiggest mistake|\bpitfall|فخ|خطأ شائع|الخطأ الشائع/i, "⚠️", "Common trap", "فخ شائع", 1],
+  [/^(?:for example|for instance|imagine|picture (?:this|a|an)\b|let'?s say|say you|take (?:a|an)\b|consider (?:a|an|this)\b|here'?s (?:a|an) (?:story|example|real)|think of|meet\b)|\bfor (?:example|instance)\b|^(?:مثال|مثلًا|مثلا|تخيّل|تخيل|لنفترض)/i, "💡", "Example", "مثال", 1],
+  [/=|\bequals\b|\bdivided by\b|\bmultiplied by\b|\bformula\b|معادلة|يساوي|مقسوم/i, "🧮", "Formula", "المعادلة", 0],
+  [/\bwhy (?:does )?(?:this|it|that) matters?\b|\bmatters because\b|^so why\b|^why\b|لماذا|أهمية/i, "🎯", "Why it matters", "لماذا يهم", 0],
+  [/^(?:so )?how (?:do|does|can|should) (?:you|a project manager|the pm|we|teams?)\b|\bin practice\b|\bon a real project\b|عمليًا|عمليا|في الواقع العملي/i, "🛠️", "In practice", "عمليًا", 0],
+  [/^(?:in (?:short|summary)|to (?:sum up|recap|wrap up)|so,? remember|remember\b|the takeaway|bottom line)|باختصار|تذكّر|تذكر/i, "✅", "Recap", "الخلاصة", 0]];
+function dkRole(x){ const h = x ? DK_ROLES.find(r => r[0].test(x)) : null; return h ? {ic: h[1], t: h[2], ta: h[3], top: h[4]} : null; }
+function dkBuild(s, sents, i){ const dk = s.querySelector(".wdeck"); if (!dk) return null;
+  const ar = /[؀-ۿ]/.test(sents.join(" ")); const W0 = dk.clientWidth || 290, H0 = dk.clientHeight || 520;
+  const fs = W0 < 270 ? 16.5 : 18; const cpl = (W0 - 36) / (fs * (ar ? 0.56 : 0.5)); const lines = (H0 - 100) / (fs * (ar ? 1.8 : 1.55));
+  const cap = Math.max(26, Math.min(85, Math.floor(lines * cpl / 6 * 0.8))); const nw = x => x.split(/\s+/).filter(Boolean).length;
+  const slides = []; let cur = null;
+  sents.forEach((x, k) => { const w = nw(x); const cue = k > 0 && (dkTerm(x) || dkRole(x));
+    if (!cur || (cur.w > 0 && cur.w + w > cap) || (cue && cur.w >= cap * 0.4)){ cur = {a: k, b: k, w: 0}; slides.push(cur); }
+    cur.b = k + 1; cur.w += w; });
+  if (slides.length > 1){ const L = slides[slides.length - 1], P = slides[slides.length - 2]; if (L.w < cap * 0.3 && P.w + L.w <= cap * 1.15){ P.b = L.b; P.w += L.w; slides.pop(); } }
+  const title = ((s.querySelector(".wt") || {}).textContent || i.title || "").trim();
+  slides.forEach(sl => { const ss = sents.slice(sl.a, sl.b); const r0 = dkRole(ss[0]); const t0 = dkTerm(ss[0]); const tAny = ss.map(dkTerm).find(Boolean);
+    const termIc = t => { const c = vbIconFor(t); return c === "💡" ? "📘" : c; };
+    if (r0 && r0.top){ sl.ic = r0.ic; sl.h = ar ? r0.ta : r0.t; }
+    else if (t0){ sl.ic = termIc(t0); sl.h = t0; }
+    else if (r0){ sl.ic = r0.ic; sl.h = ar ? r0.ta : r0.t; }
+    else if (tAny){ sl.ic = termIc(tAny); sl.h = tAny; }
+    else { sl.ic = i.lesson ? "🎓" : "💡"; sl.h = ar && !/[\u0600-\u06FF]/.test(title) ? (i.lesson ? "شرح الدرس" : "الفكرة") : title; }
+    sl.fs = sl.w > cap * 1.1 ? Math.max(fs * 0.8, fs * Math.sqrt(cap * 1.1 / sl.w)) : fs; });
+  const of = []; slides.forEach((sl, q) => { for (let k = sl.a; k < sl.b; k++) of[k] = q; });
+  dk.dir = ar ? "rtl" : "ltr"; const D = {s, i, sents, slides, of, cur: -1, k: -1, w: -1, ar}; W.deck = D; deckRender(D, 0); return D; }
+function deckRender(D, q){ const dk = D.s.querySelector(".wdeck"); const sl = D.slides[q]; if (!dk || !sl) return; D.cur = q;
+  const html = D.sents.slice(sl.a, sl.b).map((x, j) => { const k = sl.a + j; const tm = dkTerm(x).replace(/\s*\([^)]*\)$/, ""); const tw = tm ? tm.toLowerCase().split(/\s+/) : []; const lim = tw.length + 3;
+    return `<span class="dk-s" data-k="${k}">` + x.split(/\s+/).filter(Boolean).map((w, z) => { const bare = w.replace(/^[^\w؀-ۿ$£€]+|[^\w؀-ۿ%]+$/g, "");
+      const kw = (z < lim && tw.includes(bare.toLowerCase())) || /^[A-Z]{2,6}s?$/.test(bare) || /\d/.test(bare); return `<span class="w${kw ? " kw" : ""}">${esc(w)}</span>`; }).join(" ") + `</span>`; }).join(" ");
+  const N = D.slides.length; const dots = N <= 24 ? `<div class="dk-dots">${D.slides.map((_, z) => `<i class="${z < q ? "was" : z === q ? "on" : ""}"></i>`).join("")}</div>` : "";
+  dk.innerHTML = `<div class="dk-top"><span class="dk-ic">${esc(sl.ic)}</span><span class="dk-h"></span><span class="dk-n">${q + 1} / ${N}</span></div><div class="dk-body" style="--dkfs:${sl.fs.toFixed(1)}px"><p>${html}</p></div>${dots}`;
+  dk.querySelector(".dk-h").textContent = sl.h; dk.classList.remove("in"); void dk.offsetWidth; dk.classList.add("in");
+  D.spans = [...dk.querySelectorAll(".dk-s")]; D.body = dk.querySelector(".dk-body"); D.k = -1; D.w = -1; }
+function deckShow(s, k, frac){ const D = W.deck; if (!D || D.s !== s || !D.slides.length) return; k = Math.max(0, Math.min(D.sents.length - 1, k || 0));
+  const q = D.of[k] || 0; if (q !== D.cur) deckRender(D, q); const sl = D.slides[q];
+  if (k !== D.k){ D.k = k; D.w = -1; D.spans.forEach(sp => { const kk = +sp.dataset.k; sp.className = "dk-s" + (kk < k ? " said" : kk === k ? " now" : ""); });
+    const sp = D.spans[k - sl.a], bd = D.body; if (sp && bd && bd.scrollHeight > bd.clientHeight + 4){ const top = sp.offsetTop; if (top + sp.offsetHeight > bd.scrollTop + bd.clientHeight - 12 || top < bd.scrollTop) bd.scrollTo({top: Math.max(0, top - 28), behavior: "smooth"}); } }
+  const sp = D.spans[k - sl.a]; if (!sp) return; const ws = sp.children; if (!ws.length) return; const wp = Math.min(ws.length - 1, Math.floor(Math.max(0, Math.min(1, frac || 0)) * ws.length));
+  if (wp !== D.w){ D.w = wp; for (let j = 0; j < ws.length; j++) ws[j].classList.toggle("on", j <= wp); } }
+// where each sentence starts and ends inside one audio part, found from the short pauses between sentences, so the words on screen change exactly when the voice does
+function sentMarks(b, ss){ const m = ss.length; if (!b || !b.getChannelData || !m || !b.duration) return null; const D = b.duration; if (m === 1) return [{s: 0, e: D}];
+  const x = b.getChannelData(0), sr = b.sampleRate, hop = Math.max(1, Math.round(sr * 0.02)), nW = Math.floor(x.length / hop); if (nW < 20) return null;
+  const env = new Float32Array(nW); for (let w = 0; w < nW; w++){ let s2 = 0, c = 0; for (let j = w * hop, z = j + hop; j < z; j += 3){ const v = x[j]; s2 += v * v; c++; } env[w] = Math.sqrt(s2 / Math.max(1, c)); }
+  const srt = Float32Array.from(env).sort(); const lo = srt[Math.floor(nW * 0.08)], hi = srt[Math.floor(nW * 0.92)]; if (!(hi > 0.003 && hi > lo * 1.5)) return null; const thr = lo + (hi - lo) * 0.12;
+  const runs = []; let st = -1; for (let w = 0; w <= nW; w++){ const q = w < nW && env[w] < thr; if (q && st < 0) st = w; else if (!q && st >= 0){ if (w - st >= 4) runs.push({a: st * hop / sr, b: w * hop / sr}); st = -1; } }
+  let start = 0, end = D; if (runs.length && runs[0].a < 0.05){ start = runs[0].b; runs.shift(); } if (runs.length && runs[runs.length - 1].b > D - 0.1){ end = runs[runs.length - 1].a; runs.pop(); }
+  // best overall fit: pauses between sentences are the longer ones, and each sentence takes about as long as its words need
+  const lens = ss.map(t => t.length + 2), rate = (end - start) / lens.reduce((p2, q2) => p2 + q2, 0); if (!(rate > 0)) return null;
+  const C = runs.filter(r => r.a > start + 0.2 && r.b < end - 0.15).map(r => ({a: r.a, b: r.b, t: (r.a + r.b) / 2, w: 4 * Math.min(0.7, r.b - r.a)}));
+  let acc = 0; for (let j = 0; j < m - 1; j++){ acc += lens[j]; const t = start + rate * acc; C.push({a: t, b: t, t, w: -0.6}); } // in case the voice ran two sentences together
+  C.sort((p2, q2) => p2.t - q2.t); const n = C.length; const pen = (j, d) => { const x = Math.log(Math.max(0.05, d) / (rate * lens[j])); return x * x / 0.18; };
+  const dp = [], bk = []; for (let j = 0; j < m - 1; j++){ dp.push(new Float64Array(n).fill(-Infinity)); bk.push(new Int32Array(n).fill(-1)); }
+  for (let i = 0; i < n; i++) dp[0][i] = C[i].w - pen(0, C[i].t - start);
+  for (let j = 1; j < m - 1; j++) for (let i = 0; i < n; i++) for (let h = 0; h < i; h++){ if (dp[j - 1][h] === -Infinity || C[i].t - C[h].t < 0.3) continue; const v = dp[j - 1][h] + C[i].w - pen(j, C[i].t - C[h].t); if (v > dp[j][i]){ dp[j][i] = v; bk[j][i] = h; } }
+  let bi = -1, bv = -Infinity; for (let i = 0; i < n; i++){ if (dp[m - 2][i] === -Infinity) continue; const v = dp[m - 2][i] - pen(m - 1, end - C[i].t); if (v > bv){ bv = v; bi = i; } }
+  if (bi < 0) return null; const pick = []; for (let j = m - 2, i = bi; j >= 0 && i >= 0; j--){ pick.unshift(C[i]); i = bk[j][i]; } if (pick.length !== m - 1) return null;
+  const out = []; let cur = start; pick.forEach(c => { out.push({s: cur, e: c.a}); cur = c.b; }); out.push({s: cur, e: end}); return out; }
+function wCaption(s, sents, k, frac){ W.frac = frac; if (s.classList.contains("deck")) return deckShow(s, k, frac); // short captions: a few words at a time, like TikTok subtitles, never a big block
   const cap = s.querySelector(".wcap"); const st = sents[k] || ""; const all = st.split(/\s+/).filter(Boolean); const N = 9;
   const pos = Math.min(all.length - 1, Math.floor(frac * all.length)); const ch = Math.max(0, Math.floor(pos / N)); const key = k + ":" + ch;
   if (cap.dataset.k !== key){ cap.dataset.k = key; cap.textContent = ""; all.slice(ch * N, ch * N + N).forEach((w, j) => { if (j) cap.append(" "); const sp = document.createElement("span"); sp.textContent = w; cap.append(sp); }); cap.classList.remove("in"); void cap.offsetWidth; cap.classList.add("in"); }
@@ -3673,7 +3772,7 @@ async function wPlay(idx){
   const sents = wSents(text); W.sents = sents; W.item = i; const lens = sents.map(x => x.length + 8); const total = lens.reduce((a, b) => a + b, 0);
   const next = $("#wfeed").children[idx + 1];
   [1, 2].forEach(o => { const n2 = $("#wfeed").children[idx + o]; const ni = n2 && byId.get(n2.dataset.id); if (!ni) return;
-    wScript(ni).then(t => { visDirect(ni, wSents(t)).catch(()=>{}); if (o === 1){ wPrefetch(t); const ss2 = wSents(t); if (false) picDirect(ni, ss2).then(d => { if (!d) return; const ps2 = picSet(ni, ss2); [0, 1].forEach(gi => { const u = ps2.url(gi); if (u) picGet(u, false).catch(()=>{}); const it = PIC.q.find(x => x.url === u); if (it) it.keep = true; }); const u = null; if (u) picGet(u, false).catch(()=>{}); }); } }).catch(()=>{}); });
+    wScript(ni).then(t => { if (!deckOn()) visDirect(ni, wSents(t)).catch(()=>{}); if (o === 1){ wPrefetch(t); const ss2 = wSents(t); if (false) picDirect(ni, ss2).then(d => { if (!d) return; const ps2 = picSet(ni, ss2); [0, 1].forEach(gi => { const u = ps2.url(gi); if (u) picGet(u, false).catch(()=>{}); const it = PIC.q.find(x => x.url === u); if (it) it.keep = true; }); const u = null; if (u) picGet(u, false).catch(()=>{}); }); } }).catch(()=>{}); });
   const ended = () => { setTimeout(warm, 400); if (g !== W.gen) return; cancelAnimationFrame(W.raf); s.classList.remove("playing"); s.classList.add("ended"); bar.style.width = "100%"; wCount(i);
     if (ls.get("podcast", false)) setTimeout(() => { if (g !== W.gen || tab !== "watch") return; let j = idx + 1; const kids = $("#wfeed").children; while (kids[j] && kids[j].dataset.quiz != null) j++; const nx = kids[j]; if (nx){ nx.scrollIntoView({behavior: document.hidden ? "auto" : "smooth"}); wPlay(j); } }, 900); };
   try { if ("mediaSession" in navigator){ navigator.mediaSession.metadata = new MediaMetadata({title: i.title, artist: "Mind Stash", album: CATS[i.cat].full});
@@ -3683,10 +3782,11 @@ async function wPlay(idx){
   // audio engine: a timeline of parts you can pause, rewind and skip (natural voice in short parts, else the free phone voice, else the phone's own voice)
   const stage = s.querySelector(".wstage"); const hex = CATS[i.cat].hex; W.k = 0; W.kT0 = performance.now(); const T0 = performance.now();
   s.classList.add("toon"); stage.setAttribute("preserveAspectRatio", "xMidYMid meet"); const pbox = s.querySelector(".wpic"); if (pbox) pbox.innerHTML = "";
+  const DECK = deckOn(); s.classList.toggle("deck", DECK); W.curBoard = null; W.vis = null; if (DECK) dkBuild(s, sents, i);
   // teaching visuals: one animated board per part of the narration, drawn on the phone (instant, sharp, never a broken picture)
   let vis = null, vGi = -1, vT0 = performance.now(), prevB = null; const perF = Math.max(3, Math.ceil(sents.length / 12));
-  { const perL = Math.max(3, Math.ceil(sents.length / 12)), nL = Math.ceil(sents.length / perL); vis = {per: perL, n: nL, boards: Array.from({length: nL}, (_, q) => vbNorm(vbLocal(i, sents.slice(q * perL, q * perL + perL).join(" "), q), i))}; }
-  visDirect(i, sents).then(v => { if (g !== W.gen || !v || !v.boards || !v.boards.length) return; vis = v; vGi = -1; });
+  if (!DECK) { const perL = Math.max(3, Math.ceil(sents.length / 12)), nL = Math.ceil(sents.length / perL); vis = {per: perL, n: nL, boards: Array.from({length: nL}, (_, q) => vbNorm(vbLocal(i, sents.slice(q * perL, q * perL + perL).join(" "), q), i))}; }
+  if (!DECK) visDirect(i, sents).then(v => { if (g !== W.gen || !v || !v.boards || !v.boards.length) return; vis = v; vGi = -1; });
   let lastDraw = 0; const draw = () => { if (g !== W.gen) return; const now = performance.now();
     const busy = now - vT0 < 3800 || (W.revAt || []).some(x => x != null && now - x < 900); if (!W.paused && now - lastDraw > (busy ? 66 : 500)){ lastDraw = now; const per = vis ? vis.per : perF; const gi = Math.floor((W.k || 0) / per); W.vis = vis; W.visGi = gi; if (gi !== vGi){ prevB = W.curBoard || null; vGi = gi; vT0 = now; }
       const b = vis && vis.boards.length ? vis.boards[Math.min(gi, vis.boards.length - 1)] : vbFallback(i, sents, 0, per); W.curBoard = b; W.curItem = i;
@@ -3696,7 +3796,7 @@ async function wPlay(idx){
       const tr = Math.min(1, (now - vT0) / 450); const e = 1 - Math.pow(1 - tr, 3); // smooth slide between pictures
       stage.innerHTML = (prevB && tr < 1 && prevB !== b ? `<g opacity="${(1 - e).toFixed(3)}" transform="translate(${(-120 * e).toFixed(1)} 0)">${boardSVG(prevB, 9, hex, (now - T0) / 1000, -1)}</g>` : "") + `<g opacity="${prevB && prevB !== b ? e.toFixed(3) : 1}" transform="translate(${prevB && prevB !== b ? (120 * (1 - e)).toFixed(1) : 0} 0)">${boardSVG(b, (now - vT0) / 1000, hex, (now - T0) / 1000, hl, ages)}</g>`; }
     W.draw = requestAnimationFrame(draw); };
-  cancelAnimationFrame(W.draw); draw();
+  cancelAnimationFrame(W.draw); if (!DECK) draw();
   const ctx = SS.ctx(); let started = false; const tm = s.querySelector(".wtime");
   const go1 = () => { if (!started){ started = true; s.classList.remove("loading"); } };
   setTimeout(() => { if (g === W.gen) go1(); }, 6000);
@@ -3711,7 +3811,7 @@ async function wPlay(idx){
   const totalT = () => (E.base || 0) + E.segs.reduce((x, sg) => x + est(sg), 0); // base = time already played before a voice switch, so the clock never jumps back
   const segPos = () => E.mode === "aud" && W.aud ? (W.aud.currentTime || E.off) : (E.src ? Math.max(0, (ctx.currentTime - E.t0)) + E.off : E.off);
   const nowT = () => (E.base || 0) + before(E.n) + segPos();
-  const getSeg = n => { const sg = E.segs[n]; if (!sg) return Promise.reject(new Error("end")); if (!sg.p){ sg.p = withT(sg.make(), sg.wait).then(b => trimSil(b, ctx)).then(b => { sg.buf = b; if (b && b.duration) E.rate = b.duration / Math.max(1, segLen(sg)); return b; }); sg.p.catch(()=>{}); } return sg.p; };
+  const getSeg = n => { const sg = E.segs[n]; if (!sg) return Promise.reject(new Error("end")); if (!sg.p){ sg.p = withT(sg.make(), sg.wait).then(b => trimSil(b, ctx)).then(b => { sg.buf = b; if (b && b.duration) E.rate = b.duration / Math.max(1, segLen(sg)); try { sg.marks = sentMarks(b, sents.slice(sg.a, sg.b)); } catch(e){ sg.marks = null; } return b; }); sg.p.catch(()=>{}); } return sg.p; };
   const stopSrc = () => { if (E.mode === "aud" && W.aud){ try { W.aud.onended = null; W.aud.onloadedmetadata = null; W.aud.pause(); } catch(e){} }
     if (E.src){ try { E.src.onended = null; E.src.stop && E.src.stop(); } catch(e){} E.src = null; } };
   async function playAt(n, off){
@@ -3732,13 +3832,19 @@ async function wPlay(idx){
     src.start(E.t0, Math.min(off, Math.max(0, b.duration - 0.05))); go1();
   }
   const tick = () => { if (g !== W.gen) return;
-    if (E.segs.length){ const sg = E.segs[E.n]; if (sg){ const inSeg = segPos(); const fr = sg.buf ? Math.min(1, inSeg / sg.buf.duration) : 0;
+    if (E.segs.length){ const sg = E.segs[E.n]; if (sg){ const lat = E.mode === "ctx" ? Math.min(0.35, Math.max(0, (ctx.outputLatency || 0) + (ctx.baseLatency || 0))) : 0; const inSeg = Math.max(0, segPos() - lat); const mk = sg.buf && sg.marks;
+        if (mk && mk.length === sg.b - sg.a){ let k = 0; while (k < mk.length - 1 && inSeg >= mk[k + 1].s - 0.06) k++; const r = mk[k]; setK(sg.a + k); wCaption(s, sents, sg.a + k, Math.max(0, Math.min(1, (inSeg - r.s) / Math.max(0.25, r.e - r.s)))); }
+        else { const fr = sg.buf ? Math.min(1, inSeg / sg.buf.duration) : 0;
         const L2 = chars.slice(sg.a, sg.b), T2 = L2.reduce((x, y) => x + y, 0); let acc = 0, k = 0; const pos = fr * T2; while (k < L2.length - 1 && acc + L2[k] < pos){ acc += L2[k]; k++; }
-        setK(sg.a + k); wCaption(s, sents, sg.a + k, (pos - acc) / L2[k]); }
+        setK(sg.a + k); wCaption(s, sents, sg.a + k, (pos - acc) / L2[k]); } }
       let T = totalT(), t = Math.min(T, nowT()); if (W.seekAt && performance.now() - W.seekAt < 1200){ W.tShow = t; } else { W.tShow = Math.max(W.tShow || 0, t); } t = Math.min(W.tShow, Math.max(T, W.tShow)); T = Math.max(T, t); W.Tshow = T;
-      bar.style.width = (T ? t / T * 100 : 0) + "%"; if (tm) tm.textContent = fmt(t) + " / " + fmt(T); if (T && t / T > .6) wCount(i); }
+      const bw = (T ? t / T * 100 : 0).toFixed(2) + "%"; if (bar.style.width !== bw) bar.style.width = bw; const tx = fmt(t) + " / " + fmt(T); if (tm && tm.textContent !== tx) tm.textContent = tx; if (T && t / T > .6) wCount(i); }
     W.raf = requestAnimationFrame(tick); };
   W.reRate = () => { if (!E.segs.length || !E.segs[E.n]) return; const p = segPos(); playAt(E.n, p); };
+  W.seekK = k => { if (!E.segs.length) return; let n = E.segs.findIndex(sg => k < sg.b); if (n < 0) return; const sg = E.segs[n]; const kk = Math.max(sg.a, k);
+    if (!sg.buf){ toast(AR() ? "هذا الجزء لم يجهز بعد" : "That part isn't ready yet"); return; }
+    let off = 0; if (sg.marks && sg.marks[kk - sg.a]) off = sg.marks[kk - sg.a].s; else { const L = chars.slice(sg.a, sg.b), T = L.reduce((x, y) => x + y, 0) || 1; off = est(sg) * chars.slice(sg.a, kk).reduce((x, y) => x + y, 0) / T; }
+    W.seekAt = performance.now(); playAt(n, off); };
   W.seekTo = sec => { if (!E.segs.length) return; const cur = W.tShow != null ? W.tShow : nowT(); W.seek(sec - cur); };
   W.seek = d => { W.seekAt = performance.now(); if (!E.segs.length){ return W.seekNative && W.seekNative(d); }
     const T = totalT(); let tgt = Math.max(0, Math.min(T - 0.3, nowT() + d)) - (E.base || 0); if (tgt < 0){ tgt = 0; } let n = 0, acc = 0;
@@ -3773,6 +3879,7 @@ async function wPlay(idx){
     if (!nativeSS){ go1(); sents.slice(k0).forEach((x, n) => setTimeout(() => { if (g === W.gen){ setK(k0 + n); wCaption(s, sents, k0 + n, 1); if (k0 + n === sents.length - 1) setTimeout(ended, 2500); } }, n * 3500)); return; }
     let wordT = 0; try { nativeSS.cancel(); } catch(e){}
     W.seekNative = d => { const step = Math.max(1, Math.round(Math.abs(d) / 5)); const k = Math.max(0, Math.min(sents.length - 1, W.k + (d > 0 ? step : -step))); clearInterval(wordT); nativeFrom(k); };
+    W.seekK = k => { clearInterval(wordT); nativeFrom(Math.max(0, Math.min(sents.length - 1, k))); };
     sents.slice(k0).forEach((x, n) => { const k = k0 + n; const u = mkUtter(x);
       u.onstart = () => { if (g !== W.gen) return; go1(); setK(k); wCaption(s, sents, k, 0); const t = secs.slice(0, k).reduce((p, q) => p + q, 0); bar.style.width = (t / totalN * 100) + "%"; if (tm) tm.textContent = fmt(t) + " / " + fmt(totalN); if (t / totalN > .6) wCount(i);
         clearInterval(wordT); const nw = x.split(/\s+/).length; let w = 0; const per = 60000 / (165 * (+ls.get("rate", 1))); wordT = setInterval(() => { if (g !== W.gen){ clearInterval(wordT); return; } w++; wCaption(s, sents, k, Math.min(1, w / nw)); }, per); };
@@ -3785,7 +3892,7 @@ async function wPlay(idx){
     const step = () => { if (g !== W.gen) return; if (k >= sents.length) return ended(); setK(k); const kk = k, t0 = performance.now(), d = secs[kk] * 1000;
       const tk = () => { if (g !== W.gen || W.k !== kk) return; const fr = Math.min(1, (performance.now() - t0) / d); wCaption(s, sents, kk, fr); bar.style.width = ((kk + fr) / sents.length * 100) + "%"; if (fr < 1) requestAnimationFrame(tk); }; tk();
       setTimeout(() => { if (g === W.gen && W.k === kk && !W.paused){ k++; step(); } else if (g === W.gen && W.paused){ const wait = setInterval(() => { if (g !== W.gen){ clearInterval(wait); return; } if (!W.paused){ clearInterval(wait); k++; step(); } }, 300); } }, d); };
-    W.seekNative = d => { k = Math.max(0, Math.min(sents.length - 1, W.k + (d > 0 ? 2 : -2))); step(); };
+    W.seekNative = d => { k = Math.max(0, Math.min(sents.length - 1, W.k + (d > 0 ? 2 : -2))); step(); }; W.seekK = kk => { k = Math.max(0, Math.min(sents.length - 1, kk)); step(); };
     step(); };
   W.seekNative = null; tick();
   const offK = (ls.get("offl", []).find(o => o.id === i.id) || {}).kind; const j0 = W.jump && W.jump.id === i.id ? Math.max(0, Math.min(W.jump.k, sents.length - 1)) : 0; W.jump = null;
@@ -3879,11 +3986,19 @@ $("#wfeed").addEventListener("click", e => {
   else if (a === "hl"){ const line = W.item === i && W.sents ? W.sents[W.k] : i.title; const hl = ls.get("hl", []); if (!hl.some(h => h.t === line)){ hl.unshift({t: line, title: i.title, id: i.id, at: Date.now()}); ls.set("hl", hl.slice(0, 500)); }
     toast(AR() ? "حُفظت الجملة في ملاحظاتك (المحفوظات)" : "Line saved to your notes (Saved tab)"); }
   else if (a === "xmore"){ s.classList.toggle("showmore"); }
+  else if (a === "kp" && s.classList.contains("deck") && W.deck && W.deck.s === s){ let ex = s.querySelector(".wkp"); if (ex){ ex.remove(); return; } const D = W.deck;
+    ex = document.createElement("div"); ex.className = "wexp wkp"; ex.innerHTML = `<b>☰ ${AR() ? "الشرائح حتى الآن (اضغط للرجوع إليها)" : "Slides so far (tap one to go back to it)"}</b><div class="wkpl"></div>`; const L = ex.querySelector(".wkpl");
+    D.slides.slice(0, Math.max(0, D.cur) + 1).forEach((sl, q) => { const r = document.createElement("button"); r.className = "wkpi"; r.dataset.slide = q; r.innerHTML = "<b></b><span></span>"; r.querySelector("b").textContent = (q + 1) + ". " + sl.h; r.querySelector("span").textContent = D.sents.slice(sl.a, sl.b).join(" "); L.append(r); });
+    ex.addEventListener("click", e => { e.stopPropagation(); const r = e.target.closest("[data-slide]"); ex.remove(); if (r && W.seekK){ const sl = D.slides[+r.dataset.slide]; if (sl){ if (W.paused) wToggle(s); W.seekK(sl.a); } } });
+    s.append(ex); L.scrollTop = L.scrollHeight; }
   else if (a === "kp"){ let ex = s.querySelector(".wkp"); if (ex){ ex.remove(); return; } const bs = (W.vis && W.item === i ? W.vis.boards.slice(0, (W.visGi || 0) + 1) : []);
     ex = document.createElement("div"); ex.className = "wexp wkp"; ex.innerHTML = `<b>☰ ${AR() ? "النقاط حتى الآن" : "Key points so far"}</b><div class="wkpl"></div>`;
     const L = ex.querySelector(".wkpl"); (bs.length ? bs : [{title: i.title}]).forEach((bd, q) => { const r = document.createElement("div"); r.className = "wkpi"; const pts = [...(bd.items || []).map(x => x.t), bd.a && bd.a.t, bd.b && bd.b.t, bd.f, bd.value && (bd.value + " " + (bd.caption || ""))].filter(Boolean);
       r.innerHTML = `<b></b><span></span>`; r.querySelector("b").textContent = (q + 1) + ". " + (bd.title || ""); r.querySelector("span").textContent = pts.join(" · "); L.append(r); });
     ex.addEventListener("click", e => { e.stopPropagation(); ex.remove(); }); s.append(ex); }
+  else if (a === "deckmode"){ const on = !deckOn(); ls.set("deck", on); document.querySelectorAll('[data-a="deckmode"] span').forEach(x => x.textContent = on ? "Pictures" : "Slides"); document.querySelectorAll('[data-a="kp"] span').forEach(x => x.textContent = on ? "Slides" : "Key points");
+    s.classList.remove("showmore"); toast(on ? (AR() ? "شرائح: اقرأ ما تسمعه" : "Slides: read along with the voice") : (AR() ? "وضع الصور" : "Pictures mode")); const ex = s.querySelector(".wkp"); if (ex) ex.remove();
+    if (W.item === i && (s.classList.contains("playing") || s.classList.contains("paused"))){ W.jump = {id: i.id, k: W.k || 0}; wPlay([...$("#wfeed").children].indexOf(s)); } }
   else if (a === "cc"){ const off = !document.body.classList.contains("capoff"); document.body.classList.toggle("capoff", off); ls.set("capOff", off); toast(off ? "Captions off" : "Captions on"); }
   else if (a === "rate"){ audUnlock(); const rs = [1, 1.25, 1.5, 1.75, 2]; const nx = rs[(rs.indexOf(vRate()) + 1) % rs.length]; ls.set("vrate", nx);
     document.querySelectorAll('[data-a="rate"] b').forEach(x => x.textContent = nx + "×"); toast(AR() ? "السرعة " + nx + "×" : "Speed " + nx + "×"); if (W.item === i && W.reRate) W.reRate(); }
